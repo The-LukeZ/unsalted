@@ -1,0 +1,21 @@
+package com.thelukez.lzmusic.data.mediastore
+
+import com.thelukez.lzmusic.testing.songEntity
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LibraryFilterTest {
+    @Test fun keepsExactlyMinimumLength() = assertTrue(LibraryFilter().accepts(songEntity(1, durationMs = 30_000)))
+
+    @Test fun dropsShorterTracks() = assertFalse(LibraryFilter().accepts(songEntity(1, durationMs = 29_999)))
+
+    @Test fun keepsUnknownDuration() = assertTrue(LibraryFilter().accepts(songEntity(1, durationMs = 0)))
+
+    @Test fun excludedFolderMatchesWholeSegmentsOnly() {
+        val f = LibraryFilter(excludedFolders = setOf("Music/Voice"))
+        assertFalse(f.accepts(songEntity(1, relativePath = "Music/Voice/")))
+        assertFalse(f.accepts(songEntity(2, relativePath = "music/voice/2024/")))
+        assertTrue(f.accepts(songEntity(3, relativePath = "Music/Voice Notes/")))
+    }
+}
