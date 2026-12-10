@@ -27,3 +27,7 @@ Single `app` module, package `com.thelukez.lzmusic`:
 - The UI talks to the player only through `PlayerConnection` / `MediaController`.
 - Tag writes go only through the safe-write flow.
 - Plans are split per milestone group in `.superpowers/plans/`.
+
+## Live testing on device
+
+When doing testing on a connected device via USB Debugging, tell user what to do (and not to do) to avoid interruptions.
