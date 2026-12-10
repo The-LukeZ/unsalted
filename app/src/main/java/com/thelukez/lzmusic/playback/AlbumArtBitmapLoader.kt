@@ -6,14 +6,17 @@ import android.net.Uri
 import android.provider.MediaStore
 import android.util.Size
 import androidx.media3.common.util.BitmapLoader
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.ListeningExecutorService
 import com.google.common.util.concurrent.MoreExecutors
 import java.util.concurrent.Executors
 
 /**
- * MediaStore album URIs are not image streams, so the default loader can't read them.
- * Those go through [ContentResolver.loadThumbnail]; everything else goes to [fallback].
+ * Loads artwork for MediaStore album URIs only, with [ContentResolver.loadThumbnail]. The session is
+ * exported, so a controller can set any artwork URI; anything else (file://, other providers, malformed
+ * album URIs) fails instead of being read with this app's permissions. Embedded artwork bytes
+ * ([decodeBitmap]) go to [fallback].
  */
 class AlbumArtBitmapLoader(
     private val resolver: ContentResolver,
@@ -30,13 +33,21 @@ class AlbumArtBitmapLoader(
         if (uri.isAlbumArtUri()) {
             executor.submit<Bitmap> { resolver.loadThumbnail(uri, Size(THUMBNAIL_SIZE, THUMBNAIL_SIZE), null) }
         } else {
-            fallback.loadBitmap(uri)
+            Futures.immediateFailedFuture(IllegalArgumentException("Not a MediaStore album art URI: $uri"))
         }
 
-    private fun Uri.isAlbumArtUri(): Boolean =
-        toString().startsWith(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI.toString())
+    /** `content://media/external/audio/albums/<numeric id>` and nothing else. */
+    private fun Uri.isAlbumArtUri(): Boolean {
+        val segments = pathSegments
+        return scheme == ContentResolver.SCHEME_CONTENT &&
+            authority == MediaStore.AUTHORITY &&
+            segments.size == ALBUMS_SEGMENTS.size + 1 &&
+            segments.take(ALBUMS_SEGMENTS.size) == ALBUMS_SEGMENTS &&
+            segments.last().let { it.isNotEmpty() && it.all(Char::isDigit) }
+    }
 
     private companion object {
         const val THUMBNAIL_SIZE = 1024
+        val ALBUMS_SEGMENTS: List<String> = MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI.pathSegments
     }
 }

@@ -99,9 +99,9 @@ class PlaybackService : MediaLibraryService() {
             when (errorSkipPolicy.onItemFailed(exo.hasNextMediaItem(), exo.mediaItemCount)) {
                 SkipDecision.SkipToNext -> {
                     toast(getString(R.string.playback_skipped, title))
+                    // playWhenReady is untouched by an error, so a paused queue stays paused.
                     exo.seekToNextMediaItem()
                     exo.prepare()
-                    exo.play()
                 }
                 SkipDecision.Stop -> {
                     toast(getString(R.string.playback_failed, title))
@@ -113,7 +113,8 @@ class PlaybackService : MediaLibraryService() {
 
     private fun PlaybackException.isSkippable(): Boolean =
         errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED..PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
-            errorCode in PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED
+            errorCode in PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ||
+            errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
