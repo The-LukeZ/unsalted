@@ -6,4 +6,25 @@
     <string name="permission_allow">Allow access</string>
     <string name="permission_body_permanent">Audio access is turned off. Allow \"Music and audio\" for LZMusic in Settings to see your library.</string>
     <string name="permission_open_settings">Open settings</string>
+
+    <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_folders">Folders</string>
+    <string name="library_empty">No music found on this phone</string>
+
+    <string name="unknown_artist">Unknown artist</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="various_artists">Various artists</string>
+    <!-- Two labels on one line, e.g. "Artist · Album". -->
+    <string name="separated_pair">%1$s · %2$s</string>
+
+    <plurals name="song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
 </resources>
