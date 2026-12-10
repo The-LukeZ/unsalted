@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.testing
 
 import com.thelukez.lzmusic.data.db.SongEntity
 import com.thelukez.lzmusic.data.mediastore.MediaStoreSong
+import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.text.normalizeKey
 
 fun mediaStoreSong(
@@ -61,4 +62,26 @@ fun songEntity(
     relativePath = relativePath, displayName = displayName, mimeType = mimeType,
     sizeBytes = sizeBytes, dateAddedSec = dateAddedSec, dateModifiedSec = dateModifiedSec,
     generationModified = generationModified,
+)
+
+fun song(
+    id: Long,
+    title: String = "Song $id",
+    artist: String? = "Artist",
+    album: String? = "Album",
+    albumArtist: String? = null,
+    albumId: Long = 1,
+    durationMs: Long = 180_000,
+    trackNumber: Int? = null,
+    discNumber: Int? = null,
+    year: Int? = null,
+    genre: String? = null,
+    relativePath: String = "Music/",
+    displayName: String = "song$id.mp3",
+    dateAddedSec: Long = 1_700_000_000,
+) = Song(
+    id = id, title = title, artist = artist, album = album, albumArtist = albumArtist,
+    albumId = albumId, artistKey = normalizeKey(artist ?: ""), durationMs = durationMs,
+    trackNumber = trackNumber, discNumber = discNumber, year = year, genre = genre,
+    relativePath = relativePath, displayName = displayName, dateAddedSec = dateAddedSec,
 )
