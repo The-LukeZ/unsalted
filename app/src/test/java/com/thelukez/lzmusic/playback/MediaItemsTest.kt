@@ -1,0 +1,37 @@
+package com.thelukez.lzmusic.playback
+
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import com.thelukez.lzmusic.domain.model.QueueItem
+import com.thelukez.lzmusic.testing.song
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class MediaItemsTest {
+    @Test fun mediaItemRoundTrip() {
+        val item = song(42, title = "T", artist = null, albumId = 9).toMediaItem()
+        assertEquals(QueueItem(42, "T", null, "Album", 9, "", 180_000), item.toQueueItem())
+        assertEquals(songUri(42), item.buildUpon().setUri(null as Uri?).build().withPlayableUri().localConfiguration!!.uri)
+    }
+
+    @Test fun metadataIsMapped() {
+        val item = song(5, albumId = 3, trackNumber = 2, discNumber = 1, year = 1999, genre = "Rock", albumArtist = "AA").toMediaItem()
+        val m = item.mediaMetadata
+        assertEquals("5", item.mediaId)
+        assertEquals(songUri(5), item.localConfiguration!!.uri)
+        assertEquals(albumArtUri(3), m.artworkUri)
+        assertEquals("AA", m.albumArtist.toString())
+        assertEquals(2, m.trackNumber); assertEquals(1, m.discNumber); assertEquals(1999, m.recordingYear)
+        assertEquals("Rock", m.genre.toString())
+        assertEquals(true, m.isPlayable); assertEquals(false, m.isBrowsable)
+    }
+
+    @Test fun withPlayableUriLeavesNonNumericIdAlone() {
+        val item = MediaItem.Builder().setMediaId("root").build()
+        assertSame(item, item.withPlayableUri())
+    }
+}
