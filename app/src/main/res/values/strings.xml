@@ -32,4 +32,7 @@
         <item quantity="one">%d album</item>
         <item quantity="other">%d albums</item>
     </plurals>
+
+    <string name="playback_skipped">Can\'t play \"%1$s\", skipped</string>
+    <string name="playback_failed">Can\'t play \"%1$s\"</string>
 </resources>
