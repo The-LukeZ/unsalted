@@ -14,11 +14,11 @@ import com.thelukez.lzmusic.ui.components.AlbumCard
 @Composable
 fun AlbumsTab(albums: List<Album>, onOpenAlbum: (Long) -> Unit, modifier: Modifier = Modifier) {
     LazyVerticalGrid(
-        columns = GridCells.Fixed(2),
+        columns = GridCells.Fixed(3),
         modifier = modifier,
-        contentPadding = PaddingValues(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         items(albums, key = { it.id }, contentType = { "album" }) { album ->
             AlbumCard(album = album, onClick = { onOpenAlbum(album.id) })
