@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.di
 import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.thelukez.lzmusic.data.db.FavoriteDao
 import com.thelukez.lzmusic.data.db.LZMusicDatabase
 import com.thelukez.lzmusic.data.db.SongDao
 import dagger.Module
@@ -25,4 +26,7 @@ object DatabaseModule {
 
     @Provides
     fun provideSongDao(db: LZMusicDatabase): SongDao = db.songDao()
+
+    @Provides
+    fun provideFavoriteDao(db: LZMusicDatabase): FavoriteDao = db.favoriteDao()
 }
