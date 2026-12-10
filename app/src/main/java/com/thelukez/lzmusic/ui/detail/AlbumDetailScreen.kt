@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -134,7 +135,7 @@ private fun LazyListScope.trackList(songs: List<Song>, showDiscs: Boolean) {
 }
 
 @Composable
-private fun TrackRow(song: Song) {
+internal fun TrackRow(song: Song) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -147,7 +148,8 @@ private fun TrackRow(song: Song) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.End,
-            modifier = Modifier.width(28.dp),
+            maxLines = 1,
+            modifier = Modifier.widthIn(min = 28.dp),
         )
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {

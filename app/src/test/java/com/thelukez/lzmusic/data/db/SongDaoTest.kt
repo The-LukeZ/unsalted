@@ -37,6 +37,11 @@ class SongDaoTest {
         assertEquals(2, dao.observeAlbums().first().single().artistCount)
     }
 
+    @Test fun untaggedTrackDoesNotCountAsSecondArtist() = runTest {
+        dao.applySync(listOf(songEntity(1, albumId = 10, artist = "A"), songEntity(2, albumId = 10, artist = null)), emptyList())
+        assertEquals(1, dao.observeAlbums().first().single().artistCount)
+    }
+
     @Test fun unknownArtistSortsLast() = runTest {
         dao.applySync(listOf(songEntity(1, artist = null), songEntity(2, artist = "Zed"), songEntity(3, artist = "abba")), emptyList())
         assertEquals(listOf("abba", "zed", ""), dao.observeArtists().first().map { it.artistKey })

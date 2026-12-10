@@ -11,7 +11,7 @@ private const val ALBUM_COLUMNS = """
            MAX(album) AS album,
            MAX(albumArtist) AS albumArtist,
            MIN(artist) AS artist,
-           COUNT(DISTINCT artistKey) AS artistCount,
+           COUNT(DISTINCT NULLIF(artistKey, '')) AS artistCount,
            MAX(year) AS year,
            COUNT(*) AS songCount
     FROM songs

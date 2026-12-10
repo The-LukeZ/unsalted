@@ -28,7 +28,7 @@ fun MediaStoreSong.toEntity(): SongEntity {
         discNumber = parseTagNumber(discNumber) ?: track?.div(1000)?.takeIf { it > 0 },
         year = year?.takeIf { it > 0 },
         genre = genre.cleanTag(),
-        relativePath = relativePath ?: "",
+        relativePath = relativePath?.takeUnless { it == "/" } ?: "",
         displayName = displayName,
         mimeType = mimeType,
         sizeBytes = sizeBytes,

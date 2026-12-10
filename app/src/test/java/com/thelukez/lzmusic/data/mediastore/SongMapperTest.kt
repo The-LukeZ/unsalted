@@ -33,4 +33,7 @@ class SongMapperTest {
 
     @Test fun nullRelativePathIsRoot() =
         assertEquals("", mediaStoreSong(1, relativePath = null).toEntity().relativePath)
+
+    @Test fun storageRootSlashIsRoot() =
+        assertEquals("", mediaStoreSong(1, relativePath = "/").toEntity().relativePath)
 }
