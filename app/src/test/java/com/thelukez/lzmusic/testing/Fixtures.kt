@@ -1,0 +1,64 @@
+package com.thelukez.lzmusic.testing
+
+import com.thelukez.lzmusic.data.db.SongEntity
+import com.thelukez.lzmusic.data.mediastore.MediaStoreSong
+import com.thelukez.lzmusic.domain.text.normalizeKey
+
+fun mediaStoreSong(
+    id: Long,
+    title: String? = "Song $id",
+    artist: String? = "Artist",
+    album: String? = "Album",
+    albumArtist: String? = null,
+    albumId: Long = 1,
+    durationMs: Long = 180_000,
+    track: Int? = null,
+    cdTrackNumber: String? = null,
+    discNumber: String? = null,
+    year: Int? = null,
+    genre: String? = null,
+    relativePath: String? = "Music/",
+    displayName: String = "song$id.mp3",
+    mimeType: String? = "audio/mpeg",
+    sizeBytes: Long = 1_000_000,
+    dateAddedSec: Long = 1_700_000_000,
+    dateModifiedSec: Long = 1_700_000_000,
+    generationModified: Long = 1,
+) = MediaStoreSong(
+    id = id, title = title, artist = artist, album = album, albumArtist = albumArtist,
+    albumId = albumId, durationMs = durationMs, track = track, cdTrackNumber = cdTrackNumber,
+    discNumber = discNumber, year = year, genre = genre, relativePath = relativePath,
+    displayName = displayName, mimeType = mimeType, sizeBytes = sizeBytes,
+    dateAddedSec = dateAddedSec, dateModifiedSec = dateModifiedSec,
+    generationModified = generationModified,
+)
+
+fun songEntity(
+    id: Long,
+    title: String = "Song $id",
+    artist: String? = "Artist",
+    album: String? = "Album",
+    albumArtist: String? = null,
+    albumId: Long = 1,
+    relativePath: String = "Music/",
+    durationMs: Long = 180_000,
+    trackNumber: Int? = null,
+    discNumber: Int? = null,
+    year: Int? = null,
+    genre: String? = null,
+    displayName: String = "song$id.mp3",
+    mimeType: String? = "audio/mpeg",
+    sizeBytes: Long = 1_000_000,
+    dateAddedSec: Long = 1_700_000_000,
+    dateModifiedSec: Long = 1_700_000_000,
+    generationModified: Long = 1,
+) = SongEntity(
+    id = id, title = title, titleKey = normalizeKey(title),
+    artist = artist, artistKey = normalizeKey(artist ?: ""),
+    album = album, albumKey = normalizeKey(album ?: ""),
+    albumArtist = albumArtist, albumId = albumId, durationMs = durationMs,
+    trackNumber = trackNumber, discNumber = discNumber, year = year, genre = genre,
+    relativePath = relativePath, displayName = displayName, mimeType = mimeType,
+    sizeBytes = sizeBytes, dateAddedSec = dateAddedSec, dateModifiedSec = dateModifiedSec,
+    generationModified = generationModified,
+)
