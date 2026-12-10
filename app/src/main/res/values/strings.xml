@@ -1,3 +1,9 @@
 <resources>
     <string name="app_name">LZMusic</string>
+
+    <string name="permission_title">Let LZMusic find your music</string>
+    <string name="permission_body">LZMusic plays the audio files on this phone. It needs permission to read them. Nothing leaves your phone.</string>
+    <string name="permission_allow">Allow access</string>
+    <string name="permission_body_permanent">Audio access is turned off. Allow \"Music and audio\" for LZMusic in Settings to see your library.</string>
+    <string name="permission_open_settings">Open settings</string>
 </resources>
