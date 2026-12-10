@@ -19,6 +19,11 @@
     <!-- Two labels on one line, e.g. "Artist · Album". -->
     <string name="separated_pair">%1$s · %2$s</string>
 
+    <string name="back">Back</string>
+    <string name="album_missing">This album is no longer in your library</string>
+    <string name="artist_missing">This artist is no longer in your library</string>
+    <string name="disc_number">Disc %d</string>
+
     <plurals name="song_count">
         <item quantity="one">%d song</item>
         <item quantity="other">%d songs</item>

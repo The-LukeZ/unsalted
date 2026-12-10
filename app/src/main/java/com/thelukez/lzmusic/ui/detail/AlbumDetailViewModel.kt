@@ -1,0 +1,53 @@
+package com.thelukez.lzmusic.ui.detail
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.thelukez.lzmusic.data.repository.LibraryRepository
+import com.thelukez.lzmusic.domain.model.Album
+import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.text.normalizeKey
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+
+data class AlbumDetailUiState(
+    val album: Album? = null,
+    val songs: List<Song> = emptyList(),
+    val isLoaded: Boolean = false,
+) {
+    /** Distinct tagged disc numbers; songs without a disc number do not count. */
+    val discCount: Int get() = songs.mapNotNull { it.discNumber }.distinct().size
+
+    /**
+     * Artist page to link from the album header, or null. Artists are grouped by track artist,
+     * so the album artist links only when one of the album's songs has that artist.
+     */
+    val artistKey: String?
+        get() {
+            val name = album?.takeUnless { it.isVariousArtists }?.artist ?: return null
+            val key = normalizeKey(name)
+            return key.takeIf { key.isNotEmpty() && songs.any { it.artistKey == key } }
+        }
+}
+
+@HiltViewModel(assistedFactory = AlbumDetailViewModel.Factory::class)
+class AlbumDetailViewModel @AssistedInject constructor(
+    @Assisted albumId: Long,
+    repo: LibraryRepository,
+) : ViewModel() {
+
+    val uiState: StateFlow<AlbumDetailUiState> =
+        combine(repo.album(albumId), repo.albumSongs(albumId)) { album, songs ->
+            AlbumDetailUiState(album = album, songs = songs, isLoaded = true)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlbumDetailUiState())
+
+    @AssistedFactory
+    interface Factory {
+        fun create(albumId: Long): AlbumDetailViewModel
+    }
+}

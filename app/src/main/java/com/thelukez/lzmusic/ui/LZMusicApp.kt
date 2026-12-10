@@ -1,6 +1,5 @@
 package com.thelukez.lzmusic.ui
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -11,6 +10,9 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.thelukez.lzmusic.ui.detail.AlbumDetailScreen
+import com.thelukez.lzmusic.ui.detail.ArtistDetailScreen
+import com.thelukez.lzmusic.ui.detail.FolderScreen
 import com.thelukez.lzmusic.ui.library.LibraryScreen
 import com.thelukez.lzmusic.ui.navigation.AlbumRoute
 import com.thelukez.lzmusic.ui.navigation.ArtistRoute
@@ -56,10 +58,27 @@ private fun LibraryNavHost() {
                     onOpenFolder = { backStack.add(FolderRoute(it)) },
                 )
             }
-            // Detail screens arrive in Task 11; until then these routes show an empty page.
-            entry<AlbumRoute> { Box(Modifier.fillMaxSize()) }
-            entry<ArtistRoute> { Box(Modifier.fillMaxSize()) }
-            entry<FolderRoute> { Box(Modifier.fillMaxSize()) }
+            entry<AlbumRoute> { route ->
+                AlbumDetailScreen(
+                    albumId = route.albumId,
+                    onBack = { backStack.removeLastOrNull() },
+                    onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                )
+            }
+            entry<ArtistRoute> { route ->
+                ArtistDetailScreen(
+                    artistKey = route.artistKey,
+                    onBack = { backStack.removeLastOrNull() },
+                    onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                )
+            }
+            entry<FolderRoute> { route ->
+                FolderScreen(
+                    path = route.path,
+                    onBack = { backStack.removeLastOrNull() },
+                    onOpenFolder = { backStack.add(FolderRoute(it)) },
+                )
+            }
         },
     )
 }
