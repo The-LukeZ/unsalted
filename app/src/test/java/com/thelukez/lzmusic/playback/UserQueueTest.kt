@@ -147,4 +147,74 @@ class UserQueueTest {
         p.addToUserQueue(songs(C))
         assertEquals(listOf(A, B, C), p.order())
     }
+
+    private fun Player.ids(): List<Long> = (0 until mediaItemCount).map { getMediaItemAt(it).mediaId.toLong() }
+
+    @Test fun clearUserQueueKeepsTheContextAndTheCurrentSong() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A, B))
+        p.clearUserQueue()
+        assertEquals(listOf(X, D, E, F), p.ids())
+        assertEquals(X.toString(), p.currentMediaItem!!.mediaId)
+        assertEquals(listOf(X, D, E, F), p.order())
+    }
+
+    @Test fun clearUserQueueNeverRemovesTheCurrentQueuedSong() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A, B, C))
+        p.seekToNextMediaItem()
+        p.clearUserQueue()
+        assertEquals(A.toString(), p.currentMediaItem!!.mediaId)
+        assertEquals(listOf(X, A, D, E, F), p.ids())
+        assertEquals(listOf(A, D, E, F), p.order())
+    }
+
+    @Test fun clearUserQueueKeepsPlayingAndRepeatMode() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A, B))
+        p.repeatMode = Player.REPEAT_MODE_ALL
+        val playWhenReady = p.playWhenReady
+        p.clearUserQueue()
+        assertEquals(Player.REPEAT_MODE_ALL, p.repeatMode)
+        assertEquals(playWhenReady, p.playWhenReady)
+        assertEquals(X.toString(), p.currentMediaItem!!.mediaId)
+    }
+
+    @Test fun clearUserQueueKeepsTheShuffledContextOrder() {
+        for (seed in 0 until 20) {
+            val p = newPlayer(seed)
+            p.shuffleModeEnabled = true
+            p.playKeepingUserQueue(songs(X, D, E, F, G, H), 0)
+            val contextOrder = p.order()
+            p.addToUserQueue(songs(A, B, C))
+            p.clearUserQueue()
+            assertEquals("seed $seed", contextOrder, p.order())
+            assertEquals("seed $seed", X.toString(), p.currentMediaItem!!.mediaId)
+            assertEquals("seed $seed", listOf(X, D, E, F, G, H), p.ids())
+        }
+    }
+
+    @Test fun clearUserQueueWithNothingQueuedChangesNothing() {
+        val p = newPlayer()
+        p.startWithX()
+        p.clearUserQueue()
+        assertEquals(listOf(X, D, E, F), p.ids())
+        p.clearUserQueue()
+        assertEquals(listOf(X, D, E, F), p.ids())
+    }
+
+    @Test fun clearUserQueueAlsoRemovesPlayedQueuedItemsBehindTheCurrentOne() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A, B))
+        p.seekToNextMediaItem()
+        p.seekToNextMediaItem()
+        assertEquals(B.toString(), p.currentMediaItem!!.mediaId)
+        p.clearUserQueue()
+        assertEquals(B.toString(), p.currentMediaItem!!.mediaId)
+        assertEquals(listOf(X, B, D, E, F), p.ids())
+    }
 }

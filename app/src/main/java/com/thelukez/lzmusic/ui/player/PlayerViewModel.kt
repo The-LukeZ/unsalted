@@ -10,6 +10,7 @@ import com.thelukez.lzmusic.domain.playback.PlayMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.domain.playback.next
 import com.thelukez.lzmusic.playback.PlayerConnection
+import com.thelukez.lzmusic.playback.userQueueIndicesToClear
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -35,6 +36,8 @@ data class PlayerUiState(
     val isFavorite: Boolean = false,
     val backgroundArgb: Int = DEFAULT_PLAYER_BACKGROUND_ARGB,
     val sleepTimer: SleepTimerState = SleepTimerState.Off,
+    /** At least one user-queued song other than the current one; shows "Clear queued songs". */
+    val hasQueuedSongs: Boolean = false,
 ) {
     val isVisible: Boolean get() = current != null
 }
@@ -70,7 +73,7 @@ class PlayerViewModel internal constructor(
         .onStart { emit(DEFAULT_PLAYER_BACKGROUND_ARGB) }
 
     val uiState: StateFlow<PlayerUiState> =
-        combine(conn.state, isFavorite, background, conn.sleepTimer) { state, favorite, backgroundArgb, sleepTimer ->
+        combine(conn.state, isFavorite, background, conn.sleepTimer, conn.queue) { state, favorite, backgroundArgb, sleepTimer, queue ->
             PlayerUiState(
                 current = state.current,
                 isPlaying = state.isPlaying,
@@ -79,6 +82,7 @@ class PlayerViewModel internal constructor(
                 isFavorite = favorite,
                 backgroundArgb = backgroundArgb,
                 sleepTimer = sleepTimer,
+                hasQueuedSongs = userQueueIndicesToClear(queue, state.currentIndex).isNotEmpty(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayerUiState())
 
@@ -119,6 +123,8 @@ class PlayerViewModel internal constructor(
     fun cycleRepeat() {
         conn.setRepeat(conn.state.value.playMode.repeat.next())
     }
+
+    fun clearUserQueue() = conn.clearUserQueue()
 
     fun startSleepTimer(minutes: Int) = conn.startSleepTimer(minutes * 60_000L)
     fun startSleepTimerEndOfTrack() = conn.startSleepTimerEndOfTrack()

@@ -101,6 +101,7 @@ fun PlayerLayer(
         actions = actions,
         sleepActions = sleepActions,
         audioSessionId = { audioSessionId },
+        onClearUserQueue = viewModel::clearUserQueue,
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
         modifier = modifier,
@@ -132,6 +133,7 @@ private fun PlayerSheet(
     actions: NowPlayingActions,
     sleepActions: SleepTimerActions,
     audioSessionId: () -> Int?,
+    onClearUserQueue: () -> Unit,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -258,6 +260,12 @@ private fun PlayerSheet(
             onShare = {
                 showOptions = false
                 current?.let { shareSong(context, it.songId, it.title) }
+            },
+            showClearQueue = uiState.hasQueuedSongs,
+            onClearQueue = {
+                showOptions = false
+                onClearUserQueue()
+                Toast.makeText(context, R.string.user_queue_cleared, Toast.LENGTH_SHORT).show()
             },
             onDismiss = { showOptions = false },
         )

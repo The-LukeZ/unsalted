@@ -62,6 +62,9 @@ interface PlayerConnection : DefaultLifecycleObserver {
     fun moveInPlayOrder(fromPosition: Int, toPosition: Int)
     fun removeQueueItem(index: Int)
 
+    /** Removes every user-queued song except the one playing; the playing context stays as it is. */
+    fun clearUserQueue()
+
     /** Replaces any running timer. */
     fun startSleepTimer(durationMs: Long)
     fun startSleepTimerEndOfTrack()

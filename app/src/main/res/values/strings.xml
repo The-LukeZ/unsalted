@@ -40,6 +40,8 @@
     <string name="more_options">More options</string>
     <string name="add_to_queue">Add to queue</string>
     <string name="added_to_queue">Added to queue</string>
+    <string name="clear_user_queue">Clear queued songs</string>
+    <string name="user_queue_cleared">Queued songs cleared</string>
     <string name="share">Share</string>
     <string name="share_unavailable">No app to share with</string>
 

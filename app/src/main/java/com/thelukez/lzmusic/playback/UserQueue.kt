@@ -66,3 +66,15 @@ internal fun Player.addToUserQueue(songs: List<Song>) {
     val insertIndex = (userQueueIndices().lastOrNull() ?: currentMediaItemIndex) + 1
     addMediaItems(insertIndex, songs.map { it.toMediaItem().asUserQueueItem() })
 }
+
+/**
+ * Player indices of every user-queued entry except the one at [currentIndex], highest first, so removing them
+ * one by one never shifts an index that is still to be removed.
+ */
+internal fun userQueueIndicesToClear(entries: List<QueueEntry>, currentIndex: Int): List<Int> =
+    entries.filter { it.userQueued && it.index != currentIndex }.map { it.index }.sortedDescending()
+
+/** Removes every user-queued item except the current one. Playback, shuffle order and repeat mode carry on. */
+internal fun Player.clearUserQueue() {
+    userQueueIndicesToClear(queueEntries(), currentMediaItemIndex).forEach(::removeMediaItem)
+}

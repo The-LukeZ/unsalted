@@ -26,6 +26,8 @@ fun NowPlayingSheet(
     onGoToAlbum: () -> Unit,
     onGoToArtist: () -> Unit,
     onShare: () -> Unit,
+    showClearQueue: Boolean,
+    onClearQueue: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -34,6 +36,7 @@ fun NowPlayingSheet(
         SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
         SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)
         SheetRow(R.drawable.ic_share, R.string.share, onShare)
+        if (showClearQueue) SheetRow(R.drawable.ic_playlist_remove, R.string.clear_user_queue, onClearQueue)
     }
 }
 

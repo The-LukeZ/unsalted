@@ -204,6 +204,7 @@ class MediaControllerPlayerConnection @Inject constructor(
 
     override fun moveQueueItem(from: Int, to: Int) = withController { it.moveMediaItem(from, to) }
     override fun removeQueueItem(index: Int) = withController { it.removeMediaItem(index) }
+    override fun clearUserQueue() = withController { it.clearUserQueue() }
 
     override fun moveInPlayOrder(fromPosition: Int, toPosition: Int) = withController {
         val args = Bundle().apply {

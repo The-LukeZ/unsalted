@@ -4,6 +4,7 @@ import android.graphics.Color
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.domain.playback.RepeatMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
+import com.thelukez.lzmusic.playback.QueueEntry
 import com.thelukez.lzmusic.testing.FakeArtworkColorSource
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
@@ -185,5 +186,28 @@ class PlayerViewModelTest {
         conn.cancelSleepTimer()
         runCurrent()
         assertNull(vm.sleepRemainingMs.value)
+    }
+
+    @Test fun hasQueuedSongsIsTrueOnlyForQueuedSongsOtherThanTheCurrentOne() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1), currentIndex = 0)
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)))
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.hasQueuedSongs)
+
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2), userQueued = true))
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.hasQueuedSongs)
+
+        // The queued song starts playing: nothing else is queued.
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(2), currentIndex = 1)
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.hasQueuedSongs)
+    }
+
+    @Test fun clearUserQueueGoesToTheConnection() {
+        viewModel().clearUserQueue()
+        assertEquals(1, conn.userQueueClears)
     }
 }

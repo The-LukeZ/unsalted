@@ -32,6 +32,7 @@ class FakePlayerConnection : PlayerConnection {
     val sleepTimerStarts = mutableListOf<Long>()
     var sleepTimerEndOfTrackStarts = 0
     var sleepTimerCancels = 0
+    var userQueueClears = 0
 
     /** The clock `startSleepTimer` computes the end time on; tests share it with the ViewModel under test. */
     var clock: () -> Long = { 0L }
@@ -58,6 +59,7 @@ class FakePlayerConnection : PlayerConnection {
     override fun moveQueueItem(from: Int, to: Int) { moves += from to to }
     override fun moveInPlayOrder(fromPosition: Int, toPosition: Int) { playOrderMoves += fromPosition to toPosition }
     override fun removeQueueItem(index: Int) { removed += index }
+    override fun clearUserQueue() { userQueueClears++ }
     override fun startSleepTimer(durationMs: Long) {
         sleepTimerStarts += durationMs
         sleepTimerFlow.value = SleepTimerState.Until(clock() + durationMs)
