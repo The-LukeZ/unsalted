@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
@@ -22,6 +23,7 @@ data class LibraryUiState(
     val rootFolders: List<Folder> = emptyList(),
     val isLoaded: Boolean = false,
     val isSyncing: Boolean = false,
+    val favoriteIds: Set<Long> = emptySet(),
 ) {
     val showEmpty: Boolean get() = isLoaded && !isSyncing && songs.isEmpty()
 
@@ -33,6 +35,7 @@ data class LibraryUiState(
 class LibraryViewModel @Inject constructor(
     repo: LibraryRepository,
     private val player: PlayerConnection,
+    favorites: FavoritesRepository,
 ) : ViewModel() {
 
     init {
@@ -55,7 +58,9 @@ class LibraryViewModel @Inject constructor(
     }
 
     val uiState: StateFlow<LibraryUiState> =
-        combine(lists, repo.isSyncing) { state, syncing -> state.copy(isSyncing = syncing) }
+        combine(lists, repo.isSyncing, favorites.favoriteIds) { state, syncing, favoriteIds ->
+            state.copy(isSyncing = syncing, favoriteIds = favoriteIds)
+        }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
     /** Queues the whole Songs list and starts at [index]. */

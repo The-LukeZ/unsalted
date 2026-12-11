@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.library
 
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakeLibraryRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.MainDispatcherRule
@@ -23,13 +24,13 @@ class LibraryViewModelTest {
 
     @Test fun requestsSyncOnceOnInit() {
         val repo = FakeLibraryRepository()
-        LibraryViewModel(repo, FakePlayerConnection())
+        LibraryViewModel(repo, FakePlayerConnection(), FakeFavoritesRepository())
         assertEquals(1, repo.syncRequests)
     }
 
     @Test fun emptyStateHiddenWhileSyncing() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply { syncing.value = true }
-        val vm = LibraryViewModel(repo, FakePlayerConnection())
+        val vm = LibraryViewModel(repo, FakePlayerConnection(), FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         assertFalse(vm.uiState.value.showEmpty)
@@ -43,7 +44,7 @@ class LibraryViewModelTest {
             songsFlow.value = listOf(song(1))
             foldersFlow[""] = MutableStateFlow(listOf(Folder("Music/", "Music", 1)))
         }
-        val vm = LibraryViewModel(repo, FakePlayerConnection())
+        val vm = LibraryViewModel(repo, FakePlayerConnection(), FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         assertEquals(1, vm.uiState.value.songs.size)
@@ -53,7 +54,7 @@ class LibraryViewModelTest {
     @Test fun tappingSongQueuesWholeList() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply { songsFlow.value = listOf(song(1), song(2), song(3)) }
         val conn = FakePlayerConnection()
-        val vm = LibraryViewModel(repo, conn)
+        val vm = LibraryViewModel(repo, conn, FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         vm.playSong(1)
@@ -65,7 +66,7 @@ class LibraryViewModelTest {
             songsFlow.value = listOf(song(1, relativePath = "Music/"), song(2, relativePath = ""), song(3, relativePath = ""))
         }
         val conn = FakePlayerConnection()
-        val vm = LibraryViewModel(repo, conn)
+        val vm = LibraryViewModel(repo, conn, FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         vm.playRootFolderSong(1)
@@ -74,8 +75,22 @@ class LibraryViewModelTest {
 
     @Test fun addToQueueSendsSingleSong() {
         val conn = FakePlayerConnection()
-        val vm = LibraryViewModel(FakeLibraryRepository(), conn)
+        val vm = LibraryViewModel(FakeLibraryRepository(), conn, FakeFavoritesRepository())
         vm.addToQueue(song(8))
         assertEquals(listOf(8L), conn.lastAddToQueue!!.map(Song::id))
+    }
+
+    @Test fun stateCarriesFavoritesAndUpdatesLive() = runTest(main.dispatcher) {
+        val favorites = FakeFavoritesRepository(setOf(2L))
+        val vm = LibraryViewModel(FakeLibraryRepository(), FakePlayerConnection(), favorites)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        assertEquals(setOf(2L), vm.uiState.value.favoriteIds)
+        favorites.toggle(5)
+        advanceUntilIdle()
+        assertEquals(setOf(2L, 5L), vm.uiState.value.favoriteIds)
+        favorites.toggle(2)
+        advanceUntilIdle()
+        assertEquals(setOf(5L), vm.uiState.value.favoriteIds)
     }
 }

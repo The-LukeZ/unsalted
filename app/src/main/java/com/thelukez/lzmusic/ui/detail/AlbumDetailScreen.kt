@@ -36,6 +36,7 @@ import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.FavoriteMarker
 import com.thelukez.lzmusic.ui.components.SongOptionsMenu
 import com.thelukez.lzmusic.ui.components.SwipeToQueueRow
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
@@ -73,6 +74,7 @@ fun AlbumDetailScreen(
                     showDiscs = state.discCount > 1,
                     onPlay = { song -> viewModel.play(state.songs.indexOf(song)) },
                     onAddToQueue = viewModel::addToQueue,
+                    favoriteIds = state.favoriteIds,
                 )
             }
             state.isLoaded -> MissingMessage(
@@ -136,10 +138,11 @@ private fun LazyListScope.trackList(
     showDiscs: Boolean,
     onPlay: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
+    favoriteIds: Set<Long>,
 ) {
     if (!showDiscs) {
         items(songs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) })
+            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) }, isFavorite = song.id in favoriteIds)
         }
         return
     }
@@ -155,7 +158,7 @@ private fun LazyListScope.trackList(
             }
         }
         items(discSongs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) })
+            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) }, isFavorite = song.id in favoriteIds)
         }
     }
 }
@@ -166,6 +169,7 @@ internal fun TrackRow(
     onClick: () -> Unit,
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
+    isFavorite: Boolean = false,
 ) {
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier) { swipeModifier ->
         Row(
@@ -198,6 +202,10 @@ internal fun TrackRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (isFavorite) {
+                Spacer(Modifier.width(8.dp))
+                FavoriteMarker()
             }
             Spacer(Modifier.width(16.dp))
             Text(

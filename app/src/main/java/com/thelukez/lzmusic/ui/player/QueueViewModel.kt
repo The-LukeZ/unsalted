@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.playback.PlayerConnection
 import com.thelukez.lzmusic.playback.PlayerState
 import com.thelukez.lzmusic.playback.QueueEntry
@@ -20,23 +21,30 @@ import javax.inject.Inject
 data class QueueUiState(
     val entries: List<QueueEntry> = emptyList(),
     val currentIndex: Int = -1,
+    val favoriteIds: Set<Long> = emptySet(),
 )
 
-private fun queueUiState(entries: List<QueueEntry>, state: PlayerState) = QueueUiState(
+private fun queueUiState(entries: List<QueueEntry>, state: PlayerState, favoriteIds: Set<Long>) = QueueUiState(
     entries = entries,
     currentIndex = state.currentIndex,
+    favoriteIds = favoriteIds,
 )
 
 @HiltViewModel
 class QueueViewModel @Inject constructor(
     private val conn: PlayerConnection,
+    favorites: FavoritesRepository,
 ) : ViewModel() {
 
     // Eager, so `value` is always current: the screen reads it when it opens to scroll to the
     // playing item, however long the queue was closed. The combine is a cheap map.
     val uiState: StateFlow<QueueUiState> =
-        combine(conn.queue, conn.state, ::queueUiState)
-            .stateIn(viewModelScope, SharingStarted.Eagerly, queueUiState(conn.queue.value, conn.state.value))
+        combine(conn.queue, conn.state, favorites.favoriteIds, ::queueUiState)
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                queueUiState(conn.queue.value, conn.state.value, emptySet()),
+            )
 
     fun play(entry: QueueEntry) = conn.playQueueIndex(entry.index)
 

@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.FolderTree
 import com.thelukez.lzmusic.domain.model.Folder
@@ -21,6 +22,7 @@ data class FolderUiState(
     val name: String,
     val subfolders: List<Folder> = emptyList(),
     val songs: List<Song> = emptyList(),
+    val favoriteIds: Set<Long> = emptySet(),
 )
 
 /** [path] is a MediaStore relative path ending in `/`. */
@@ -29,13 +31,14 @@ class FolderViewModel @AssistedInject constructor(
     @Assisted private val path: String,
     private val repo: LibraryRepository,
     private val player: PlayerConnection,
+    favorites: FavoritesRepository,
 ) : ViewModel() {
 
     private val name = FolderTree.nameOf(path)
 
     val uiState: StateFlow<FolderUiState> =
-        combine(repo.folderChildren(path), repo.folderSongs(path)) { subfolders, songs ->
-            FolderUiState(name = name, subfolders = subfolders, songs = songs)
+        combine(repo.folderChildren(path), repo.folderSongs(path), favorites.favoriteIds) { subfolders, songs, favoriteIds ->
+            FolderUiState(name = name, subfolders = subfolders, songs = songs, favoriteIds = favoriteIds)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderUiState(name = name))
 
     /** Plays every song in this folder and its subfolders. */

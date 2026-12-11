@@ -74,6 +74,7 @@ fun ArtistDetailScreen(
                         song = song,
                         onClick = { viewModel.play(index) },
                         onAddToQueue = { viewModel.addToQueue(song) },
+                        isFavorite = song.id in state.favoriteIds,
                     )
                 }
             }

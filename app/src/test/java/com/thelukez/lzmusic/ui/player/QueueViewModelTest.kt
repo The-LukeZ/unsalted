@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.ui.player
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.domain.playback.PlayMode
 import com.thelukez.lzmusic.playback.QueueEntry
+import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -25,8 +26,9 @@ class QueueViewModelTest {
     @get:Rule val main = MainDispatcherRule()
 
     private val conn = FakePlayerConnection()
+    private val favorites = FakeFavoritesRepository()
 
-    private fun viewModel() = QueueViewModel(conn)
+    private fun viewModel() = QueueViewModel(conn, favorites)
 
     @Test fun moveMapsPositionsToPlayerIndices() = runTest(main.dispatcher) {
         conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)))
@@ -109,5 +111,19 @@ class QueueViewModelTest {
         advanceUntilIdle()
         // The queue screen reads this value when it opens to scroll to the playing item.
         assertEquals(1, vm.uiState.value.currentIndex)
+    }
+
+    @Test fun stateCarriesFavoritesAndUpdatesLive() = runTest(main.dispatcher) {
+        favorites.ids.value = setOf(2L)
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        assertEquals(setOf(2L), vm.uiState.value.favoriteIds)
+        favorites.toggle(3)
+        advanceUntilIdle()
+        assertEquals(setOf(2L, 3L), vm.uiState.value.favoriteIds)
+        favorites.toggle(2)
+        advanceUntilIdle()
+        assertEquals(setOf(3L), vm.uiState.value.favoriteIds)
     }
 }

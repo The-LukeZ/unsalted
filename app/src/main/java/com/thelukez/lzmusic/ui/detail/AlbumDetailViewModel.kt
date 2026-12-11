@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Song
@@ -20,6 +21,7 @@ data class AlbumDetailUiState(
     val album: Album? = null,
     val songs: List<Song> = emptyList(),
     val isLoaded: Boolean = false,
+    val favoriteIds: Set<Long> = emptySet(),
 ) {
     /** Distinct tagged disc numbers; songs without a disc number do not count. */
     val discCount: Int get() = songs.mapNotNull { it.discNumber }.distinct().size
@@ -41,11 +43,12 @@ class AlbumDetailViewModel @AssistedInject constructor(
     @Assisted albumId: Long,
     repo: LibraryRepository,
     private val player: PlayerConnection,
+    favorites: FavoritesRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<AlbumDetailUiState> =
-        combine(repo.album(albumId), repo.albumSongs(albumId)) { album, songs ->
-            AlbumDetailUiState(album = album, songs = songs, isLoaded = true)
+        combine(repo.album(albumId), repo.albumSongs(albumId), favorites.favoriteIds) { album, songs, favoriteIds ->
+            AlbumDetailUiState(album = album, songs = songs, isLoaded = true, favoriteIds = favoriteIds)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlbumDetailUiState())
 
     fun play(index: Int = 0) = player.playSongs(uiState.value.songs, index)

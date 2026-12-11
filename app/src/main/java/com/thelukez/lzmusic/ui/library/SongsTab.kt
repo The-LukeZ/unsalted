@@ -12,6 +12,7 @@ fun SongsTab(
     songs: List<Song>,
     onPlay: (Int) -> Unit,
     onAddToQueue: (Song) -> Unit,
+    favoriteIds: Set<Long>,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier) {
@@ -20,6 +21,7 @@ fun SongsTab(
                 song = song,
                 onClick = { onPlay(index) },
                 onAddToQueue = { onAddToQueue(song) },
+                isFavorite = song.id in favoriteIds,
             )
         }
     }

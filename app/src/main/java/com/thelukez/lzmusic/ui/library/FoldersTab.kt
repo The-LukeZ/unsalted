@@ -18,6 +18,7 @@ fun FoldersTab(
     onOpenFolder: (String) -> Unit,
     onPlay: (Int) -> Unit,
     onAddToQueue: (Song) -> Unit,
+    favoriteIds: Set<Long>,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(modifier) {
@@ -29,6 +30,7 @@ fun FoldersTab(
                 song = song,
                 onClick = { onPlay(index) },
                 onAddToQueue = { onAddToQueue(song) },
+                isFavorite = song.id in favoriteIds,
             )
         }
     }

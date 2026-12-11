@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.playback.QueueEntry
 import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.FavoriteMarker
 import com.thelukez.lzmusic.ui.components.artistLabel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -131,6 +132,7 @@ private fun QueueContent(
                     QueueRow(
                         entry = entry,
                         isCurrent = entry.index == uiState.currentIndex,
+                        isFavorite = entry.item.songId in uiState.favoriteIds,
                         isDragging = isDragging,
                         onClick = { onPlay(entry) },
                         onRemove = {
@@ -164,6 +166,7 @@ private fun QueueContent(
 private fun QueueRow(
     entry: QueueEntry,
     isCurrent: Boolean,
+    isFavorite: Boolean,
     isDragging: Boolean,
     onClick: () -> Unit,
     onRemove: () -> Unit,
@@ -241,6 +244,10 @@ private fun QueueRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            if (isFavorite) {
+                Spacer(Modifier.width(8.dp))
+                FavoriteMarker()
             }
             dragHandle()
         }

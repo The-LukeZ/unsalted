@@ -28,6 +28,7 @@ fun SongRow(
     onClick: () -> Unit,
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
+    isFavorite: Boolean = false,
 ) {
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier) { swipeModifier ->
         Row(
@@ -61,6 +62,10 @@ fun SongRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (isFavorite) {
+                Spacer(Modifier.width(8.dp))
+                FavoriteMarker()
             }
             Spacer(Modifier.width(16.dp))
             Text(

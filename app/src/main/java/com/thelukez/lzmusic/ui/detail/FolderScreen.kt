@@ -37,6 +37,7 @@ fun FolderScreen(
                     song = song,
                     onClick = { viewModel.playSongInFolder(index) },
                     onAddToQueue = { viewModel.addToQueue(song) },
+                    isFavorite = song.id in state.favoriteIds,
                 )
             }
         }

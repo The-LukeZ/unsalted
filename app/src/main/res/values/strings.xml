@@ -62,6 +62,7 @@
     <string name="next">Next</string>
     <string name="queue">Queue</string>
     <string name="queue_queued">Queued</string>
+    <string name="favorite_marker">Favorite</string>
     <string name="queue_drag_handle">Reorder %1$s</string>
     <string name="queue_remove">Remove from queue</string>
     <string name="queue_now_playing">Now playing</string>

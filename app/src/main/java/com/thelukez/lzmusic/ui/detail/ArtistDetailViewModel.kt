@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.detail
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
@@ -21,6 +22,7 @@ data class ArtistDetailUiState(
     val albums: List<Album> = emptyList(),
     val songs: List<Song> = emptyList(),
     val isLoaded: Boolean = false,
+    val favoriteIds: Set<Long> = emptySet(),
 )
 
 /** [artistKey] is the normalized artist name; `""` is "Unknown artist". */
@@ -29,6 +31,7 @@ class ArtistDetailViewModel @AssistedInject constructor(
     @Assisted artistKey: String,
     repo: LibraryRepository,
     private val player: PlayerConnection,
+    favorites: FavoritesRepository,
 ) : ViewModel() {
 
     val uiState: StateFlow<ArtistDetailUiState> =
@@ -36,8 +39,15 @@ class ArtistDetailViewModel @AssistedInject constructor(
             repo.artist(artistKey),
             repo.artistAlbums(artistKey),
             repo.artistSongs(artistKey),
-        ) { artist, albums, songs ->
-            ArtistDetailUiState(artist = artist, albums = albums, songs = songs, isLoaded = true)
+            favorites.favoriteIds,
+        ) { artist, albums, songs, favoriteIds ->
+            ArtistDetailUiState(
+                artist = artist,
+                albums = albums,
+                songs = songs,
+                isLoaded = true,
+                favoriteIds = favoriteIds,
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailUiState())
 
     fun play(index: Int = 0) = player.playSongs(uiState.value.songs, index)
