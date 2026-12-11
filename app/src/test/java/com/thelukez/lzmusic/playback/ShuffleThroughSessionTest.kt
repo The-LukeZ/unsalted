@@ -157,4 +157,39 @@ class ShuffleThroughSessionTest {
         assertEquals(expected, player.currentMediaItemIndex)
         assertEquals(Player.REPEAT_MODE_ALL, controller.repeatMode)
     }
+
+    private fun goToLastWithRepeatOne(): Pair<Int, Int> {
+        controller.shuffleModeEnabled = true
+        controller.playKeepingUserQueue(songs, 5)
+        settle()
+        val order = serverOrder()
+        controller.seekToDefaultPosition(order.last())
+        controller.repeatMode = Player.REPEAT_MODE_ONE
+        settle()
+        assertEquals(order.last(), player.currentMediaItemIndex)
+        assertEquals(Player.REPEAT_MODE_ONE, controller.repeatMode)
+        return order.first() to order.last()
+    }
+
+    @Test fun nextMediaItemAtLastItemWithRepeatOneWrapsToFirstAndSwitchesToRepeatAll() {
+        val (first, _) = goToLastWithRepeatOne()
+        controller.seekToNextMediaItem()
+        settle()
+        assertEquals(Player.REPEAT_MODE_ALL, controller.repeatMode)
+        assertEquals(first, player.currentMediaItemIndex)
+    }
+
+    @Test fun nextAtLastItemWithRepeatOneWrapsToFirstAndSwitchesToRepeatAll() {
+        val (first, _) = goToLastWithRepeatOne()
+        controller.seekToNext()
+        settle()
+        assertEquals(Player.REPEAT_MODE_ALL, controller.repeatMode)
+        assertEquals(first, player.currentMediaItemIndex)
+    }
+
+    @Test fun controllerSeesNextAvailableAtLastItemWithRepeatOne() {
+        goToLastWithRepeatOne()
+        assertEquals(true, controller.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM))
+        assertEquals(true, controller.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
+    }
 }

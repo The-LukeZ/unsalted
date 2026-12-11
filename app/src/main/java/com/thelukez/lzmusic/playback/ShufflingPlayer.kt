@@ -57,6 +57,56 @@ class ShufflingPlayer(
         reshuffleFromCurrent()
     }
 
+    /**
+     * ExoPlayer derives the Next commands from "has a next item", which ignores wrapping and is false at the
+     * last item with repeat one. Controllers and the session check the command before they call
+     * [seekToNextMediaItem], so without this the Next override never runs there.
+     */
+    override fun getAvailableCommands(): Player.Commands {
+        val commands = super.getAvailableCommands()
+        if (exo.repeatMode != Player.REPEAT_MODE_ONE || mediaItemCount == 0 || isPlayingAd) return commands
+        return commands.buildUpon()
+            .add(Player.COMMAND_SEEK_TO_NEXT)
+            .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+            .build()
+    }
+
+    override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
+
+    /**
+     * ExoPlayer only reports its own command set, and does not report a change that only our extra Next
+     * commands see (repeat one switched on at the last item). Each listener gets a [CommandsRelay] that
+     * re-sends [getAvailableCommands] after every event batch when the listener's last known set is stale.
+     */
+    private val relays = HashMap<Player.Listener, CommandsRelay>()
+
+    override fun addListener(listener: Player.Listener) {
+        super.addListener(listener)
+        if (relays.containsKey(listener)) return
+        // Added after the forwarding wrapper, so it sees each event batch after the listener did.
+        relays[listener] = CommandsRelay(listener).also { exo.addListener(it) }
+    }
+
+    override fun removeListener(listener: Player.Listener) {
+        super.removeListener(listener)
+        relays.remove(listener)?.let { exo.removeListener(it) }
+    }
+
+    private inner class CommandsRelay(private val target: Player.Listener) : Player.Listener {
+        private var known = availableCommands
+
+        override fun onAvailableCommandsChanged(availableCommands: Player.Commands) {
+            known = availableCommands
+        }
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            val current = availableCommands
+            if (current == known) return
+            known = current
+            target.onAvailableCommandsChanged(current)
+        }
+    }
+
     override fun seekToNext() {
         leaveRepeatOne()
         super.seekToNext()
