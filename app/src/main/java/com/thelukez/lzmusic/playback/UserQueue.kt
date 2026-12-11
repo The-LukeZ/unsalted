@@ -10,7 +10,8 @@ import com.thelukez.lzmusic.domain.model.Song
  * The play order is the current item, then the user queue (songs added with "Add to queue" that have not
  * played yet), then the context (the rest of the list the current song was started from). Queue items carry
  * [KEY_USER_QUEUE] in their metadata extras so the controller and the service-side player both see them.
- * The queue is the run of flagged items right after the current one in play order.
+ * The pending queue is every flagged item after the current one in play order, wherever the user dragged
+ * them. Flagged items at or before the current one have played; the "Queued" marker and clearing go by the flag.
  */
 const val KEY_USER_QUEUE = "com.thelukez.lzmusic.USER_QUEUE"
 
@@ -22,15 +23,15 @@ fun MediaItem.asUserQueueItem(): MediaItem {
     return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
 }
 
-/** Player indices of the pending user queue, in play order. Empty when nothing is queued. */
+/** Player indices of the pending user queue (flagged items after the current one), in play order. */
 internal fun Player.userQueueIndices(): List<Int> {
     val timeline = currentTimeline
     if (timeline.isEmpty) return emptyList()
     val shuffle = shuffleModeEnabled
     val indices = ArrayList<Int>()
     var index = timeline.getNextWindowIndex(currentMediaItemIndex, Player.REPEAT_MODE_OFF, shuffle)
-    while (index != C.INDEX_UNSET && getMediaItemAt(index).isUserQueueItem) {
-        indices += index
+    while (index != C.INDEX_UNSET) {
+        if (getMediaItemAt(index).isUserQueueItem) indices += index
         index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffle)
     }
     return indices
@@ -51,7 +52,7 @@ internal fun Player.playKeepingUserQueue(songs: List<Song>, startIndex: Int) {
 }
 
 /**
- * Appends [songs] to the end of the user queue, before the context. On an empty player the first song starts
+ * Appends [songs] behind the last pending queued song. On an empty player the first song starts
  * and the rest become the user queue.
  */
 internal fun Player.addToUserQueue(songs: List<Song>) {

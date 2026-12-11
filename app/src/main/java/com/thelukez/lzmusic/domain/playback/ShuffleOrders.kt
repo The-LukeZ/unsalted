@@ -32,9 +32,9 @@ fun insertIntoShuffleOrder(
 }
 
 /**
- * Like [insertIntoShuffleOrder], but the new indices go behind the run of [isQueued] items that follows
- * the current item (or right after the current item when there is none). [isQueued] takes indices from
- * before the insert.
+ * Like [insertIntoShuffleOrder], but the new indices go behind the last [isQueued] item that follows the
+ * current item (or right after the current item when there is none). Non-queued items between queued ones
+ * stay where they are. [isQueued] takes indices from before the insert.
  */
 fun insertIntoShuffleOrderAfterQueue(
     order: IntArray,
@@ -45,7 +45,9 @@ fun insertIntoShuffleOrderAfterQueue(
 ): IntArray {
     val currentPos = order.indexOf(currentIndex)
     var at = if (currentPos >= 0) currentPos + 1 else order.size
-    while (currentPos >= 0 && at < order.size && isQueued(order[at])) at++
+    if (currentPos >= 0) {
+        for (position in currentPos + 1 until order.size) if (isQueued(order[position])) at = position + 1
+    }
     return insertAtPosition(order, insertIndex, insertCount, at)
 }
 

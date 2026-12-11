@@ -217,4 +217,66 @@ class UserQueueTest {
         assertEquals(B.toString(), p.currentMediaItem!!.mediaId)
         assertEquals(listOf(X, B, D, E, F), p.ids())
     }
+
+    // A context song dragged into the middle of the queued songs must not end the queue: the queue is every
+    // queued song still ahead of the current one, so "Add to queue" lands behind the last of them.
+
+    @Test fun addToQueueGoesBehindQueuedSongsAfterAContextSongWasDraggedIntoTheQueue() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A, B))
+        p.moveMediaItem(3, 2) // D between A and B
+        assertEquals(listOf(X, A, D, B, E, F), p.order())
+        p.addToUserQueue(songs(C))
+        assertEquals(listOf(X, A, D, B, C, E, F), p.order())
+    }
+
+    @Test fun shuffledAddToQueueGoesBehindQueuedSongsAfterAContextSongWasDraggedIntoTheQueue() {
+        for (seed in 0 until 20) {
+            val p = newPlayer(seed)
+            p.shuffleModeEnabled = true
+            p.playKeepingUserQueue(songs(X, D, E, F, G, H), 0)
+            p.addToUserQueue(songs(A, B))
+            val context = p.order()[3]
+            p.moveInPlayOrder(3, 2)
+            assertEquals("seed $seed", listOf(X, A, context, B), p.order().take(4))
+            p.addToUserQueue(songs(C))
+            assertEquals("seed $seed", listOf(X, A, context, B, C), p.order().take(5))
+        }
+    }
+
+    @Test fun tapKeepsQueuedSongsThatWereDraggedOutOfTheRun() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A, B))
+        p.moveMediaItem(2, 5) // B to the very end, behind the context
+        assertEquals(listOf(X, A, D, E, F, B), p.order())
+        p.playKeepingUserQueue(songs(G, C, H), 1)
+        assertEquals(listOf(C, A, B, H), p.order())
+    }
+
+    @Test fun shuffledTapKeepsQueuedSongsThatWereDraggedOutOfTheRun() {
+        for (seed in 0 until 20) {
+            val p = newPlayer(seed)
+            p.shuffleModeEnabled = true
+            p.playKeepingUserQueue(songs(X, D, E, F, G, H), 0)
+            p.addToUserQueue(songs(A, B))
+            p.moveInPlayOrder(2, p.order().size - 1) // B to the very end
+            assertEquals("seed $seed", A, p.order()[1])
+            assertEquals("seed $seed", B, p.order().last())
+            p.playKeepingUserQueue(songs(21, 22, 23), 1)
+            val order = p.order()
+            assertEquals("seed $seed", 22L, order[0])
+            assertEquals("seed $seed", listOf(A, B), order.subList(1, 3))
+        }
+    }
+
+    @Test fun clearUserQueueStillRemovesQueuedSongsOutsideTheRun() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A, B))
+        p.moveMediaItem(2, 5)
+        p.clearUserQueue()
+        assertEquals(listOf(X, D, E, F), p.ids())
+    }
 }

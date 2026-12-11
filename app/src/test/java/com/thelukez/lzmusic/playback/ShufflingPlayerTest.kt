@@ -276,21 +276,23 @@ class ShufflingPlayerTest {
         val queued = player.userQueueIndices()
         assertEquals(listOf("100", "101"), queued.map { player.getMediaItemAt(it).mediaId })
         val last = player.fullOrder().size - 1
-        // A context song dragged into the queue run ends the run before it.
+        // A context song dragged between the queued songs does not end the queue: both are still ahead.
         player.moveInPlayOrder(last, 2)
-        assertEquals(queued.take(1), player.userQueueIndices())
+        assertEquals(queued, player.userQueueIndices())
         // Starting a new context keeps what is still queued right after the new current song.
         player.playKeepingUserQueue(songs, 5)
-        assertEquals("100", player.getMediaItemAt(player.playOrderFromCurrent()[1]).mediaId)
+        val order = player.playOrderFromCurrent().map { player.getMediaItemAt(it).mediaId }
+        assertEquals(listOf("100", "101"), order.subList(1, 3))
     }
 
-    @Test fun aQueuedSongDraggedOutOfTheQueueRunIsNoLongerQueued() {
+    @Test fun aQueuedSongDraggedOutOfTheQueueRunIsStillQueued() {
         val songs = (0L until 8L).map { song(it + 10) }
         player.shuffleModeEnabled = true
         player.playKeepingUserQueue(songs, 2)
         player.addToUserQueue(listOf(song(100), song(101)))
         val queued = player.userQueueIndices()
         player.moveInPlayOrder(1, player.fullOrder().size - 1)
-        assertEquals(queued.drop(1), player.userQueueIndices())
+        // Play order is now 101 first, 100 last; both are still ahead of the current song.
+        assertEquals(queued.reversed(), player.userQueueIndices())
     }
 }

@@ -187,7 +187,7 @@ class ShufflingPlayer(
         if (!exo.shuffleModeEnabled || mediaItemCount == 0) return
         orderGuardActive = true
         val current = currentMediaItemIndex
-        val queued = (current + 1 until mediaItemCount).takeWhile { getMediaItemAt(it).isUserQueueItem }
+        val queued = (current + 1 until mediaItemCount).filter { getMediaItemAt(it).isUserQueueItem }
         val order = shuffledStartingWith(mediaItemCount, current, random, queued)
         exo.setShuffleOrder(DefaultShuffleOrder(order, random.nextLong()))
     }

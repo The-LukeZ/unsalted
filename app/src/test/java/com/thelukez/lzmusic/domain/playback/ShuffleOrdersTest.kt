@@ -31,6 +31,12 @@ class ShuffleOrdersTest {
             insertIntoShuffleOrderAfterQueue(intArrayOf(2, 5, 6, 0, 1, 3, 4), currentIndex = 2, insertIndex = 7, insertCount = 1) { it in setOf(5, 6) },
         )
 
+    @Test fun insertAfterQueueGoesBehindTheLastQueuedItemEvenAfterAContextItem() =
+        assertArrayEquals(
+            intArrayOf(2, 5, 0, 6, 7, 1, 3, 4),
+            insertIntoShuffleOrderAfterQueue(intArrayOf(2, 5, 0, 6, 1, 3, 4), currentIndex = 2, insertIndex = 7, insertCount = 1) { it in setOf(5, 6) },
+        )
+
     @Test fun insertAfterQueueWithEmptyBlockGoesRightAfterCurrent() =
         assertArrayEquals(
             intArrayOf(2, 7, 0, 1, 3),
