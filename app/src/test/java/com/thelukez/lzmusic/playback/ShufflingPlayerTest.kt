@@ -3,7 +3,10 @@ package com.thelukez.lzmusic.playback
 import android.content.Context
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
+import androidx.media3.test.utils.FakeMediaSourceFactory
 import androidx.media3.test.utils.TestExoPlayerBuilder
+import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.domain.playback.playOrder
 import org.junit.After
@@ -101,5 +104,99 @@ class ShufflingPlayerTest {
             assertEquals("seed $seed", (0 until 12).toList(), order.sorted())
             p.release()
         }
+    }
+
+    private fun ShufflingPlayer.nextInPlayOrder(from: Int): Int =
+        currentTimeline.getNextWindowIndex(from, Player.REPEAT_MODE_OFF, shuffleModeEnabled)
+
+    @Test fun nextOnRepeatOneSwitchesToRepeatAllAndMovesOn() {
+        player.setMediaItems(items, 3, 0)
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.seekToNextMediaItem()
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+        assertEquals(4, player.currentMediaItemIndex)
+    }
+
+    @Test fun seekToNextOnRepeatOneSwitchesToRepeatAllAndMovesOn() {
+        player.setMediaItems(items, 3, 0)
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.seekToNext()
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+        assertEquals(4, player.currentMediaItemIndex)
+    }
+
+    @Test fun nextOnRepeatOneFollowsTheShuffleOrder() {
+        for (seed in 0 until 10) {
+            val p = shufflingPlayer(Random(seed))
+            p.shuffleModeEnabled = true
+            p.setMediaItems(items, 6, 0)
+            p.repeatMode = Player.REPEAT_MODE_ONE
+            val expected = p.nextInPlayOrder(6)
+            p.seekToNextMediaItem()
+            assertEquals("seed $seed", Player.REPEAT_MODE_ALL, p.repeatMode)
+            assertEquals("seed $seed", expected, p.currentMediaItemIndex)
+            p.release()
+        }
+    }
+
+    @Test fun nextOnRepeatOneAtLastItemWrapsToTheFirst() {
+        player.setMediaItems(items, 9, 0)
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.seekToNextMediaItem()
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+        assertEquals(0, player.currentMediaItemIndex)
+    }
+
+    @Test fun nextLeavesOtherRepeatModesAlone() {
+        for (mode in listOf(Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL)) {
+            val p = shufflingPlayer(Random(1))
+            p.setMediaItems(items, 3, 0)
+            p.repeatMode = mode
+            p.seekToNextMediaItem()
+            assertEquals(mode, p.repeatMode)
+            assertEquals(4, p.currentMediaItemIndex)
+            p.release()
+        }
+    }
+
+    @Test fun previousOnRepeatOneKeepsRepeatOne() {
+        player.setMediaItems(items, 3, 0)
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.seekToPreviousMediaItem()
+        assertEquals(Player.REPEAT_MODE_ONE, player.repeatMode)
+        assertEquals(2, player.currentMediaItemIndex)
+    }
+
+    @Test fun nextOnAnEmptyPlayerKeepsRepeatOne() {
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.seekToNextMediaItem()
+        player.seekToNext()
+        assertEquals(Player.REPEAT_MODE_ONE, player.repeatMode)
+    }
+
+    @Test fun repeatOneStillRepeatsTheSongWhenItEnds() {
+        val exo = TestExoPlayerBuilder(context).setMediaSourceFactory(FakeMediaSourceFactory()).build()
+        val p = ShufflingPlayer(exo, Random(3))
+        p.setMediaItems(items.take(3), 1, 0)
+        p.repeatMode = Player.REPEAT_MODE_ONE
+        p.prepare()
+        p.play()
+        TestPlayerRunHelper.runUntilPositionDiscontinuity(exo, Player.DISCONTINUITY_REASON_AUTO_TRANSITION)
+        assertEquals(1, p.currentMediaItemIndex)
+        assertEquals(Player.REPEAT_MODE_ONE, p.repeatMode)
+        p.release()
+    }
+
+    @Test fun anOrderThatDoesNotStartWithTheCurrentItemIsCorrectedRightAway() {
+        val exo = TestExoPlayerBuilder(context).setMediaSourceFactory(FakeMediaSourceFactory()).build()
+        val p = ShufflingPlayer(exo, Random(3))
+        p.shuffleModeEnabled = true
+        p.setMediaItems(items, 4, 0)
+        // Some other writer puts the current item last.
+        exo.setShuffleOrder(DefaultShuffleOrder(intArrayOf(0, 1, 2, 3, 5, 6, 7, 8, 9, 4), 1))
+        val order = p.playOrderFromCurrent()
+        assertEquals(4, order.first())
+        assertEquals((0 until 10).toList(), order.sorted())
+        p.release()
     }
 }
