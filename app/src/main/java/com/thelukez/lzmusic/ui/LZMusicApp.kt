@@ -2,15 +2,14 @@ package com.thelukez.lzmusic.ui
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -31,9 +30,11 @@ import com.thelukez.lzmusic.ui.navigation.LibraryRoute
 import com.thelukez.lzmusic.ui.permission.AudioPermissionState
 import com.thelukez.lzmusic.ui.permission.PermissionScreen
 import com.thelukez.lzmusic.ui.permission.rememberAudioPermission
-import com.thelukez.lzmusic.ui.player.MiniPlayerHeight
 import com.thelukez.lzmusic.ui.player.PlayerLayer
 import com.thelukez.lzmusic.ui.player.PlayerViewModel
+import com.thelukez.lzmusic.ui.player.miniPlayerDockHeight
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** App root: audio permission gate, then the navigation host. Each screen draws its own Scaffold. */
 @Composable
@@ -58,23 +59,21 @@ private fun LibraryNavHost() {
     val backStack = rememberNavBackStack(LibraryRoute)
     // Same activity-scoped instance as the one in PlayerLayer.
     val playerViewModel: PlayerViewModel = hiltViewModel()
-    val playerState by playerViewModel.uiState.collectAsStateWithLifecycle()
+    // Only visibility matters here; the rest of the player state would recompose the nav host.
+    val playerVisible by remember(playerViewModel) {
+        playerViewModel.uiState.map { it.isVisible }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = playerViewModel.uiState.value.isVisible)
     // Lists end above the mini-player, which replaces the navigation bar inset while it shows.
+    // The padding modifier is always applied and only its value animates.
     val bottomInset by animateDpAsState(
-        targetValue = if (playerState.isVisible) {
-            MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        } else {
-            0.dp
-        },
+        targetValue = if (playerVisible) miniPlayerDockHeight() else 0.dp,
         label = "playerBottomInset",
     )
     Box(Modifier.fillMaxSize()) {
         NavDisplay(
-            modifier = if (playerState.isVisible) {
-                Modifier.padding(bottom = bottomInset).consumeWindowInsets(WindowInsets.navigationBars)
-            } else {
-                Modifier
-            },
+            modifier = Modifier
+                .padding(bottom = bottomInset)
+                .consumeWindowInsets(PaddingValues(bottom = bottomInset)),
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },
             entryDecorators = listOf(

@@ -50,4 +50,18 @@
     <string name="button_shuffle">Shuffle</string>
     <string name="button_add_to_favorites">Add to favorites</string>
     <string name="button_remove_from_favorites">Remove from favorites</string>
+
+    <!-- Now Playing. -->
+    <string name="collapse_player">Collapse</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="queue">Queue</string>
+    <string name="seek_bar">Seek bar</string>
+    <string name="seek_position">%1$s of %2$s</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="sheet_equalizer">Equalizer</string>
+    <string name="sheet_sleep_timer">Sleep timer</string>
+    <string name="go_to_album">Go to album</string>
+    <string name="go_to_artist">Go to artist</string>
 </resources>

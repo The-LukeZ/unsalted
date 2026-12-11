@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.player
 
 import android.graphics.Color
 import com.thelukez.lzmusic.domain.model.QueueItem
+import com.thelukez.lzmusic.domain.playback.RepeatMode
 import com.thelukez.lzmusic.testing.FakeArtworkColorSource
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
@@ -95,5 +96,24 @@ class PlayerViewModelTest {
         conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1, albumId = 3))
         advanceUntilIdle()
         assertEquals(0xFF1C1C20.toInt(), vm.uiState.value.backgroundArgb)
+    }
+
+    @Test fun seekClampsToDuration() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1), durationMs = 180_000)
+        vm.seekTo(200_000)
+        assertEquals(180_000L, conn.lastSeek)
+        vm.seekTo(-5)
+        assertEquals(0L, conn.lastSeek)
+        vm.seekTo(90_000)
+        assertEquals(90_000L, conn.lastSeek)
+    }
+
+    @Test fun cycleRepeatGoesOffAllOneOff() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        vm.cycleRepeat()
+        vm.cycleRepeat()
+        vm.cycleRepeat()
+        assertEquals(listOf(RepeatMode.All, RepeatMode.One, RepeatMode.Off), conn.repeatCalls)
     }
 }

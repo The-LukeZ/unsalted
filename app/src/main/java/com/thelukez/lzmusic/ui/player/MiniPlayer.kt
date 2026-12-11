@@ -6,8 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.ui.components.ArtworkImage
@@ -36,6 +40,11 @@ import com.thelukez.lzmusic.ui.theme.OnDarkVariant
 
 val MiniPlayerHeight = 64.dp
 private val ProgressHeight = 2.dp
+
+/** Space the docked mini-player takes from the bottom of the screen: its height plus the navigation bar. */
+@Composable
+fun miniPlayerDockHeight(): Dp =
+    MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
 /**
  * The docked player: artwork, title, artist, play/pause, and a thin progress line along the top.

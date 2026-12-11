@@ -20,6 +20,8 @@ class FakePlayerConnection : PlayerConnection {
     var lastPlay: PlayCall? = null
     var lastShuffle: List<Song>? = null
     var lastAddToQueue: List<Song>? = null
+    var lastSeek: Long? = null
+    val repeatCalls = mutableListOf<RepeatMode>()
 
     override val state: StateFlow<PlayerState> = stateFlow
     override val queue: StateFlow<List<QueueEntry>> = queueFlow
@@ -31,9 +33,12 @@ class FakePlayerConnection : PlayerConnection {
     override fun togglePlayPause() = Unit
     override fun next() = Unit
     override fun previous() = Unit
-    override fun seekTo(positionMs: Long) = Unit
+    override fun seekTo(positionMs: Long) { lastSeek = positionMs }
     override fun setShuffle(enabled: Boolean) = Unit
-    override fun setRepeat(mode: RepeatMode) = Unit
+    override fun setRepeat(mode: RepeatMode) {
+        repeatCalls += mode
+        stateFlow.value = stateFlow.value.copy(playMode = stateFlow.value.playMode.copy(repeat = mode))
+    }
     override fun playQueueIndex(index: Int) = Unit
     override fun moveQueueItem(from: Int, to: Int) = Unit
     override fun removeQueueItem(index: Int) = Unit

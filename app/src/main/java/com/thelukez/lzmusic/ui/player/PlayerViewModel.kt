@@ -74,7 +74,10 @@ class PlayerViewModel @Inject constructor(
     fun togglePlayPause() = conn.togglePlayPause()
     fun next() = conn.next()
     fun previous() = conn.previous()
-    fun seekTo(ms: Long) = conn.seekTo(ms)
+    fun seekTo(ms: Long) {
+        val duration = conn.state.value.durationMs
+        conn.seekTo(if (duration > 0) ms.coerceIn(0, duration) else ms.coerceAtLeast(0))
+    }
 
     fun toggleShuffle() {
         conn.setShuffle(!conn.state.value.playMode.shuffle)

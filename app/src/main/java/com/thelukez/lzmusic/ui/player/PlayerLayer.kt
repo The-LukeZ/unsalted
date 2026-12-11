@@ -12,19 +12,22 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -34,14 +37,21 @@ import kotlin.math.roundToInt
 
 enum class PlayerSheetValue { Collapsed, Expanded }
 
+@OptIn(ExperimentalFoundationApi::class)
+private val SheetStateSaver = Saver<AnchoredDraggableState<PlayerSheetValue>, Boolean>(
+    save = { it.currentValue == PlayerSheetValue.Expanded },
+    restore = {
+        AnchoredDraggableState(if (it) PlayerSheetValue.Expanded else PlayerSheetValue.Collapsed)
+    },
+)
+
 /**
  * Full-size overlay above the navigation host. Collapsed, a [MiniPlayer] docks above the
- * navigation bar; swipe it up (or tap it) to expand, swipe down or press back to collapse.
- * Draws nothing while no song is loaded.
+ * navigation bar; swipe it up (or tap it) to expand, swipe down on the top of Now Playing or
+ * press back to collapse. Draws nothing while no song is loaded.
  *
- * [onOpenAlbum] and [onOpenArtist] are for the expanded Now Playing screen (Task 7).
+ * [onOpenAlbum] and [onOpenArtist] serve the Now Playing sheet's Go to album / Go to artist rows.
  */
-@Suppress("UNUSED_PARAMETER")
 @Composable
 fun PlayerLayer(
     onOpenAlbum: (Long) -> Unit,
@@ -52,10 +62,23 @@ fun PlayerLayer(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     if (!uiState.isVisible) return
     val positionMs by viewModel.positionMs.collectAsStateWithLifecycle()
+    val actions = remember(viewModel) {
+        NowPlayingActions(
+            onTogglePlayPause = viewModel::togglePlayPause,
+            onNext = viewModel::next,
+            onPrevious = viewModel::previous,
+            onSeekTo = viewModel::seekTo,
+            onToggleShuffle = viewModel::toggleShuffle,
+            onCycleRepeat = viewModel::cycleRepeat,
+            onToggleFavorite = viewModel::toggleFavorite,
+        )
+    }
     PlayerSheet(
         uiState = uiState,
         positionMs = { positionMs },
-        onTogglePlayPause = viewModel::togglePlayPause,
+        actions = actions,
+        onOpenAlbum = onOpenAlbum,
+        onOpenArtist = onOpenArtist,
         modifier = modifier,
     )
 }
@@ -65,21 +88,26 @@ fun PlayerLayer(
 private fun PlayerSheet(
     uiState: PlayerUiState,
     positionMs: () -> Long,
-    onTogglePlayPause: () -> Unit,
+    actions: NowPlayingActions,
+    onOpenAlbum: (Long) -> Unit,
+    onOpenArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val sheetState = remember { AnchoredDraggableState(PlayerSheetValue.Collapsed) }
+    val sheetState = rememberSaveable(saver = SheetStateSaver) { AnchoredDraggableState(PlayerSheetValue.Collapsed) }
+    var showOptions by rememberSaveable { mutableStateOf(false) }
     val background by animateColorAsState(Color(uiState.backgroundArgb), label = "playerBackground")
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val dockHeight = miniPlayerDockHeight()
 
-    BackHandler(enabled = sheetState.currentValue == PlayerSheetValue.Expanded) {
+    fun collapse() {
         scope.launch { sheetState.animateTo(PlayerSheetValue.Collapsed) }
     }
 
+    BackHandler(enabled = sheetState.currentValue == PlayerSheetValue.Expanded) { collapse() }
+
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val collapsedOffsetPx = constraints.maxHeight - with(density) { (MiniPlayerHeight + navBarBottom).toPx() }
+        val collapsedOffsetPx = constraints.maxHeight - with(density) { dockHeight.toPx() }
         val anchors = remember(collapsedOffsetPx) {
             DraggableAnchors {
                 PlayerSheetValue.Collapsed at collapsedOffsetPx
@@ -88,26 +116,83 @@ private fun PlayerSheet(
         }
         SideEffect { sheetState.updateAnchors(anchors) }
 
+        // 0 collapsed, 1 expanded. Before the first layout the anchors are not set yet.
+        fun progress(): Float {
+            val offset = sheetState.offset
+            return when {
+                !offset.isNaN() && collapsedOffsetPx > 0f -> (1f - offset / collapsedOffsetPx).coerceIn(0f, 1f)
+                sheetState.currentValue == PlayerSheetValue.Expanded -> 1f
+                else -> 0f
+            }
+        }
+        // The mini-player and Now Playing cross-fade; each leaves composition once it is invisible.
+        val showMiniPlayer by remember { derivedStateOf { progress() < 1f } }
+        val showNowPlaying by remember { derivedStateOf { progress() > 0f } }
+
+        // Drag only from the mini-player and the top of Now Playing, so the seek bar and the
+        // scrolling content never compete with the sheet.
+        val dragModifier = Modifier.anchoredDraggable(
+            state = sheetState,
+            orientation = Orientation.Vertical,
+            flingBehavior = AnchoredDraggableDefaults.flingBehavior(sheetState, positionalThreshold = { it * 0.5f }),
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .offset { IntOffset(0, sheetState.offset.takeUnless { it.isNaN() }?.roundToInt() ?: collapsedOffsetPx.roundToInt()) }
-                .anchoredDraggable(
-                    state = sheetState,
-                    orientation = Orientation.Vertical,
-                    flingBehavior = AnchoredDraggableDefaults.flingBehavior(sheetState, positionalThreshold = { it * 0.5f }),
-                )
+                .offset { IntOffset(0, (sheetState.offset.takeUnless { it.isNaN() } ?: if (progress() == 1f) 0f else collapsedOffsetPx).roundToInt()) }
                 .background(background),
         ) {
-            // Task 7 puts the Now Playing screen here; until then the sheet shows the mini-player.
-            MiniPlayer(
-                state = uiState,
-                backgroundColor = background,
-                positionMs = positionMs,
-                onTogglePlayPause = onTogglePlayPause,
-                onClick = { scope.launch { sheetState.animateTo(PlayerSheetValue.Expanded) } },
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
+            if (showMiniPlayer) {
+                MiniPlayer(
+                    state = uiState,
+                    backgroundColor = background,
+                    positionMs = positionMs,
+                    onTogglePlayPause = actions.onTogglePlayPause,
+                    onClick = { scope.launch { sheetState.animateTo(PlayerSheetValue.Expanded) } },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .graphicsLayer { alpha = (1f - 2f * progress()).coerceIn(0f, 1f) }
+                        .then(dragModifier),
+                )
+            }
+            if (showNowPlaying) {
+                NowPlayingScreen(
+                    state = uiState,
+                    positionMs = positionMs,
+                    actions = actions,
+                    onCollapse = ::collapse,
+                    // The queue screen arrives with the queue task.
+                    onOpenQueue = {},
+                    onOpenSheet = { showOptions = true },
+                    modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
+                    headerModifier = dragModifier,
+                )
+            }
         }
+    }
+
+    if (showOptions) {
+        val current = uiState.current
+        NowPlayingSheet(
+            // Wired by the equalizer and sleep timer tasks.
+            onEqualizer = { showOptions = false },
+            onSleepTimer = { showOptions = false },
+            onGoToAlbum = {
+                showOptions = false
+                current?.let {
+                    collapse()
+                    onOpenAlbum(it.albumId)
+                }
+            },
+            onGoToArtist = {
+                showOptions = false
+                current?.let {
+                    collapse()
+                    onOpenArtist(it.artistKey)
+                }
+            },
+            onDismiss = { showOptions = false },
+        )
     }
 }
