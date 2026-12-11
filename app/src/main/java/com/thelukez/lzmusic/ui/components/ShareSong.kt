@@ -26,11 +26,19 @@ fun shareSongIntent(uri: Uri, mimeType: String, title: String): Intent =
 fun shareSongChooser(uri: Uri, mimeType: String, title: String): Intent =
     Intent.createChooser(shareSongIntent(uri, mimeType, title), title)
 
+// The type from lookup, or the generic audio type when it has none or the provider throws: a tap must never crash.
+internal fun mimeTypeOrAudio(lookup: () -> String?): String =
+    try {
+        lookup()
+    } catch (e: Exception) {
+        null
+    } ?: "audio/*"
+
 /** Opens the share chooser for the song with [songId]; a toast when no app can take it. */
 fun shareSong(context: Context, songId: Long, title: String) {
     val uri = songUri(songId)
-    val mimeType = context.contentResolver.getType(uri) ?: "audio/*"
     try {
+        val mimeType = mimeTypeOrAudio { context.contentResolver.getType(uri) }
         context.startActivity(shareSongChooser(uri, mimeType, title))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, R.string.share_unavailable, Toast.LENGTH_SHORT).show()

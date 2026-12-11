@@ -38,4 +38,11 @@ class ShareSongTest {
         assertTrue((chooser.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
         assertEquals(uri, chooser.clipData!!.getItemAt(0).uri)
     }
+
+    @Test fun mimeTypeFallsBackWhenTheLookupThrowsOrHasNoType() {
+        assertEquals("audio/mpeg", mimeTypeOrAudio { "audio/mpeg" })
+        assertEquals("audio/*", mimeTypeOrAudio { null })
+        assertEquals("audio/*", mimeTypeOrAudio { throw IllegalStateException("provider died") })
+        assertEquals("audio/*", mimeTypeOrAudio { throw SecurityException("no access") })
+    }
 }
