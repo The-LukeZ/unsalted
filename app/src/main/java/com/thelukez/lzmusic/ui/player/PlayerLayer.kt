@@ -58,7 +58,7 @@ private val SheetStateSaver = Saver<AnchoredDraggableState<PlayerSheetValue>, Bo
 
 /**
  * Full-size overlay above the navigation host. Collapsed, a [MiniPlayer] docks above the
- * navigation bar; swipe it up (or tap it) to expand, swipe down on the top of Now Playing or
+ * navigation bar; swipe it up (or tap it) to expand, swipe down on Now Playing (except the seek bar and title) or
  * press back to collapse. Draws nothing while no song is loaded.
  *
  * [onOpenAlbum] and [onOpenArtist] serve the Now Playing sheet's Go to album / Go to artist rows.
@@ -181,8 +181,8 @@ private fun PlayerSheet(
         // The queue belongs to the expanded player; closing the player closes it too.
         LaunchedEffect(showNowPlaying) { if (!showNowPlaying) showQueue = false }
 
-        // Drag only from the mini-player and the top of Now Playing, so the seek bar and the
-        // scrolling content never compete with the sheet.
+        // Drag only from the mini-player and the regions of Now Playing that NowPlayingScreen marks
+        // (top bar, artwork, controls and below), so the seek bar never competes with the sheet.
         val dragModifier = Modifier.anchoredDraggable(
             state = sheetState,
             orientation = Orientation.Vertical,
@@ -220,7 +220,7 @@ private fun PlayerSheet(
                     onOpenSheet = { showOptions = true },
                     onOpenSleepTimer = { showSleepTimer = true },
                     modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
-                    headerModifier = dragModifier,
+                    dragModifier = dragModifier,
                 )
                 if (showQueue) {
                     QueueScreen(onBack = { showQueue = false })

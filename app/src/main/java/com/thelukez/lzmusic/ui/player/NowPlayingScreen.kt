@@ -3,18 +3,24 @@ package com.thelukez.lzmusic.ui.player
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -39,6 +45,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.domain.playback.PlayMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
@@ -57,9 +64,13 @@ data class NowPlayingActions(
 )
 
 /**
- * The expanded player. The top bar and artwork form the drag handle for collapsing: [headerModifier]
- * goes on them alone, so the seek bar and the scrolling below never compete with the sheet drag.
- * The content scrolls when a large font size makes it taller than the screen.
+ * The expanded player, in a portrait column or, when wider than tall, a landscape row (see
+ * [isLandscapeLayout]). Both layouts use the same pieces and actions.
+ *
+ * [dragModifier] is the sheet's collapse drag. It goes on the top bar, the artwork and the region
+ * from the playback controls down (including the empty space below), and never on the seek bar or
+ * the title row: the seek bar drag only seeks, and the title row stays free to scroll the content
+ * when a large font size makes it taller than the screen.
  * [backgroundColor] is the animated album color, so the gradient fades on song change.
  * [positionMs] is read inside the seek bar only, [sleepRemainingMs] inside the sleep-timer indicator only.
  */
@@ -75,82 +86,168 @@ fun NowPlayingScreen(
     onOpenSheet: () -> Unit,
     onOpenSleepTimer: () -> Unit,
     modifier: Modifier = Modifier,
-    headerModifier: Modifier = Modifier,
+    dragModifier: Modifier = Modifier,
 ) {
     val current = state.current ?: return
     val gradient = Brush.verticalGradient(
         listOf(backgroundColor, MaterialTheme.colorScheme.background),
     )
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(gradient)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState()),
-    ) {
-        Column(modifier = headerModifier) {
-            TopBar(
-                sleepTimer = state.sleepTimer,
-                sleepRemainingMs = sleepRemainingMs,
-                onCollapse = onCollapse,
-                onOpenSheet = onOpenSheet,
-                onOpenSleepTimer = onOpenSleepTimer,
-            )
-            ArtworkImage(
-                albumId = current.albumId,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(12.dp)),
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = current.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = OnDark,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = artistLabel(current.artist),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = OnDarkVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            IconButton(onClick = actions.onToggleFavorite) {
-                Icon(
-                    painter = painterResource(
-                        if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
-                    ),
-                    contentDescription = stringResource(
-                        if (state.isFavorite) R.string.button_remove_from_favorites else R.string.button_add_to_favorites,
-                    ),
-                    tint = if (state.isFavorite) MaterialTheme.colorScheme.primary else OnDark,
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
+    val topBar: @Composable () -> Unit = {
+        TopBar(
+            sleepTimer = state.sleepTimer,
+            sleepRemainingMs = sleepRemainingMs,
+            onCollapse = onCollapse,
+            onOpenSheet = onOpenSheet,
+            onOpenSleepTimer = onOpenSleepTimer,
+        )
+    }
+    val artwork: @Composable (Modifier) -> Unit = { artworkModifier ->
+        ArtworkImage(
+            albumId = current.albumId,
+            contentDescription = null,
+            modifier = artworkModifier.clip(RoundedCornerShape(12.dp)),
+        )
+    }
+    val trackInfo: @Composable () -> Unit = {
+        TrackInfoRow(
+            title = current.title,
+            artist = current.artist,
+            isFavorite = state.isFavorite,
+            onToggleFavorite = actions.onToggleFavorite,
+        )
+    }
+    val seekBar: @Composable () -> Unit = {
         SeekBar(
             positionMs = positionMs,
             durationMs = state.durationMs,
             onSeekTo = actions.onSeekTo,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        PlayerControls(
+    }
+    val playbackRegion: @Composable (Modifier) -> Unit = { regionModifier ->
+        PlaybackRegion(
             isPlaying = state.isPlaying,
             playMode = state.playMode,
+            actions = actions,
+            onOpenQueue = onOpenQueue,
+            modifier = regionModifier.then(dragModifier),
+        )
+    }
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(gradient)
+            .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+    ) {
+        // The content is at least screen high, so the drag region reaches the bottom edge, and
+        // scrolls when a large font size makes it taller.
+        val screenHeight = maxHeight
+        if (isLandscapeLayout(maxWidth, maxHeight)) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .padding(16.dp)
+                        .then(dragModifier),
+                ) {
+                    artwork(Modifier.fillMaxSize())
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Column(modifier = Modifier.heightIn(min = screenHeight)) {
+                        Column(modifier = dragModifier) { topBar() }
+                        trackInfo()
+                        Spacer(Modifier.height(8.dp))
+                        seekBar()
+                        playbackRegion(Modifier.weight(1f))
+                    }
+                }
+            }
+        } else {
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.heightIn(min = screenHeight)) {
+                    Column(modifier = dragModifier) {
+                        topBar()
+                        artwork(
+                            Modifier
+                                .padding(horizontal = 24.dp)
+                                .fillMaxWidth()
+                                .aspectRatio(1f),
+                        )
+                    }
+                    Spacer(Modifier.height(24.dp))
+                    trackInfo()
+                    Spacer(Modifier.height(8.dp))
+                    seekBar()
+                    playbackRegion(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+/** Title and artist with the favorite heart. */
+@Composable
+private fun TrackInfoRow(
+    title: String,
+    artist: String?,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = OnDark,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = artistLabel(artist),
+                style = MaterialTheme.typography.titleMedium,
+                color = OnDarkVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onClick = onToggleFavorite) {
+            Icon(
+                painter = painterResource(
+                    if (isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border,
+                ),
+                contentDescription = stringResource(
+                    if (isFavorite) R.string.button_remove_from_favorites else R.string.button_add_to_favorites,
+                ),
+                tint = if (isFavorite) MaterialTheme.colorScheme.primary else OnDark,
+            )
+        }
+    }
+}
+
+/** Playback controls and the queue button. The caller's [modifier] makes it a drag region. */
+@Composable
+private fun PlaybackRegion(
+    isPlaying: Boolean,
+    playMode: PlayMode,
+    actions: NowPlayingActions,
+    onOpenQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(8.dp))
+        PlayerControls(
+            isPlaying = isPlaying,
+            playMode = playMode,
             actions = actions,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
