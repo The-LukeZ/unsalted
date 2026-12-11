@@ -7,6 +7,7 @@ import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -73,5 +74,20 @@ class QueueViewModelTest {
         assertEquals(2, vm.uiState.value.entries.size)
         assertEquals(1, vm.uiState.value.currentIndex)
         assertTrue(vm.uiState.value.canReorder)
+    }
+
+    @Test fun uiStateStaysCurrentWhileNobodyCollects() = runTest(main.dispatcher) {
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)))
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1), currentIndex = 0)
+        val vm = viewModel()
+        val collector = launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        collector.cancel()
+        // Longer than the old 5 s stop timeout: the screen is closed, the player moves on.
+        advanceTimeBy(10_000)
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(2), currentIndex = 1)
+        advanceUntilIdle()
+        // The queue screen reads this value when it opens to scroll to the playing item.
+        assertEquals(1, vm.uiState.value.currentIndex)
     }
 }

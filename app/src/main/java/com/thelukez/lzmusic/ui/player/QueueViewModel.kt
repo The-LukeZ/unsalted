@@ -34,10 +34,11 @@ class QueueViewModel @Inject constructor(
     private val conn: PlayerConnection,
 ) : ViewModel() {
 
-    // Starts from the current values, so the screen can open already scrolled to the playing item.
+    // Eager, so `value` is always current: the screen reads it when it opens to scroll to the
+    // playing item, however long the queue was closed. The combine is a cheap map.
     val uiState: StateFlow<QueueUiState> =
         combine(conn.queue, conn.state, ::queueUiState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), queueUiState(conn.queue.value, conn.state.value))
+            .stateIn(viewModelScope, SharingStarted.Eagerly, queueUiState(conn.queue.value, conn.state.value))
 
     fun play(entry: QueueEntry) = conn.playQueueIndex(entry.index)
 
