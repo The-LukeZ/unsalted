@@ -36,7 +36,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -52,9 +51,6 @@ import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-
-/** Row tint for songs added with "Add to queue"; the queued icon next to the artist carries the meaning too. */
-private const val QUEUED_TINT_ALPHA = 0.35f
 
 /** The play queue in play order, with the playing item highlighted. Played items stay in the list. */
 @Composable
@@ -178,15 +174,13 @@ private fun QueueRow(
         },
         modifier = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true }) },
     ) {
-        val container = when {
-            isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
-            isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
-            // Opaque: the swipe background behind the row must not show through.
-            entry.userQueued -> MaterialTheme.colorScheme.secondaryContainer
-                .copy(alpha = QUEUED_TINT_ALPHA)
-                .compositeOver(MaterialTheme.colorScheme.background)
-            else -> MaterialTheme.colorScheme.background
-        }
+        // Opaque: the swipe background behind the row must not show through.
+        val container = queueRowContainer(
+            colors = MaterialTheme.colorScheme,
+            isCurrent = isCurrent,
+            isQueued = entry.userQueued,
+            isDragging = isDragging,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -214,7 +208,7 @@ private fun QueueRow(
                         Icon(
                             painterResource(R.drawable.ic_queue_music),
                             contentDescription = stringResource(R.string.queue_queued),
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(4.dp))

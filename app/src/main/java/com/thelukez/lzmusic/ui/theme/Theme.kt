@@ -11,6 +11,8 @@ import androidx.compose.ui.platform.LocalContext
 private val DarkColorScheme = darkColorScheme(
     primary = Coral,
     onPrimary = OnCoral,
+    tertiary = Tertiary,
+    onTertiary = OnTertiary,
     background = Background,
     onBackground = OnDark,
     surface = Surface,
@@ -22,6 +24,7 @@ private val DarkColorScheme = darkColorScheme(
 
 private val LightColorScheme = lightColorScheme(
     primary = CoralLight,
+    tertiary = TertiaryLight,
 )
 
 @Composable
