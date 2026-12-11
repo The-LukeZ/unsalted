@@ -8,6 +8,7 @@ import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.model.indexOfSong
 import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -63,12 +64,17 @@ class LibraryViewModel @Inject constructor(
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
-    /** Queues the whole Songs list and starts at [index]. */
-    fun playSong(index: Int) = player.playSongs(uiState.value.songs, index)
+    /** Queues the whole Songs list and starts at [song]; does nothing when the song left the list meanwhile. */
+    fun playSong(song: Song) = playFrom(uiState.value.songs, song)
 
-    /** Queues the songs in the storage root and starts at [index]. */
-    fun playRootFolderSong(index: Int) = player.playSongs(uiState.value.rootSongs, index)
+    /** Queues the songs in the storage root and starts at [song]. */
+    fun playRootFolderSong(song: Song) = playFrom(uiState.value.rootSongs, song)
 
+    /** The list can change between the tap and here, so the index is resolved now, not when the row was drawn. */
+    private fun playFrom(songs: List<Song>, song: Song) {
+        val index = songs.indexOfSong(song)
+        if (index >= 0) player.playSongs(songs, index)
+    }
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
 }

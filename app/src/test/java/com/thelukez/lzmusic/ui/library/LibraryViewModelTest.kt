@@ -57,7 +57,7 @@ class LibraryViewModelTest {
         val vm = LibraryViewModel(repo, conn, FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        vm.playSong(1)
+        vm.playSong(song(2))
         assertEquals(listOf(1L, 2L, 3L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
     }
 
@@ -69,8 +69,50 @@ class LibraryViewModelTest {
         val vm = LibraryViewModel(repo, conn, FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        vm.playRootFolderSong(1)
+        vm.playRootFolderSong(song(3, relativePath = ""))
         assertEquals(listOf(2L, 3L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun tappedSongIsFoundInTheListAsItIsWhenTheTapArrives() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply { songsFlow.value = listOf(song(1), song(2), song(3)) }
+        val conn = FakePlayerConnection()
+        val vm = LibraryViewModel(repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val tapped = vm.uiState.value.songs[2]
+        // A new song appears in front before the tap is handled: index 2 is now another song.
+        repo.songsFlow.value = listOf(song(0), song(1), song(2), song(3))
+        advanceUntilIdle()
+        vm.playSong(tapped)
+        assertEquals(listOf(0L, 1L, 2L, 3L) to 3, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun tappedRootSongIsFoundInTheListAsItIsWhenTheTapArrives() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply {
+            songsFlow.value = listOf(song(1, relativePath = ""), song(2, relativePath = ""))
+        }
+        val conn = FakePlayerConnection()
+        val vm = LibraryViewModel(repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val tapped = vm.uiState.value.rootSongs[1]
+        repo.songsFlow.value = listOf(song(0, relativePath = ""), song(1, relativePath = ""), song(2, relativePath = ""))
+        advanceUntilIdle()
+        vm.playRootFolderSong(tapped)
+        assertEquals(listOf(0L, 1L, 2L) to 2, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun tappingASongThatLeftTheListPlaysNothing() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply { songsFlow.value = listOf(song(1), song(2)) }
+        val conn = FakePlayerConnection()
+        val vm = LibraryViewModel(repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val tapped = vm.uiState.value.songs[1]
+        repo.songsFlow.value = listOf(song(1))
+        advanceUntilIdle()
+        vm.playSong(tapped)
+        assertEquals(null, conn.lastPlay)
     }
 
     @Test fun addToQueueSendsSingleSong() {

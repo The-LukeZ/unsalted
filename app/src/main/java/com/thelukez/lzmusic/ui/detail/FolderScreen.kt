@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,10 +31,10 @@ fun FolderScreen(
             items(state.subfolders, key = { it.path }, contentType = { "folder" }) { folder ->
                 FolderRow(folder = folder, onClick = { onOpenFolder(folder.path) })
             }
-            itemsIndexed(state.songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
+            items(state.songs, key = { it.id }, contentType = { "song" }) { song ->
                 SongRow(
                     song = song,
-                    onClick = { viewModel.playSongInFolder(index) },
+                    onClick = { viewModel.playSongInFolder(song) },
                     onAddToQueue = { viewModel.addToQueue(song) },
                     isFavorite = song.id in state.favoriteIds,
                 )

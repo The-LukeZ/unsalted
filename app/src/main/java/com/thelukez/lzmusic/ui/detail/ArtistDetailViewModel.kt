@@ -7,6 +7,7 @@ import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.model.indexOfSong
 import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -50,7 +51,14 @@ class ArtistDetailViewModel @AssistedInject constructor(
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailUiState())
 
-    fun play(index: Int = 0) = player.playSongs(uiState.value.songs, index)
+    fun play() = player.playSongs(uiState.value.songs, 0)
+
+    /** Starts at [song]; does nothing when it left the artist's list meanwhile. */
+    fun playSong(song: Song) {
+        val songs = uiState.value.songs
+        val index = songs.indexOfSong(song)
+        if (index >= 0) player.playSongs(songs, index)
+    }
 
     fun shuffle() = player.shuffleSongs(uiState.value.songs)
 

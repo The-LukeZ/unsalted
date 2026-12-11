@@ -17,3 +17,6 @@ data class Song(
     val displayName: String,
     val dateAddedSec: Long,
 )
+
+/** Position of [song] in this list by id, or -1 when it is not there (any more). */
+fun List<Song>.indexOfSong(song: Song): Int = indexOfFirst { it.id == song.id }

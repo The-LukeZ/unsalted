@@ -110,10 +110,48 @@ class DetailViewModelsTest {
         val vm = ArtistDetailViewModel("a", repo, conn, FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        vm.play(1)
+        vm.playSong(song(5))
         assertEquals(listOf(4L, 5L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
         vm.shuffle()
         assertEquals(listOf(4L, 5L), conn.lastShuffle!!.map(Song::id))
+    }
+
+    @Test fun artistPlayStartsAtTheFirstSong() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply { artistSongsFlow["a"] = MutableStateFlow(listOf(song(4), song(5))) }
+        val conn = FakePlayerConnection()
+        val vm = ArtistDetailViewModel("a", repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.play()
+        assertEquals(listOf(4L, 5L) to 0, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun artistTapFindsTheSongAfterTheListChanged() = runTest(main.dispatcher) {
+        val songs = MutableStateFlow(listOf(song(4), song(5), song(6)))
+        val repo = FakeLibraryRepository().apply { artistSongsFlow["a"] = songs }
+        val conn = FakePlayerConnection()
+        val vm = ArtistDetailViewModel("a", repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val tapped = vm.uiState.value.songs[2]
+        songs.value = listOf(song(3), song(4), song(5), song(6))
+        advanceUntilIdle()
+        vm.playSong(tapped)
+        assertEquals(listOf(3L, 4L, 5L, 6L) to 3, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun folderTapFindsTheSongAfterTheListChanged() = runTest(main.dispatcher) {
+        val songs = MutableStateFlow(listOf(song(1), song(9)))
+        val repo = FakeLibraryRepository().apply { folderSongsFlow["Music/A/"] = songs }
+        val conn = FakePlayerConnection()
+        val vm = FolderViewModel("Music/A/", repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val tapped = vm.uiState.value.songs[1]
+        songs.value = listOf(song(0), song(1), song(9))
+        advanceUntilIdle()
+        vm.playSongInFolder(tapped)
+        assertEquals(listOf(0L, 1L, 9L) to 2, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
     }
 
     @Test fun folderPlayIncludesSubfolders() = runTest(main.dispatcher) {
@@ -143,7 +181,7 @@ class DetailViewModelsTest {
         val vm = FolderViewModel("Music/A/", repo, conn, FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        vm.playSongInFolder(1)
+        vm.playSongInFolder(song(9))
         assertEquals(listOf(1L, 9L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
     }
 

@@ -7,6 +7,7 @@ import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.FolderTree
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.model.indexOfSong
 import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -50,8 +51,12 @@ class FolderViewModel @AssistedInject constructor(
         viewModelScope.launch { player.shuffleSongs(repo.songsUnderFolder(path)) }
     }
 
-    /** Queues the songs stored directly in this folder and starts at [index]. */
-    fun playSongInFolder(index: Int) = player.playSongs(uiState.value.songs, index)
+    /** Queues the songs stored directly in this folder and starts at [song]; does nothing if it left the folder. */
+    fun playSongInFolder(song: Song) {
+        val songs = uiState.value.songs
+        val index = songs.indexOfSong(song)
+        if (index >= 0) player.playSongs(songs, index)
+    }
 
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
