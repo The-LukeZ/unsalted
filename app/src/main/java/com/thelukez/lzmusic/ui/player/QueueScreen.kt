@@ -1,0 +1,220 @@
+package com.thelukez.lzmusic.ui.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.playback.QueueEntry
+import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.artistLabel
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
+
+/** The play queue in play order, with the playing item highlighted. Played items stay in the list. */
+@Composable
+fun QueueScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: QueueViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    QueueContent(
+        uiState = uiState,
+        onBack = onBack,
+        onPlay = viewModel::play,
+        onMove = viewModel::move,
+        onRemove = viewModel::remove,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QueueContent(
+    uiState: QueueUiState,
+    onBack: () -> Unit,
+    onPlay: (QueueEntry) -> Unit,
+    onMove: (fromPosition: Int, toPosition: Int) -> Unit,
+    onRemove: (QueueEntry) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // A local copy keeps the dragged row stable: the player's list changes under it with every
+    // swap, and rows are keyed by player index. It resyncs from the player once the drag ends.
+    var entries by remember { mutableStateOf(uiState.entries) }
+    var dragging by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.entries, dragging) {
+        if (!dragging) entries = uiState.entries
+    }
+
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = uiState.entries.indexOfFirst { it.index == uiState.currentIndex }.coerceAtLeast(0),
+    )
+    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
+        entries = entries.toMutableList().apply { add(to.index, removeAt(from.index)) }
+        onMove(from.index, to.index)
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding(),
+    ) {
+        TopAppBar(
+            title = { Text(stringResource(R.string.queue)) },
+            navigationIcon = {
+                IconButton(onClick = onBack) {
+                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+        )
+        if (!uiState.canReorder) {
+            Text(
+                text = stringResource(R.string.queue_reorder_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding(),
+        ) {
+            itemsIndexed(entries, key = { _, entry -> "${entry.index}-${entry.item.songId}" }) { _, entry ->
+                ReorderableItem(reorderState, key = "${entry.index}-${entry.item.songId}", enabled = uiState.canReorder) { isDragging ->
+                    QueueRow(
+                        entry = entry,
+                        isCurrent = entry.index == uiState.currentIndex,
+                        isDragging = isDragging,
+                        canReorder = uiState.canReorder,
+                        onClick = { onPlay(entry) },
+                        onRemove = {
+                            entries = entries - entry
+                            onRemove(entry)
+                        },
+                        dragHandle = {
+                            IconButton(
+                                modifier = Modifier.draggableHandle(
+                                    onDragStarted = { dragging = true },
+                                    onDragStopped = { dragging = false },
+                                ),
+                                onClick = {},
+                            ) {
+                                Icon(
+                                    painterResource(R.drawable.ic_drag_handle),
+                                    contentDescription = stringResource(R.string.queue_drag_handle, entry.item.title),
+                                )
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QueueRow(
+    entry: QueueEntry,
+    isCurrent: Boolean,
+    isDragging: Boolean,
+    canReorder: Boolean,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    dragHandle: @Composable () -> Unit,
+) {
+    val dismissState = rememberSwipeToDismissBoxState()
+    val removeLabel = stringResource(R.string.queue_remove)
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = !isDragging,
+        enableDismissFromEndToStart = !isDragging,
+        onDismiss = { onRemove() },
+        backgroundContent = {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer))
+        },
+        modifier = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true }) },
+    ) {
+        val container = when {
+            isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
+            isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
+            else -> MaterialTheme.colorScheme.background
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(container)
+                .clickable(onClick = onClick)
+                .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArtworkImage(
+                albumId = entry.item.albumId,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
+            )
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = entry.item.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = artistLabel(entry.item.artist),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (canReorder) dragHandle()
+        }
+    }
+}

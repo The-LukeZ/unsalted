@@ -56,6 +56,10 @@
     <string name="previous">Previous</string>
     <string name="next">Next</string>
     <string name="queue">Queue</string>
+    <string name="queue_reorder_hint">Turn off shuffle to reorder</string>
+    <string name="queue_drag_handle">Reorder %1$s</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_now_playing">Now playing</string>
     <string name="seek_bar">Seek bar</string>
     <string name="seek_position">%1$s of %2$s</string>
     <string name="state_on">On</string>

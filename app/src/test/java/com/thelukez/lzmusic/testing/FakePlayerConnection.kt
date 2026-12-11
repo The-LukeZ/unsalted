@@ -22,6 +22,9 @@ class FakePlayerConnection : PlayerConnection {
     var lastAddToQueue: List<Song>? = null
     var lastSeek: Long? = null
     val repeatCalls = mutableListOf<RepeatMode>()
+    val played = mutableListOf<Int>()
+    val moves = mutableListOf<Pair<Int, Int>>()
+    val removed = mutableListOf<Int>()
 
     override val state: StateFlow<PlayerState> = stateFlow
     override val queue: StateFlow<List<QueueEntry>> = queueFlow
@@ -39,7 +42,7 @@ class FakePlayerConnection : PlayerConnection {
         repeatCalls += mode
         stateFlow.value = stateFlow.value.copy(playMode = stateFlow.value.playMode.copy(repeat = mode))
     }
-    override fun playQueueIndex(index: Int) = Unit
-    override fun moveQueueItem(from: Int, to: Int) = Unit
-    override fun removeQueueItem(index: Int) = Unit
+    override fun playQueueIndex(index: Int) { played += index }
+    override fun moveQueueItem(from: Int, to: Int) { moves += from to to }
+    override fun removeQueueItem(index: Int) { removed += index }
 }

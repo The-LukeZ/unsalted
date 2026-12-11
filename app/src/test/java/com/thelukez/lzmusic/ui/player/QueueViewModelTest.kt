@@ -1,0 +1,77 @@
+package com.thelukez.lzmusic.ui.player
+
+import com.thelukez.lzmusic.domain.model.QueueItem
+import com.thelukez.lzmusic.domain.playback.PlayMode
+import com.thelukez.lzmusic.playback.QueueEntry
+import com.thelukez.lzmusic.testing.FakePlayerConnection
+import com.thelukez.lzmusic.testing.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+private fun item(id: Long) = QueueItem(
+    songId = id, title = "Song $id", artist = "Artist", album = "Album",
+    albumId = 1, artistKey = "artist", durationMs = 180_000,
+)
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class QueueViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+
+    private val conn = FakePlayerConnection()
+
+    private fun viewModel() = QueueViewModel(conn)
+
+    @Test fun moveMapsPositionsToPlayerIndices() = runTest(main.dispatcher) {
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)))
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.move(0, 2)
+        assertEquals(listOf(0 to 2), conn.moves)
+    }
+
+    @Test fun reorderDisabledWhileShuffled() = runTest(main.dispatcher) {
+        conn.queueFlow.value = listOf(QueueEntry(3, item(1)), QueueEntry(0, item(2)))
+        conn.stateFlow.value = conn.stateFlow.value.copy(playMode = PlayMode(shuffle = true))
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.canReorder)
+        vm.move(0, 1)
+        assertTrue(conn.moves.isEmpty())
+    }
+
+    @Test fun removeUsesPlayerIndex() = runTest(main.dispatcher) {
+        val shuffled = listOf(QueueEntry(3, item(1)), QueueEntry(0, item(2)))
+        conn.queueFlow.value = shuffled
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.remove(shuffled[0])
+        assertEquals(listOf(3), conn.removed)
+    }
+
+    @Test fun playUsesPlayerIndex() = runTest(main.dispatcher) {
+        val entry = QueueEntry(5, item(1))
+        viewModel().play(entry)
+        assertEquals(listOf(5), conn.played)
+    }
+
+    @Test fun uiStateTracksQueueAndCurrentIndex() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)))
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(2), currentIndex = 1)
+        advanceUntilIdle()
+        assertEquals(2, vm.uiState.value.entries.size)
+        assertEquals(1, vm.uiState.value.currentIndex)
+        assertTrue(vm.uiState.value.canReorder)
+    }
+}

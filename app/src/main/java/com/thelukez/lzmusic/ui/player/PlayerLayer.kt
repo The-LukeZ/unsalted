@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -97,6 +98,7 @@ private fun PlayerSheet(
     val scope = rememberCoroutineScope()
     val sheetState = rememberSaveable(saver = SheetStateSaver) { AnchoredDraggableState(PlayerSheetValue.Collapsed) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
+    var showQueue by rememberSaveable { mutableStateOf(false) }
     val background by animateColorAsState(Color(uiState.backgroundArgb), label = "playerBackground")
     val dockHeight = miniPlayerDockHeight()
 
@@ -105,6 +107,8 @@ private fun PlayerSheet(
     }
 
     BackHandler(enabled = sheetState.currentValue == PlayerSheetValue.Expanded) { collapse() }
+    // Registered after the collapse handler, so back closes the queue first.
+    BackHandler(enabled = showQueue) { showQueue = false }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val collapsedOffsetPx = constraints.maxHeight - with(density) { dockHeight.toPx() }
@@ -126,8 +130,11 @@ private fun PlayerSheet(
             }
         }
         // The mini-player and Now Playing cross-fade; each leaves composition once it is invisible.
-        val showMiniPlayer by remember { derivedStateOf { progress() < 1f } }
-        val showNowPlaying by remember { derivedStateOf { progress() > 0f } }
+        // Keyed on the collapsed offset: progress() captures it, and a resize must not leave a stale value.
+        val showMiniPlayer by remember(collapsedOffsetPx) { derivedStateOf { progress() < 1f } }
+        val showNowPlaying by remember(collapsedOffsetPx) { derivedStateOf { progress() > 0f } }
+        // The queue belongs to the expanded player; closing the player closes it too.
+        LaunchedEffect(showNowPlaying) { if (!showNowPlaying) showQueue = false }
 
         // Drag only from the mini-player and the top of Now Playing, so the seek bar and the
         // scrolling content never compete with the sheet.
@@ -159,15 +166,18 @@ private fun PlayerSheet(
             if (showNowPlaying) {
                 NowPlayingScreen(
                     state = uiState,
+                    backgroundColor = background,
                     positionMs = positionMs,
                     actions = actions,
                     onCollapse = ::collapse,
-                    // The queue screen arrives with the queue task.
-                    onOpenQueue = {},
+                    onOpenQueue = { showQueue = true },
                     onOpenSheet = { showOptions = true },
                     modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
                     headerModifier = dragModifier,
                 )
+                if (showQueue) {
+                    QueueScreen(onBack = { showQueue = false })
+                }
             }
         }
     }

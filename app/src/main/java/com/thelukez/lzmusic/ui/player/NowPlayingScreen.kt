@@ -53,11 +53,13 @@ data class NowPlayingActions(
  * The expanded player. The top bar and artwork form the drag handle for collapsing: [headerModifier]
  * goes on them alone, so the seek bar and the scrolling below never compete with the sheet drag.
  * The content scrolls when a large font size makes it taller than the screen.
+ * [backgroundColor] is the animated album color, so the gradient fades on song change.
  * [positionMs] is read inside the seek bar only.
  */
 @Composable
 fun NowPlayingScreen(
     state: PlayerUiState,
+    backgroundColor: Color,
     positionMs: () -> Long,
     actions: NowPlayingActions,
     onCollapse: () -> Unit,
@@ -68,7 +70,7 @@ fun NowPlayingScreen(
 ) {
     val current = state.current ?: return
     val gradient = Brush.verticalGradient(
-        listOf(Color(state.backgroundArgb), MaterialTheme.colorScheme.background),
+        listOf(backgroundColor, MaterialTheme.colorScheme.background),
     )
     Column(
         modifier = modifier
