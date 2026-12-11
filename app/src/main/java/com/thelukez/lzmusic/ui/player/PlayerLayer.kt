@@ -2,9 +2,12 @@ package com.thelukez.lzmusic.ui.player
 
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -103,10 +106,14 @@ fun PlayerLayer(
     )
 }
 
-/** Opens the phone's own equalizer for LZMusic's audio session; a toast when the phone has none. */
-private fun openPhoneEqualizer(context: Context, sessionId: Int?) {
+/**
+ * Opens the phone's own equalizer for LZMusic's audio session; a toast when the phone has none.
+ * [launch] must start the panel for a result: the AOSP equalizer (MusicFX) finishes at once when it
+ * has no calling package, which is only set for activities started for a result.
+ */
+private fun openPhoneEqualizer(context: Context, sessionId: Int?, launch: (Intent) -> Unit) {
     try {
-        context.startActivity(AudioEffectSession.panelIntent(context.packageName, sessionId))
+        launch(AudioEffectSession.panelIntent(context.packageName, sessionId))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show()
     } catch (e: RuntimeException) {
@@ -131,6 +138,8 @@ private fun PlayerSheet(
     val density = LocalDensity.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // The result is ignored; the launcher only makes the activity a for-result start.
+    val equalizerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
     val sheetState = rememberSaveable(saver = SheetStateSaver) { AnchoredDraggableState(PlayerSheetValue.Collapsed) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
@@ -225,7 +234,7 @@ private fun PlayerSheet(
         NowPlayingSheet(
             onEqualizer = {
                 showOptions = false
-                openPhoneEqualizer(context, audioSessionId())
+                openPhoneEqualizer(context, audioSessionId(), { equalizerLauncher.launch(it) })
             },
             onSleepTimer = {
                 showOptions = false
