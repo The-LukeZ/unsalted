@@ -1,0 +1,52 @@
+package com.thelukez.lzmusic.playback
+
+import androidx.lifecycle.DefaultLifecycleObserver
+import com.thelukez.lzmusic.domain.model.QueueItem
+import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.playback.PlayMode
+import com.thelukez.lzmusic.domain.playback.RepeatMode
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+
+data class PlayerState(
+    val isConnected: Boolean = false,
+    val current: QueueItem? = null,
+    val currentIndex: Int = -1,
+    val isPlaying: Boolean = false,
+    val durationMs: Long = 0,
+    val playMode: PlayMode = PlayMode(),
+)
+
+/** [index] is the media item index in the player. */
+data class QueueEntry(val index: Int, val item: QueueItem)
+
+/**
+ * The UI's only way to reach the player. Connects while the app is visible (lifecycle observer);
+ * state flows keep their last values across disconnects.
+ */
+interface PlayerConnection : DefaultLifecycleObserver {
+    val state: StateFlow<PlayerState>
+
+    /** In play order: shuffle order when shuffled, starting from the first item. */
+    val queue: StateFlow<List<QueueEntry>>
+
+    /** Emits every 250 ms while playing, once otherwise. */
+    fun positionMs(): Flow<Long>
+
+    fun playSongs(songs: List<Song>, startIndex: Int)
+    fun shuffleSongs(songs: List<Song>)
+    fun playNext(songs: List<Song>)
+    fun addToQueue(songs: List<Song>)
+
+    fun togglePlayPause()
+    fun next()
+    fun previous()
+    fun seekTo(positionMs: Long)
+    fun setShuffle(enabled: Boolean)
+    fun setRepeat(mode: RepeatMode)
+
+    /** Queue operations take player indices ([QueueEntry.index]). */
+    fun playQueueIndex(index: Int)
+    fun moveQueueItem(from: Int, to: Int)
+    fun removeQueueItem(index: Int)
+}

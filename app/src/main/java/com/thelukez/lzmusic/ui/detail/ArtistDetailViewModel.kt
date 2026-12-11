@@ -6,6 +6,7 @@ import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -27,6 +28,7 @@ data class ArtistDetailUiState(
 class ArtistDetailViewModel @AssistedInject constructor(
     @Assisted artistKey: String,
     repo: LibraryRepository,
+    private val player: PlayerConnection,
 ) : ViewModel() {
 
     val uiState: StateFlow<ArtistDetailUiState> =
@@ -37,6 +39,14 @@ class ArtistDetailViewModel @AssistedInject constructor(
         ) { artist, albums, songs ->
             ArtistDetailUiState(artist = artist, albums = albums, songs = songs, isLoaded = true)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailUiState())
+
+    fun play(index: Int = 0) = player.playSongs(uiState.value.songs, index)
+
+    fun shuffle() = player.shuffleSongs(uiState.value.songs)
+
+    fun playNext(song: Song) = player.playNext(listOf(song))
+
+    fun addToQueue(song: Song) = player.addToQueue(listOf(song))
 
     @AssistedFactory
     interface Factory {

@@ -1,0 +1,42 @@
+package com.thelukez.lzmusic.testing
+
+import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.playback.RepeatMode
+import com.thelukez.lzmusic.playback.PlayerConnection
+import com.thelukez.lzmusic.playback.PlayerState
+import com.thelukez.lzmusic.playback.QueueEntry
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
+
+/** Records the song lists the UI hands to the player. */
+class FakePlayerConnection : PlayerConnection {
+    data class PlayCall(val songs: List<Song>, val startIndex: Int)
+
+    val stateFlow = MutableStateFlow(PlayerState())
+    val queueFlow = MutableStateFlow<List<QueueEntry>>(emptyList())
+
+    var lastPlay: PlayCall? = null
+    var lastShuffle: List<Song>? = null
+    var lastPlayNext: List<Song>? = null
+    var lastAddToQueue: List<Song>? = null
+
+    override val state: StateFlow<PlayerState> = stateFlow
+    override val queue: StateFlow<List<QueueEntry>> = queueFlow
+
+    override fun positionMs(): Flow<Long> = flowOf(0L)
+    override fun playSongs(songs: List<Song>, startIndex: Int) { lastPlay = PlayCall(songs, startIndex) }
+    override fun shuffleSongs(songs: List<Song>) { lastShuffle = songs }
+    override fun playNext(songs: List<Song>) { lastPlayNext = songs }
+    override fun addToQueue(songs: List<Song>) { lastAddToQueue = songs }
+    override fun togglePlayPause() = Unit
+    override fun next() = Unit
+    override fun previous() = Unit
+    override fun seekTo(positionMs: Long) = Unit
+    override fun setShuffle(enabled: Boolean) = Unit
+    override fun setRepeat(mode: RepeatMode) = Unit
+    override fun playQueueIndex(index: Int) = Unit
+    override fun moveQueueItem(from: Int, to: Int) = Unit
+    override fun removeQueueItem(index: Int) = Unit
+}

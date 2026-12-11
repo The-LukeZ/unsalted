@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -25,11 +26,19 @@ fun FolderScreen(
 
     Scaffold(topBar = { DetailTopBar(title = state.name, onBack = onBack) }) { innerPadding ->
         LazyColumn(Modifier.fillMaxSize().padding(innerPadding)) {
+            item(key = "play-shuffle", contentType = "play-shuffle") {
+                PlayShuffleButtons(onPlay = viewModel::play, onShuffle = viewModel::shuffle)
+            }
             items(state.subfolders, key = { it.path }, contentType = { "folder" }) { folder ->
                 FolderRow(folder = folder, onClick = { onOpenFolder(folder.path) })
             }
-            items(state.songs, key = { it.id }, contentType = { "song" }) { song ->
-                SongRow(song = song, onClick = {})
+            itemsIndexed(state.songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
+                SongRow(
+                    song = song,
+                    onClick = { viewModel.playSongInFolder(index) },
+                    onPlayNext = { viewModel.playNext(song) },
+                    onAddToQueue = { viewModel.addToQueue(song) },
+                )
             }
         }
     }

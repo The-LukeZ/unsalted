@@ -35,6 +35,7 @@ import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.SongOptionsMenu
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
 import com.thelukez.lzmusic.ui.components.artistLabel
@@ -60,9 +61,17 @@ fun AlbumDetailScreen(
                         album = album,
                         artistKey = state.artistKey,
                         onOpenArtist = onOpenArtist,
+                        onPlay = { viewModel.play() },
+                        onShuffle = viewModel::shuffle,
                     )
                 }
-                trackList(state.songs, showDiscs = state.discCount > 1)
+                trackList(
+                    songs = state.songs,
+                    showDiscs = state.discCount > 1,
+                    onPlay = { song -> viewModel.play(state.songs.indexOf(song)) },
+                    onPlayNext = viewModel::playNext,
+                    onAddToQueue = viewModel::addToQueue,
+                )
             }
             state.isLoaded -> MissingMessage(
                 text = stringResource(R.string.album_missing),
@@ -73,7 +82,13 @@ fun AlbumDetailScreen(
 }
 
 @Composable
-private fun AlbumHeader(album: Album, artistKey: String?, onOpenArtist: (String) -> Unit) {
+private fun AlbumHeader(
+    album: Album,
+    artistKey: String?,
+    onOpenArtist: (String) -> Unit,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -109,14 +124,22 @@ private fun AlbumHeader(album: Album, artistKey: String?, onOpenArtist: (String)
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(Modifier.height(8.dp))
+        PlayShuffleButtons(onPlay = onPlay, onShuffle = onShuffle, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
 /** Tracks in album order. A "Disc N" header starts each tagged disc when the album has more than one. */
-private fun LazyListScope.trackList(songs: List<Song>, showDiscs: Boolean) {
+private fun LazyListScope.trackList(
+    songs: List<Song>,
+    showDiscs: Boolean,
+    onPlay: (Song) -> Unit,
+    onPlayNext: (Song) -> Unit,
+    onAddToQueue: (Song) -> Unit,
+) {
     if (!showDiscs) {
-        items(songs, key = { it.id }, contentType = { "track" }) { TrackRow(it) }
+        items(songs, key = { it.id }, contentType = { "track" }) { song ->
+            TrackRow(song, { onPlay(song) }, { onPlayNext(song) }, { onAddToQueue(song) })
+        }
         return
     }
     songs.groupBy { it.discNumber }.forEach { (disc, discSongs) ->
@@ -130,17 +153,25 @@ private fun LazyListScope.trackList(songs: List<Song>, showDiscs: Boolean) {
                 )
             }
         }
-        items(discSongs, key = { it.id }, contentType = { "track" }) { TrackRow(it) }
+        items(discSongs, key = { it.id }, contentType = { "track" }) { song ->
+            TrackRow(song, { onPlay(song) }, { onPlayNext(song) }, { onAddToQueue(song) })
+        }
     }
 }
 
 @Composable
-internal fun TrackRow(song: Song) {
+internal fun TrackRow(
+    song: Song,
+    onClick: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clickable {}
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .clickable(onClick = onClick)
+            .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -173,5 +204,6 @@ internal fun TrackRow(song: Song) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        SongOptionsMenu(onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
     }
 }

@@ -5,6 +5,7 @@ import androidx.media3.common.MediaItem
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.testing.song
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,5 +34,9 @@ class MediaItemsTest {
     @Test fun withPlayableUriLeavesNonNumericIdAlone() {
         val item = MediaItem.Builder().setMediaId("root").build()
         assertSame(item, item.withPlayableUri())
+    }
+
+    @Test fun toQueueItemIsNullForForeignMediaId() {
+        assertNull(MediaItem.Builder().setMediaId("root").build().toQueueItem())
     }
 }

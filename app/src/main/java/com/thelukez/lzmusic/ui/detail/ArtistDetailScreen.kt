@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,6 +44,9 @@ fun ArtistDetailScreen(
         when {
             artist != null -> LazyColumn(Modifier.fillMaxSize().padding(innerPadding)) {
                 item(key = "header", contentType = "header") { ArtistHeader(artist) }
+                item(key = "play-shuffle", contentType = "play-shuffle") {
+                    PlayShuffleButtons(onPlay = { viewModel.play() }, onShuffle = viewModel::shuffle)
+                }
                 if (state.albums.isNotEmpty()) {
                     item(key = "albums-title", contentType = "section") {
                         SectionTitle(stringResource(R.string.tab_albums))
@@ -65,8 +69,13 @@ fun ArtistDetailScreen(
                 item(key = "songs-title", contentType = "section") {
                     SectionTitle(stringResource(R.string.tab_songs))
                 }
-                items(state.songs, key = { it.id }, contentType = { "song" }) { song ->
-                    SongRow(song = song, onClick = {})
+                itemsIndexed(state.songs, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
+                    SongRow(
+                        song = song,
+                        onClick = { viewModel.play(index) },
+                        onPlayNext = { viewModel.playNext(song) },
+                        onAddToQueue = { viewModel.addToQueue(song) },
+                    )
                 }
             }
             state.isLoaded -> MissingMessage(

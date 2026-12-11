@@ -8,12 +8,17 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.thelukez.lzmusic.ui.LZMusicApp
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
+import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var playerConnection: PlayerConnection
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(playerConnection)
         // The app is dark-first: keep system bar icons light regardless of the system theme.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),

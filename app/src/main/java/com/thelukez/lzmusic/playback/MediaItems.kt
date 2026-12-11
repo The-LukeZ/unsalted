@@ -44,10 +44,11 @@ fun Song.toMediaItem(): MediaItem {
         .build()
 }
 
-fun MediaItem.toQueueItem(): QueueItem {
+/** Null for items that are not library songs (non-numeric media ID). */
+fun MediaItem.toQueueItem(): QueueItem? {
     val meta = mediaMetadata
     return QueueItem(
-        songId = mediaId.toLong(),
+        songId = mediaId.toLongOrNull() ?: return null,
         title = meta.title?.toString().orEmpty(),
         artist = meta.artist?.toString(),
         album = meta.albumTitle?.toString(),

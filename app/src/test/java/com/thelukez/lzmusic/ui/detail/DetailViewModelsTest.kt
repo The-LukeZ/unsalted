@@ -2,7 +2,9 @@ package com.thelukez.lzmusic.ui.detail
 
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.text.normalizeKey
+import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.testing.FakeLibraryRepository
+import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.MainDispatcherRule
 import com.thelukez.lzmusic.testing.song
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,14 +28,14 @@ class DetailViewModelsTest {
                 listOf(song(1, discNumber = 1), song(2, discNumber = 2), song(3, discNumber = null)),
             )
         }
-        val vm = AlbumDetailViewModel(1, repo)
+        val vm = AlbumDetailViewModel(1, repo, FakePlayerConnection())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         assertEquals(2, vm.uiState.value.discCount)
     }
 
     @Test fun missingAlbumIsLoadedButNull() = runTest(main.dispatcher) {
-        val vm = AlbumDetailViewModel(99, FakeLibraryRepository())
+        val vm = AlbumDetailViewModel(99, FakeLibraryRepository(), FakePlayerConnection())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         assertTrue(vm.uiState.value.isLoaded)
@@ -44,14 +46,14 @@ class DetailViewModelsTest {
         val repo = FakeLibraryRepository().apply {
             artistSongsFlow[""] = MutableStateFlow(listOf(song(1, artist = null)))
         }
-        val vm = ArtistDetailViewModel("", repo)
+        val vm = ArtistDetailViewModel("", repo, FakePlayerConnection())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         assertEquals(1, vm.uiState.value.songs.size)
     }
 
     @Test fun folderNameFromPath() {
-        assertEquals("100%_Hits", FolderViewModel("Music/100%_Hits/", FakeLibraryRepository()).uiState.value.name)
+        assertEquals("100%_Hits", FolderViewModel("Music/100%_Hits/", FakeLibraryRepository(), FakePlayerConnection()).uiState.value.name)
     }
 
     @Test fun albumArtistKeyLinksWhenASongHasThatArtist() {
@@ -77,5 +79,70 @@ class DetailViewModelsTest {
         assertNull(AlbumDetailUiState(various, listOf(song(1, artist = null)), true).artistKey)
         val unknown = Album(1, "A", null, isVariousArtists = false, year = null, songCount = 1)
         assertNull(AlbumDetailUiState(unknown, listOf(song(1, artist = null)), true).artistKey)
+    }
+
+    @Test fun albumPlayQueuesWholeAlbumFromIndex() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply { albumSongsFlow[1] = MutableStateFlow(listOf(song(1), song(2), song(3))) }
+        val conn = FakePlayerConnection()
+        val vm = AlbumDetailViewModel(1, repo, conn)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.play(2)
+        assertEquals(listOf(1L, 2L, 3L) to 2, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+        vm.play()
+        assertEquals(0, conn.lastPlay!!.startIndex)
+    }
+
+    @Test fun albumShuffleUsesShuffleSongs() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply { albumSongsFlow[1] = MutableStateFlow(listOf(song(1), song(2))) }
+        val conn = FakePlayerConnection()
+        val vm = AlbumDetailViewModel(1, repo, conn)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.shuffle()
+        assertEquals(listOf(1L, 2L), conn.lastShuffle!!.map(Song::id))
+    }
+
+    @Test fun artistPlayAndShuffleUseArtistSongs() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply { artistSongsFlow["a"] = MutableStateFlow(listOf(song(4), song(5))) }
+        val conn = FakePlayerConnection()
+        val vm = ArtistDetailViewModel("a", repo, conn)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.play(1)
+        assertEquals(listOf(4L, 5L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+        vm.shuffle()
+        assertEquals(listOf(4L, 5L), conn.lastShuffle!!.map(Song::id))
+    }
+
+    @Test fun folderPlayIncludesSubfolders() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply {
+            songsFlow.value = listOf(
+                song(1, relativePath = "Music/A/"),
+                song(2, relativePath = "Music/A/B/"),
+                song(3, relativePath = "Music/C/"),
+            )
+        }
+        val conn = FakePlayerConnection()
+        val vm = FolderViewModel("Music/A/", repo, conn)
+        vm.play()
+        advanceUntilIdle()
+        assertEquals(listOf(1L, 2L), conn.lastPlay!!.songs.map(Song::id))
+        assertEquals(0, conn.lastPlay!!.startIndex)
+        vm.shuffle()
+        advanceUntilIdle()
+        assertEquals(listOf(1L, 2L), conn.lastShuffle!!.map(Song::id))
+    }
+
+    @Test fun folderSongTapQueuesOnlyDirectSongs() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply {
+            folderSongsFlow["Music/A/"] = MutableStateFlow(listOf(song(1), song(9)))
+        }
+        val conn = FakePlayerConnection()
+        val vm = FolderViewModel("Music/A/", repo, conn)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.playSongInFolder(1)
+        assertEquals(listOf(1L, 9L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
     }
 }

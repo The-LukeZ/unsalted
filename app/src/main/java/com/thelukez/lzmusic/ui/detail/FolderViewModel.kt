@@ -6,6 +6,7 @@ import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.FolderTree
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class FolderUiState(
     val name: String,
@@ -24,8 +26,9 @@ data class FolderUiState(
 /** [path] is a MediaStore relative path ending in `/`. */
 @HiltViewModel(assistedFactory = FolderViewModel.Factory::class)
 class FolderViewModel @AssistedInject constructor(
-    @Assisted path: String,
-    repo: LibraryRepository,
+    @Assisted private val path: String,
+    private val repo: LibraryRepository,
+    private val player: PlayerConnection,
 ) : ViewModel() {
 
     private val name = FolderTree.nameOf(path)
@@ -34,6 +37,22 @@ class FolderViewModel @AssistedInject constructor(
         combine(repo.folderChildren(path), repo.folderSongs(path)) { subfolders, songs ->
             FolderUiState(name = name, subfolders = subfolders, songs = songs)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FolderUiState(name = name))
+
+    /** Plays every song in this folder and its subfolders. */
+    fun play() {
+        viewModelScope.launch { player.playSongs(repo.songsUnderFolder(path), 0) }
+    }
+
+    fun shuffle() {
+        viewModelScope.launch { player.shuffleSongs(repo.songsUnderFolder(path)) }
+    }
+
+    /** Queues the songs stored directly in this folder and starts at [index]. */
+    fun playSongInFolder(index: Int) = player.playSongs(uiState.value.songs, index)
+
+    fun playNext(song: Song) = player.playNext(listOf(song))
+
+    fun addToQueue(song: Song) = player.addToQueue(listOf(song))
 
     @AssistedFactory
     interface Factory {

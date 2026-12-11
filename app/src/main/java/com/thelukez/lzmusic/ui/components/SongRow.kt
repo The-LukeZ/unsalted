@@ -22,12 +22,18 @@ import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.Song
 
 @Composable
-fun SongRow(song: Song, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SongRow(
+    song: Song,
+    onClick: () -> Unit,
+    onPlayNext: () -> Unit,
+    onAddToQueue: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ArtworkImage(
@@ -61,5 +67,6 @@ fun SongRow(song: Song, onClick: () -> Unit, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        SongOptionsMenu(onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
     }
 }
