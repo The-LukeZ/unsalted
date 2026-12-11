@@ -69,8 +69,9 @@ data class NowPlayingActions(
  *
  * [dragModifier] is the sheet's collapse drag. It goes on the top bar, the artwork and the region
  * from the playback controls down (including the empty space below), and never on the seek bar or
- * the title row: the seek bar drag only seeks, and the title row stays free to scroll the content
- * when a large font size makes it taller than the screen.
+ * the title row: the seek bar drag only seeks. While the content overflows and scrolls (large font,
+ * landscape) the controls region and the landscape top bar give up the drag so they can scroll;
+ * the portrait top bar and artwork keep it, and the landscape artwork sits outside the scroll.
  * [backgroundColor] is the animated album color, so the gradient fades on song change.
  * [positionMs] is read inside the seek bar only, [sleepRemainingMs] inside the sleep-timer indicator only.
  */
@@ -130,7 +131,7 @@ fun NowPlayingScreen(
             playMode = state.playMode,
             actions = actions,
             onOpenQueue = onOpenQueue,
-            modifier = regionModifier.then(dragModifier),
+            modifier = regionModifier,
         )
     }
 
@@ -143,6 +144,10 @@ fun NowPlayingScreen(
         // The content is at least screen high, so the drag region reaches the bottom edge, and
         // scrolls when a large font size makes it taller.
         val screenHeight = maxHeight
+        val scrollState = rememberScrollState()
+        // A drag node inside the scrolling column would win every vertical drag in its region, so
+        // while the content overflows (large font, landscape) those regions scroll instead.
+        val scrollAwareDrag = if (isContentScrollable(scrollState.maxValue)) Modifier else dragModifier
         if (isLandscapeLayout(maxWidth, maxHeight)) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
@@ -158,19 +163,19 @@ fun NowPlayingScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .verticalScroll(rememberScrollState()),
+                        .verticalScroll(scrollState),
                 ) {
                     Column(modifier = Modifier.heightIn(min = screenHeight)) {
-                        Column(modifier = dragModifier) { topBar() }
+                        Column(modifier = scrollAwareDrag) { topBar() }
                         trackInfo()
                         Spacer(Modifier.height(8.dp))
                         seekBar()
-                        playbackRegion(Modifier.weight(1f))
+                        playbackRegion(Modifier.weight(1f).then(scrollAwareDrag))
                     }
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
                 Column(modifier = Modifier.heightIn(min = screenHeight)) {
                     Column(modifier = dragModifier) {
                         topBar()
@@ -185,7 +190,7 @@ fun NowPlayingScreen(
                     trackInfo()
                     Spacer(Modifier.height(8.dp))
                     seekBar()
-                    playbackRegion(Modifier.weight(1f))
+                    playbackRegion(Modifier.weight(1f).then(scrollAwareDrag))
                 }
             }
         }
