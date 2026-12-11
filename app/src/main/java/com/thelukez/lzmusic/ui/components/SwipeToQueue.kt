@@ -124,8 +124,12 @@ fun SwipeToQueueRow(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val dir = if (currentRtl) -1f else 1f
                     // Take the drag only when it starts toward the end; otherwise leave it for the pager.
+                    var slopOvershoot = 0f
                     val slopChange = awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
-                        if (overSlop * dir > 0f) change.consume()
+                        if (overSlop * dir > 0f) {
+                            slopOvershoot = overSlop
+                            change.consume()
+                        }
                     } ?: return@awaitEachGesture
                     springBack?.cancel()
                     val maxOffset = size.width.toFloat()
@@ -133,11 +137,13 @@ fun SwipeToQueueRow(
                     val tracker = VelocityTracker()
                     tracker.addPointerInputChange(down)
                     tracker.addPointerInputChange(slopChange)
-                    offset = (offset + slopChange.positionChange().x * dir).coerceIn(0f, maxOffset)
+                    // positionChange() reads zero once consumed, so take every delta before consume().
+                    offset = (offset + slopOvershoot * dir).coerceIn(0f, maxOffset)
                     val finished = horizontalDrag(slopChange.id) { change ->
+                        val deltaX = change.positionChange().x
                         change.consume()
                         tracker.addPointerInputChange(change)
-                        offset = (offset + change.positionChange().x * dir).coerceIn(0f, maxOffset)
+                        offset = (offset + deltaX * dir).coerceIn(0f, maxOffset)
                         val reached = offset >= threshold
                         if (reached && !pastThreshold) {
                             currentHaptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -145,7 +151,13 @@ fun SwipeToQueueRow(
                         pastThreshold = reached
                     }
                     val velocity = tracker.calculateVelocity().x * dir
-                    if (finished && swipeReachesThreshold(offset, maxOffset, velocity)) commit()
+                    if (finished && swipeReachesThreshold(offset, maxOffset, velocity)) {
+                        // A fling commits below the threshold: still give the one tick per add.
+                        if (!pastThreshold) {
+                            currentHaptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                        }
+                        commit()
+                    }
                     pastThreshold = false
                     springBack = scope.launch {
                         animate(
