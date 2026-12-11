@@ -2,11 +2,11 @@ Superpowers stuff (specs and plans) goes in the respective directories in `.supe
 
 ## Build
 
-Run Gradle from Git Bash:
+Run Gradle from PowerShell (faster than Git Bash):
 
-- Build: `./gradlew :app:assembleDebug`
-- Unit tests (JVM + Robolectric): `./gradlew :app:testDebugUnitTest`
-- Install on the connected phone: `./gradlew :app:installDebug`
+- Build: `.\gradlew.bat :app:assembleDebug`
+- Unit tests (JVM + Robolectric): `.\gradlew.bat :app:testDebugUnitTest`
+- Install on the connected phone: `.\gradlew.bat :app:installDebug`
 
 Use current stable versions of libraries and tooling (check Maven before adding or bumping a dependency).
 
