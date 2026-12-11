@@ -3,16 +3,21 @@ package com.thelukez.lzmusic.ui.player
 import android.graphics.Color
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.domain.playback.RepeatMode
+import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.testing.FakeArtworkColorSource
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +38,7 @@ class PlayerViewModelTest {
     private val favorites = FakeFavoritesRepository()
     private val colors = FakeArtworkColorSource()
 
-    private fun viewModel() = PlayerViewModel(conn, favorites, colors)
+    private fun viewModel(clock: () -> Long = { 0L }) = PlayerViewModel(conn, favorites, colors, clock)
 
     @Test fun hiddenWithoutCurrentSong() = runTest(main.dispatcher) {
         val vm = viewModel()
@@ -122,5 +127,63 @@ class PlayerViewModelTest {
         vm.cycleRepeat()
         vm.cycleRepeat()
         assertEquals(listOf(RepeatMode.All, RepeatMode.One, RepeatMode.Off), conn.repeatCalls)
+    }
+
+    @Test fun presetStartsTimer() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        vm.startSleepTimer(15)
+        assertEquals(900_000L, conn.sleepTimerStarts.single())
+    }
+
+    @Test fun endOfTrackAndCancelReachTheConnection() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        vm.startSleepTimerEndOfTrack()
+        vm.cancelSleepTimer()
+        assertEquals(1, conn.sleepTimerEndOfTrackStarts)
+        assertEquals(1, conn.sleepTimerCancels)
+    }
+
+    @Test fun uiStateCarriesTheSleepTimer() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1))
+        advanceUntilIdle()
+        assertEquals(SleepTimerState.Off, vm.uiState.value.sleepTimer)
+        vm.startSleepTimerEndOfTrack()
+        advanceUntilIdle()
+        assertEquals(SleepTimerState.EndOfTrack, vm.uiState.value.sleepTimer)
+    }
+
+    @Test fun remainingIsNullUnlessTimed() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch { vm.sleepRemainingMs.collect {} }
+        advanceUntilIdle()
+        assertNull(vm.sleepRemainingMs.value)
+        conn.sleepTimerFlow.value = SleepTimerState.EndOfTrack
+        advanceUntilIdle()
+        assertNull(vm.sleepRemainingMs.value)
+    }
+
+    @Test fun remainingTicksOncePerSecondAndNeverGoesNegative() = runTest(main.dispatcher) {
+        val clock = { testScheduler.currentTime }
+        conn.clock = clock
+        val vm = viewModel(clock)
+        backgroundScope.launch { vm.sleepRemainingMs.collect {} }
+        vm.startSleepTimer(1)
+        runCurrent()
+        assertEquals(60_000L, vm.sleepRemainingMs.value)
+        advanceTimeBy(1_000)
+        runCurrent()
+        assertEquals(59_000L, vm.sleepRemainingMs.value)
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertEquals(29_000L, vm.sleepRemainingMs.value)
+        // The clock passes the end before the service reports Off.
+        advanceTimeBy(40_000)
+        runCurrent()
+        assertEquals(0L, vm.sleepRemainingMs.value)
+        conn.cancelSleepTimer()
+        runCurrent()
+        assertNull(vm.sleepRemainingMs.value)
     }
 }

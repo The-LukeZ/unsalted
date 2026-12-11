@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.player
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -30,9 +32,14 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.theme.OnDark
@@ -54,17 +61,19 @@ data class NowPlayingActions(
  * goes on them alone, so the seek bar and the scrolling below never compete with the sheet drag.
  * The content scrolls when a large font size makes it taller than the screen.
  * [backgroundColor] is the animated album color, so the gradient fades on song change.
- * [positionMs] is read inside the seek bar only.
+ * [positionMs] is read inside the seek bar only, [sleepRemainingMs] inside the sleep-timer indicator only.
  */
 @Composable
 fun NowPlayingScreen(
     state: PlayerUiState,
     backgroundColor: Color,
     positionMs: () -> Long,
+    sleepRemainingMs: () -> Long?,
     actions: NowPlayingActions,
     onCollapse: () -> Unit,
     onOpenQueue: () -> Unit,
     onOpenSheet: () -> Unit,
+    onOpenSleepTimer: () -> Unit,
     modifier: Modifier = Modifier,
     headerModifier: Modifier = Modifier,
 ) {
@@ -81,7 +90,13 @@ fun NowPlayingScreen(
             .verticalScroll(rememberScrollState()),
     ) {
         Column(modifier = headerModifier) {
-            TopBar(onCollapse = onCollapse, onOpenSheet = onOpenSheet)
+            TopBar(
+                sleepTimer = state.sleepTimer,
+                sleepRemainingMs = sleepRemainingMs,
+                onCollapse = onCollapse,
+                onOpenSheet = onOpenSheet,
+                onOpenSleepTimer = onOpenSleepTimer,
+            )
             ArtworkImage(
                 albumId = current.albumId,
                 contentDescription = null,
@@ -153,7 +168,13 @@ fun NowPlayingScreen(
 }
 
 @Composable
-private fun TopBar(onCollapse: () -> Unit, onOpenSheet: () -> Unit) {
+private fun TopBar(
+    sleepTimer: SleepTimerState,
+    sleepRemainingMs: () -> Long?,
+    onCollapse: () -> Unit,
+    onOpenSheet: () -> Unit,
+    onOpenSleepTimer: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -166,8 +187,10 @@ private fun TopBar(onCollapse: () -> Unit, onOpenSheet: () -> Unit) {
                 tint = OnDark,
             )
         }
-        // The sleep-timer indicator (Task 12) goes here.
         Spacer(Modifier.weight(1f))
+        if (sleepTimer != SleepTimerState.Off) {
+            SleepTimerIndicator(sleepTimer, sleepRemainingMs, onClick = onOpenSleepTimer)
+        }
         IconButton(onClick = onOpenSheet) {
             Icon(
                 painter = painterResource(R.drawable.ic_more_vert),
@@ -175,5 +198,40 @@ private fun TopBar(onCollapse: () -> Unit, onOpenSheet: () -> Unit) {
                 tint = OnDark,
             )
         }
+    }
+}
+
+/** Timer icon and time left (or "End of track"); tapping it opens the sleep timer sheet. */
+@Composable
+private fun SleepTimerIndicator(
+    timer: SleepTimerState,
+    remainingMs: () -> Long?,
+    onClick: () -> Unit,
+) {
+    val label = if (timer is SleepTimerState.Until) {
+        formatRemaining(remainingMs() ?: 0)
+    } else {
+        stringResource(R.string.sleep_indicator_end_of_track)
+    }
+    val description = if (timer is SleepTimerState.Until) {
+        stringResource(R.string.sleep_indicator_description, label)
+    } else {
+        stringResource(R.string.sleep_indicator_description_end_of_track)
+    }
+    Row(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp)
+            .clearAndSetSemantics {
+                contentDescription = description
+                role = Role.Button
+            },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painter = painterResource(R.drawable.ic_timer), contentDescription = null, tint = OnDark)
+        Spacer(Modifier.size(4.dp))
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = OnDark)
     }
 }

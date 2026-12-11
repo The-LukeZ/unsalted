@@ -67,6 +67,20 @@
     <string name="sheet_equalizer">Equalizer</string>
     <string name="equalizer_unavailable">This phone has no equalizer app</string>
     <string name="sheet_sleep_timer">Sleep timer</string>
+    <string name="sleep_minutes">%1$d minutes</string>
+    <string name="sleep_end_of_track">End of current track</string>
+    <string name="sleep_custom">Custom…</string>
+    <string name="sleep_custom_title">Custom sleep timer</string>
+    <string name="sleep_custom_field">Minutes</string>
+    <string name="sleep_custom_hint">Whole minutes, 1 to 720</string>
+    <string name="sleep_start">Start</string>
+    <string name="sleep_cancel">Cancel</string>
+    <string name="sleep_remaining">%1$s left</string>
+    <string name="sleep_until_track_end">Until the end of this track</string>
+    <string name="sleep_turn_off">Turn off timer</string>
+    <string name="sleep_indicator_end_of_track">End of track</string>
+    <string name="sleep_indicator_description">Sleep timer on, %1$s left</string>
+    <string name="sleep_indicator_description_end_of_track">Sleep timer on, until the end of this track</string>
     <string name="go_to_album">Go to album</string>
     <string name="go_to_artist">Go to artist</string>
 </resources>

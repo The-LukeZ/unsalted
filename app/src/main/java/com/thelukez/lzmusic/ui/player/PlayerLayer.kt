@@ -71,6 +71,7 @@ fun PlayerLayer(
     if (!uiState.isVisible) return
     val positionMs by viewModel.positionMs.collectAsStateWithLifecycle()
     val audioSessionId by viewModel.audioSessionId.collectAsStateWithLifecycle()
+    val sleepRemainingMs by viewModel.sleepRemainingMs.collectAsStateWithLifecycle()
     val actions = remember(viewModel) {
         NowPlayingActions(
             onTogglePlayPause = viewModel::togglePlayPause,
@@ -82,10 +83,19 @@ fun PlayerLayer(
             onToggleFavorite = viewModel::toggleFavorite,
         )
     }
+    val sleepActions = remember(viewModel) {
+        SleepTimerActions(
+            onStartMinutes = viewModel::startSleepTimer,
+            onStartEndOfTrack = viewModel::startSleepTimerEndOfTrack,
+            onCancel = viewModel::cancelSleepTimer,
+        )
+    }
     PlayerSheet(
         uiState = uiState,
         positionMs = { positionMs },
+        sleepRemainingMs = { sleepRemainingMs },
         actions = actions,
+        sleepActions = sleepActions,
         audioSessionId = { audioSessionId },
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
@@ -110,7 +120,9 @@ private fun openPhoneEqualizer(context: Context, sessionId: Int?) {
 private fun PlayerSheet(
     uiState: PlayerUiState,
     positionMs: () -> Long,
+    sleepRemainingMs: () -> Long?,
     actions: NowPlayingActions,
+    sleepActions: SleepTimerActions,
     audioSessionId: () -> Int?,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
@@ -121,6 +133,7 @@ private fun PlayerSheet(
     val scope = rememberCoroutineScope()
     val sheetState = rememberSaveable(saver = SheetStateSaver) { AnchoredDraggableState(PlayerSheetValue.Collapsed) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
+    var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val background by animateColorAsState(Color(uiState.backgroundArgb), label = "playerBackground")
     val dockHeight = miniPlayerDockHeight()
@@ -191,10 +204,12 @@ private fun PlayerSheet(
                     state = uiState,
                     backgroundColor = background,
                     positionMs = positionMs,
+                    sleepRemainingMs = sleepRemainingMs,
                     actions = actions,
                     onCollapse = ::collapse,
                     onOpenQueue = { showQueue = true },
                     onOpenSheet = { showOptions = true },
+                    onOpenSleepTimer = { showSleepTimer = true },
                     modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
                     headerModifier = dragModifier,
                 )
@@ -212,8 +227,10 @@ private fun PlayerSheet(
                 showOptions = false
                 openPhoneEqualizer(context, audioSessionId())
             },
-            // Wired by the sleep timer task.
-            onSleepTimer = { showOptions = false },
+            onSleepTimer = {
+                showOptions = false
+                showSleepTimer = true
+            },
             onGoToAlbum = {
                 showOptions = false
                 current?.let {
@@ -229,6 +246,15 @@ private fun PlayerSheet(
                 }
             },
             onDismiss = { showOptions = false },
+        )
+    }
+
+    if (showSleepTimer) {
+        SleepTimerSheet(
+            timer = uiState.sleepTimer,
+            remainingMs = sleepRemainingMs,
+            actions = sleepActions,
+            onDismiss = { showSleepTimer = false },
         )
     }
 }

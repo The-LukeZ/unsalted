@@ -32,6 +32,9 @@ class FakePlayerConnection : PlayerConnection {
     var sleepTimerEndOfTrackStarts = 0
     var sleepTimerCancels = 0
 
+    /** The clock `startSleepTimer` computes the end time on; tests share it with the ViewModel under test. */
+    var clock: () -> Long = { 0L }
+
     override val state: StateFlow<PlayerState> = stateFlow
     override val queue: StateFlow<List<QueueEntry>> = queueFlow
     override val audioSessionId: StateFlow<Int?> = audioSessionIdFlow
@@ -55,7 +58,7 @@ class FakePlayerConnection : PlayerConnection {
     override fun removeQueueItem(index: Int) { removed += index }
     override fun startSleepTimer(durationMs: Long) {
         sleepTimerStarts += durationMs
-        sleepTimerFlow.value = SleepTimerState.Until(durationMs)
+        sleepTimerFlow.value = SleepTimerState.Until(clock() + durationMs)
     }
     override fun startSleepTimerEndOfTrack() {
         sleepTimerEndOfTrackStarts++
