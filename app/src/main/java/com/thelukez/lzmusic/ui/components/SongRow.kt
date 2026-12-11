@@ -29,48 +29,50 @@ fun SongRow(
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ArtworkImage(
-            albumId = song.albumId,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
-        )
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = song.title,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier) { swipeModifier ->
+        Row(
+            modifier = swipeModifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArtworkImage(
+                albumId = song.albumId,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
             )
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = song.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(
+                        R.string.separated_pair,
+                        artistLabel(song.artist),
+                        albumLabel(song.album),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(16.dp))
             Text(
-                text = stringResource(
-                    R.string.separated_pair,
-                    artistLabel(song.artist),
-                    albumLabel(song.album),
-                ),
-                style = MaterialTheme.typography.bodyMedium,
+                text = formatDuration(song.durationMs),
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            )
+            val context = LocalContext.current
+            SongOptionsMenu(
+                onAddToQueue = onAddToQueue,
+                onShare = { shareSong(context, song.id, song.title) },
             )
         }
-        Spacer(Modifier.width(16.dp))
-        Text(
-            text = formatDuration(song.durationMs),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        val context = LocalContext.current
-        SongOptionsMenu(
-            onAddToQueue = onAddToQueue,
-            onShare = { shareSong(context, song.id, song.title) },
-        )
     }
 }
