@@ -96,6 +96,8 @@ class MediaControllerPlayerConnection @Inject constructor(
             connected.addListener(listener)
             _state.value = connected.toPlayerState()
             _queue.value = connected.queueEntries()
+            // A paused player does not change isPlaying, so position collectors would keep the stale value.
+            discontinuities.update { it + 1 }
             deferred.complete(connected)
         }
     }
@@ -125,18 +127,8 @@ class MediaControllerPlayerConnection @Inject constructor(
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun positionMs(): Flow<Long> =
-        combine(_state.map { it.isPlaying }.distinctUntilChanged(), discontinuities) { playing, _ -> playing }
-            .flatMapLatest { playing ->
-                flow {
-                    emit(currentPosition())
-                    while (playing) {
-                        delay(POSITION_INTERVAL_MS)
-                        emit(currentPosition())
-                    }
-                }
-            }
+        positionTicks(_state.map { it.isPlaying }, discontinuities, POSITION_INTERVAL_MS, ::currentPosition)
 
     private var lastPosition = 0L
 
@@ -215,3 +207,25 @@ class MediaControllerPlayerConnection @Inject constructor(
         const val POSITION_INTERVAL_MS = 250L
     }
 }
+
+/**
+ * Emits [position] when collection starts and whenever [discontinuities] changes, and every [intervalMs]
+ * while [isPlaying] is true. Once when paused.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun positionTicks(
+    isPlaying: Flow<Boolean>,
+    discontinuities: Flow<Int>,
+    intervalMs: Long,
+    position: () -> Long,
+): Flow<Long> =
+    combine(isPlaying.distinctUntilChanged(), discontinuities) { playing, _ -> playing }
+        .flatMapLatest { playing ->
+            flow {
+                emit(position())
+                while (playing) {
+                    delay(intervalMs)
+                    emit(position())
+                }
+            }
+        }
