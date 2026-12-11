@@ -17,11 +17,11 @@ import androidx.compose.ui.res.stringResource
 import com.thelukez.lzmusic.R
 
 /**
- * Trailing "More options" button of a song row, with "Add to queue". The menu shares a [Box] with
+ * Trailing "More options" button of a song row, with "Add to queue" and "Share". The menu shares a [Box] with
  * the button, so it opens at the button instead of at the row's edge.
  */
 @Composable
-fun SongOptionsMenu(onAddToQueue: () -> Unit) {
+fun SongOptionsMenu(onAddToQueue: () -> Unit, onShare: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -44,6 +44,16 @@ fun SongOptionsMenu(onAddToQueue: () -> Unit) {
                 onClick = {
                     expanded = false
                     onAddToQueue()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.share)) },
+                leadingIcon = {
+                    Icon(painter = painterResource(R.drawable.ic_share), contentDescription = null)
+                },
+                onClick = {
+                    expanded = false
+                    onShare()
                 },
             )
         }

@@ -43,6 +43,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.playback.AudioEffectSession
+import com.thelukez.lzmusic.ui.components.shareSong
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -253,6 +254,10 @@ private fun PlayerSheet(
                     collapse()
                     onOpenArtist(it.artistKey)
                 }
+            },
+            onShare = {
+                showOptions = false
+                current?.let { shareSong(context, it.songId, it.title) }
             },
             onDismiss = { showOptions = false },
         )

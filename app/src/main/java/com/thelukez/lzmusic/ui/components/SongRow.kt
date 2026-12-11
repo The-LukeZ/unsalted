@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +67,10 @@ fun SongRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SongOptionsMenu(onAddToQueue = onAddToQueue)
+        val context = LocalContext.current
+        SongOptionsMenu(
+            onAddToQueue = onAddToQueue,
+            onShare = { shareSong(context, song.id, song.title) },
+        )
     }
 }

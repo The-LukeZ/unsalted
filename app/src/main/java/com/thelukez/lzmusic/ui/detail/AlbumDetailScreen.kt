@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +41,7 @@ import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.components.formatDuration
+import com.thelukez.lzmusic.ui.components.shareSong
 
 @Composable
 fun AlbumDetailScreen(
@@ -201,6 +203,10 @@ internal fun TrackRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SongOptionsMenu(onAddToQueue = onAddToQueue)
+        val context = LocalContext.current
+        SongOptionsMenu(
+            onAddToQueue = onAddToQueue,
+            onShare = { shareSong(context, song.id, song.title) },
+        )
     }
 }

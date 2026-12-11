@@ -25,6 +25,7 @@ fun NowPlayingSheet(
     onSleepTimer: () -> Unit,
     onGoToAlbum: () -> Unit,
     onGoToArtist: () -> Unit,
+    onShare: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -32,6 +33,7 @@ fun NowPlayingSheet(
         SheetRow(R.drawable.ic_timer, R.string.sheet_sleep_timer, onSleepTimer)
         SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
         SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)
+        SheetRow(R.drawable.ic_share, R.string.share, onShare)
     }
 }
 
