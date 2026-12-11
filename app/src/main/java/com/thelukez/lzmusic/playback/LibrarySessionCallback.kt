@@ -23,17 +23,26 @@ import kotlinx.coroutines.launch
  * [onAddMediaItems] adds it back, and the default `onSetMediaItems` goes through it.
  * The notification buttons arrive as custom commands: the play-mode cycle is applied to the session's player
  * (the [ShufflingPlayer]), and the heart is toggled on [scope]. The service redraws the buttons.
+ * The sleep-timer commands are for our own UI only and drive [sleepTimer].
  */
 class LibrarySessionCallback(
     private val favorites: FavoritesRepository,
     private val scope: CoroutineScope,
     private val ownPackage: String,
+    private val sleepTimer: SleepTimer,
 ) : MediaLibrarySession.Callback {
 
     private fun MediaSession.allowsCustomCommands(controller: MediaSession.ControllerInfo) =
         canUseCustomCommands(
             isNotificationController = isMediaNotificationController(controller),
             isTrusted = controller.isTrusted,
+            controllerPackage = controller.packageName,
+            ownPackage = ownPackage,
+        )
+
+    private fun MediaSession.allowsSleepTimer(controller: MediaSession.ControllerInfo) =
+        canUseSleepTimerCommands(
+            isNotificationController = isMediaNotificationController(controller),
             controllerPackage = controller.packageName,
             ownPackage = ownPackage,
         )
@@ -51,6 +60,15 @@ class LibrarySessionCallback(
                 .build()
         } else {
             defaults
+        }.let { base ->
+            if (session.allowsSleepTimer(controller)) {
+                base.buildUpon()
+                    .add(SessionCommands.setSleepTimer)
+                    .add(SessionCommands.cancelSleepTimer)
+                    .build()
+            } else {
+                base
+            }
         }
         return MediaSession.ConnectionResult.accept(commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
     }
@@ -61,12 +79,24 @@ class LibrarySessionCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
-        if (!session.allowsCustomCommands(controller)) {
+        val isSleepCommand = customCommand.customAction == SessionCommands.SET_SLEEP_TIMER ||
+            customCommand.customAction == SessionCommands.CANCEL_SLEEP_TIMER
+        val allowed = if (isSleepCommand) session.allowsSleepTimer(controller) else session.allowsCustomCommands(controller)
+        if (!allowed) {
             val denied = SessionError(SessionError.ERROR_PERMISSION_DENIED, "Custom commands are not allowed for this controller")
             return Futures.immediateFuture(SessionResult(denied))
         }
         val player = session.player
         when (customCommand.customAction) {
+            SessionCommands.SET_SLEEP_TIMER -> {
+                val durationMs = args.getLong(SessionCommands.ARG_DURATION_MS, 0L)
+                when {
+                    durationMs == SessionCommands.END_OF_TRACK -> sleepTimer.startEndOfTrack()
+                    durationMs > 0 -> sleepTimer.start(durationMs)
+                    else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_BAD_VALUE))
+                }
+            }
+            SessionCommands.CANCEL_SLEEP_TIMER -> sleepTimer.cancel()
             SessionCommands.CYCLE_PLAY_MODE -> player.applyPlayMode(player.playMode().nextInCycle())
             SessionCommands.TOGGLE_FAVORITE -> {
                 val songId = player.currentMediaItem?.mediaId?.toLongOrNull()

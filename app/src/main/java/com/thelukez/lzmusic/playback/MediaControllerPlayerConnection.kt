@@ -9,6 +9,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.playback.RepeatMode
+import com.thelukez.lzmusic.domain.playback.SleepTimerState
+import com.thelukez.lzmusic.domain.playback.sleepTimerStateFrom
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -48,6 +50,7 @@ class MediaControllerPlayerConnection @Inject constructor(
     private val _state = MutableStateFlow(PlayerState())
     private val _queue = MutableStateFlow<List<QueueEntry>>(emptyList())
     private val _audioSessionId = MutableStateFlow<Int?>(null)
+    private val _sleepTimer = MutableStateFlow<SleepTimerState>(SleepTimerState.Off)
 
     /** Bumped on seeks and item changes so a paused position flow re-emits. */
     private val discontinuities = MutableStateFlow(0)
@@ -60,11 +63,18 @@ class MediaControllerPlayerConnection @Inject constructor(
     override val state: StateFlow<PlayerState> = _state
     override val queue: StateFlow<List<QueueEntry>> = _queue
     override val audioSessionId: StateFlow<Int?> = _audioSessionId
+    override val sleepTimer: StateFlow<SleepTimerState> = _sleepTimer
 
     private val controllerListener = object : MediaController.Listener {
         override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
-            _audioSessionId.value = AudioEffectSession.sessionIdFrom(extras)
+            applySessionExtras(extras)
         }
+    }
+
+    /** One bundle carries both the audio session id and the sleep timer state. */
+    private fun applySessionExtras(extras: Bundle) {
+        _audioSessionId.value = AudioEffectSession.sessionIdFrom(extras)
+        _sleepTimer.value = sleepTimerStateFrom(extras)
     }
 
     private val listener = object : Player.Listener {
@@ -104,7 +114,7 @@ class MediaControllerPlayerConnection @Inject constructor(
             }
             controller = connected
             connected.addListener(listener)
-            _audioSessionId.value = AudioEffectSession.sessionIdFrom(connected.sessionExtras)
+            applySessionExtras(connected.sessionExtras)
             _state.value = connected.toPlayerState()
             _queue.value = connected.queueEntries()
             // A paused player does not change isPlaying, so position collectors would keep the stale value.
@@ -194,6 +204,18 @@ class MediaControllerPlayerConnection @Inject constructor(
 
     override fun moveQueueItem(from: Int, to: Int) = withController { it.moveMediaItem(from, to) }
     override fun removeQueueItem(index: Int) = withController { it.removeMediaItem(index) }
+
+    override fun startSleepTimer(durationMs: Long) = sendSleepTimerCommand(durationMs)
+    override fun startSleepTimerEndOfTrack() = sendSleepTimerCommand(SessionCommands.END_OF_TRACK)
+
+    override fun cancelSleepTimer() = withController {
+        it.sendCustomCommand(SessionCommands.cancelSleepTimer, Bundle.EMPTY)
+    }
+
+    private fun sendSleepTimerCommand(durationMs: Long) = withController {
+        val args = Bundle().apply { putLong(SessionCommands.ARG_DURATION_MS, durationMs) }
+        it.sendCustomCommand(SessionCommands.setSleepTimer, args)
+    }
 
     private companion object {
         const val POSITION_INTERVAL_MS = 250L

@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.testing
 
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.playback.RepeatMode
+import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.playback.PlayerConnection
 import com.thelukez.lzmusic.playback.PlayerState
 import com.thelukez.lzmusic.playback.QueueEntry
@@ -17,6 +18,7 @@ class FakePlayerConnection : PlayerConnection {
     val stateFlow = MutableStateFlow(PlayerState())
     val queueFlow = MutableStateFlow<List<QueueEntry>>(emptyList())
     val audioSessionIdFlow = MutableStateFlow<Int?>(null)
+    val sleepTimerFlow = MutableStateFlow<SleepTimerState>(SleepTimerState.Off)
 
     var lastPlay: PlayCall? = null
     var lastShuffle: List<Song>? = null
@@ -26,10 +28,14 @@ class FakePlayerConnection : PlayerConnection {
     val played = mutableListOf<Int>()
     val moves = mutableListOf<Pair<Int, Int>>()
     val removed = mutableListOf<Int>()
+    val sleepTimerStarts = mutableListOf<Long>()
+    var sleepTimerEndOfTrackStarts = 0
+    var sleepTimerCancels = 0
 
     override val state: StateFlow<PlayerState> = stateFlow
     override val queue: StateFlow<List<QueueEntry>> = queueFlow
     override val audioSessionId: StateFlow<Int?> = audioSessionIdFlow
+    override val sleepTimer: StateFlow<SleepTimerState> = sleepTimerFlow
 
     override fun positionMs(): Flow<Long> = flowOf(0L)
     override fun playSongs(songs: List<Song>, startIndex: Int) { lastPlay = PlayCall(songs, startIndex) }
@@ -47,4 +53,16 @@ class FakePlayerConnection : PlayerConnection {
     override fun playQueueIndex(index: Int) { played += index }
     override fun moveQueueItem(from: Int, to: Int) { moves += from to to }
     override fun removeQueueItem(index: Int) { removed += index }
+    override fun startSleepTimer(durationMs: Long) {
+        sleepTimerStarts += durationMs
+        sleepTimerFlow.value = SleepTimerState.Until(durationMs)
+    }
+    override fun startSleepTimerEndOfTrack() {
+        sleepTimerEndOfTrackStarts++
+        sleepTimerFlow.value = SleepTimerState.EndOfTrack
+    }
+    override fun cancelSleepTimer() {
+        sleepTimerCancels++
+        sleepTimerFlow.value = SleepTimerState.Off
+    }
 }

@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.playback
 import android.app.PendingIntent
 import android.content.Intent
 import android.media.AudioManager
+import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
 import androidx.media3.common.AudioAttributes
@@ -19,6 +20,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.thelukez.lzmusic.MainActivity
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
+import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,7 @@ class PlaybackService : MediaLibraryService() {
     private val bitmapExecutor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private var exoPlayer: ExoPlayer? = null
     private var librarySession: MediaLibrarySession? = null
+    private var sleepTimer: SleepTimer? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate() {
@@ -74,6 +77,9 @@ class PlaybackService : MediaLibraryService() {
         exo.addListener(PlayerListener(exo))
         exo.addListener(AudioSessionListener())
         exoPlayer = exo
+        val timer = SleepTimer(serviceScope, SystemClock::elapsedRealtime, ExoSleepTimerTarget(exo))
+        sleepTimer = timer
+        exo.addListener(SleepTimerListener(timer))
 
         val bitmapLoader = CacheBitmapLoader(
             AlbumArtBitmapLoader(contentResolver, DataSourceBitmapLoader.Builder(this).build(), bitmapExecutor),
@@ -87,14 +93,17 @@ class PlaybackService : MediaLibraryService() {
         librarySession = MediaLibrarySession.Builder(
             this,
             ShufflingPlayer(exo),
-            LibrarySessionCallback(favorites, serviceScope, packageName),
+            LibrarySessionCallback(favorites, serviceScope, packageName, timer),
         )
             .setBitmapLoader(bitmapLoader)
             .setSessionActivity(sessionActivity)
-            .setSessionExtras(AudioEffectSession.sessionExtras(audioSessionId))
+            .setSessionExtras(serviceSessionExtras(audioSessionId, timer.state.value))
             .build()
         exo.addListener(ButtonsListener(exo))
         refreshButtons(exo)
+        serviceScope.launch {
+            timer.state.collect { publishSessionExtras() }
+        }
         serviceScope.launch {
             currentSongId
                 .flatMapLatest { id -> if (id == null) flowOf(false) else favorites.isFavorite(id) }
@@ -103,6 +112,12 @@ class PlaybackService : MediaLibraryService() {
                     exoPlayer?.let(::refreshButtons)
                 }
         }
+    }
+
+    /** `setSessionExtras` replaces the whole bundle, so the audio session id and the timer go out together. */
+    private fun publishSessionExtras() {
+        val timerState = sleepTimer?.state?.value ?: SleepTimerState.Off
+        librarySession?.setSessionExtras(serviceSessionExtras(audioSessionId, timerState))
     }
 
     private fun refreshButtons(exo: ExoPlayer) {
@@ -125,6 +140,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        sleepTimer?.cancel()
+        sleepTimer = null
         sendAudioEffectBroadcast(AudioEffectSession.closeIntent(packageName, audioSessionId))
         librarySession?.release()
         librarySession = null
@@ -142,8 +159,26 @@ class PlaybackService : MediaLibraryService() {
             sendAudioEffectBroadcast(AudioEffectSession.closeIntent(packageName, this@PlaybackService.audioSessionId))
             this@PlaybackService.audioSessionId = audioSessionId
             sendAudioEffectBroadcast(AudioEffectSession.openIntent(packageName, audioSessionId))
-            librarySession?.setSessionExtras(AudioEffectSession.sessionExtras(audioSessionId))
+            publishSessionExtras()
         }
+    }
+
+    /** Tells the sleep timer when the player paused because the current song ended. */
+    private inner class SleepTimerListener(private val timer: SleepTimer) : Player.Listener {
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) timer.onPausedAtEndOfItem()
+        }
+    }
+
+    private class ExoSleepTimerTarget(private val exo: ExoPlayer) : SleepTimerTarget {
+        override var volume: Float
+            get() = exo.volume
+            set(value) { exo.volume = value }
+        override var pauseAtEndOfMediaItems: Boolean
+            get() = exo.pauseAtEndOfMediaItems
+            set(value) { exo.pauseAtEndOfMediaItems = value }
+
+        override fun pause() = exo.pause()
     }
 
     private inner class PlayerListener(private val exo: ExoPlayer) : Player.Listener {

@@ -5,6 +5,7 @@ import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.playback.PlayMode
 import com.thelukez.lzmusic.domain.playback.RepeatMode
+import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -33,6 +34,9 @@ interface PlayerConnection : DefaultLifecycleObserver {
     /** The service's audio session id, for the phone's equalizer; null while disconnected or unknown. */
     val audioSessionId: StateFlow<Int?>
 
+    /** The service's sleep timer; keeps its last value while disconnected. */
+    val sleepTimer: StateFlow<SleepTimerState>
+
     /** Emits every 250 ms while playing, once otherwise. */
     fun positionMs(): Flow<Long>
 
@@ -51,4 +55,9 @@ interface PlayerConnection : DefaultLifecycleObserver {
     fun playQueueIndex(index: Int)
     fun moveQueueItem(from: Int, to: Int)
     fun removeQueueItem(index: Int)
+
+    /** Replaces any running timer. */
+    fun startSleepTimer(durationMs: Long)
+    fun startSleepTimerEndOfTrack()
+    fun cancelSleepTimer()
 }
