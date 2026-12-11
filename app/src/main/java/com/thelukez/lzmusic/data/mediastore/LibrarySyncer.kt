@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.data.mediastore
 import android.os.SystemClock
 import android.util.Log
 import com.thelukez.lzmusic.data.db.SongDao
+import com.thelukez.lzmusic.data.db.SongEntity
 import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.di.IoDispatcher
 import kotlinx.coroutines.CancellationException
@@ -28,6 +29,7 @@ class LibrarySyncer @Inject constructor(
     private val source: MediaStoreSource,
     private val dao: SongDao,
     private val settings: SettingsRepository,
+    private val rescanner: MediaRescanner,
     @IoDispatcher private val io: CoroutineDispatcher,
 ) {
     private val mutex = Mutex()
@@ -61,6 +63,7 @@ class LibrarySyncer @Inject constructor(
         val incoming = rows.map { it.toEntity() }.filter(filter::accepts)
         val diff = computeSyncDiff(existing, incoming)
         dao.applySync(diff.upserts, diff.deleteIds)
+        rescanRenamed(existing, incoming, rows)
 
         val existingIds = existing.mapTo(HashSet(existing.size)) { it.id }
         val added = diff.upserts.count { it.id !in existingIds }
@@ -71,6 +74,29 @@ class LibrarySyncer @Inject constructor(
                 "in ${SystemClock.elapsedRealtime() - start} ms",
         )
         return result
+    }
+
+    /**
+     * MediaProvider updates the name and path of a renamed or moved file but does not rescan it, so
+     * the title it derived from the old name stays stale. Ask the system to rescan such files.
+     * Runs after Room holds the new name, so the sync that MediaStore's own update triggers sees
+     * no name change and does not rescan again.
+     */
+    private fun rescanRenamed(existing: List<SongEntity>, incoming: List<SongEntity>, rows: List<MediaStoreSong>) {
+        val existingById = existing.associateBy { it.id }
+        val pathById = rows.associate { it.id to it.dataPath }
+        for (song in incoming) {
+            val old = existingById[song.id] ?: continue
+            if (old.displayName == song.displayName && old.relativePath == song.relativePath) continue
+            val path = pathById[song.id]?.takeIf { it.isNotBlank() } ?: continue
+            try {
+                rescanner.rescan(path)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Rescan request failed for song ${song.id}", e)
+            }
+        }
     }
 
     private companion object {

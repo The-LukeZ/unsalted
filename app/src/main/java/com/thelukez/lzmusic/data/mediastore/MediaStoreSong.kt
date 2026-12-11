@@ -24,4 +24,6 @@ data class MediaStoreSong(
     val dateAddedSec: Long,
     val dateModifiedSec: Long,
     val generationModified: Long,
+    /** MediaStore `DATA`: absolute file path, used only to ask the system to rescan the file. */
+    val dataPath: String? = null,
 )

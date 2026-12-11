@@ -7,6 +7,7 @@ import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.data.db.LZMusicDatabase
 import com.thelukez.lzmusic.data.repository.SettingsRepository
+import com.thelukez.lzmusic.testing.FakeMediaRescanner
 import com.thelukez.lzmusic.testing.FakeMediaStoreSource
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -41,7 +42,7 @@ class MediaStoreWatcherTest {
     private fun TestScope.watcher(): MediaStoreWatcher {
         val file = File(tmp.root, "settings.preferences_pb")
         val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
-        val syncer = LibrarySyncer(source, db.songDao(), settings, StandardTestDispatcher(testScheduler))
+        val syncer = LibrarySyncer(source, db.songDao(), settings, FakeMediaRescanner(), StandardTestDispatcher(testScheduler))
         return MediaStoreWatcher(context, syncer, backgroundScope)
     }
 

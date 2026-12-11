@@ -25,13 +25,14 @@ fun mediaStoreSong(
     dateAddedSec: Long = 1_700_000_000,
     dateModifiedSec: Long = 1_700_000_000,
     generationModified: Long = 1,
+    dataPath: String? = "/storage/emulated/0/${relativePath.orEmpty()}$displayName",
 ) = MediaStoreSong(
     id = id, title = title, artist = artist, album = album, albumArtist = albumArtist,
     albumId = albumId, durationMs = durationMs, track = track, cdTrackNumber = cdTrackNumber,
     discNumber = discNumber, year = year, genre = genre, relativePath = relativePath,
     displayName = displayName, mimeType = mimeType, sizeBytes = sizeBytes,
     dateAddedSec = dateAddedSec, dateModifiedSec = dateModifiedSec,
-    generationModified = generationModified,
+    generationModified = generationModified, dataPath = dataPath,
 )
 
 fun songEntity(

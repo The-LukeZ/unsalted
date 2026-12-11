@@ -40,6 +40,7 @@ class ContentResolverMediaStoreSource @Inject constructor(
                             dateAddedSec = c.longOr0(col.getValue(Media.DATE_ADDED)),
                             dateModifiedSec = c.longOr0(col.getValue(Media.DATE_MODIFIED)),
                             generationModified = c.longOr0(col.getValue(Media.GENERATION_MODIFIED)),
+                            dataPath = c.stringOrNull(col.getValue(Media.DATA)),
                         ),
                     )
                 }
@@ -57,6 +58,7 @@ class ContentResolverMediaStoreSource @Inject constructor(
             Media.DURATION, Media.TRACK, Media.CD_TRACK_NUMBER, Media.DISC_NUMBER, Media.YEAR,
             Media.GENRE, Media.RELATIVE_PATH, Media.DISPLAY_NAME, Media.MIME_TYPE, Media.SIZE,
             Media.DATE_ADDED, Media.DATE_MODIFIED, Media.GENERATION_MODIFIED,
+            Media.DATA,
         )
     }
 }
