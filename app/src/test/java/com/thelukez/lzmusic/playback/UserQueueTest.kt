@@ -1,0 +1,150 @@
+package com.thelukez.lzmusic.playback
+
+import android.content.Context
+import androidx.media3.common.Player
+import androidx.media3.test.utils.TestExoPlayerBuilder
+import androidx.test.core.app.ApplicationProvider
+import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.playback.playOrder
+import com.thelukez.lzmusic.testing.song
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import kotlin.random.Random
+
+/** User-queue operations against a real [ShufflingPlayer] over ExoPlayer. */
+@RunWith(RobolectricTestRunner::class)
+class UserQueueTest {
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val players = mutableListOf<ShufflingPlayer>()
+
+    private fun newPlayer(seed: Int = 0) =
+        ShufflingPlayer(TestExoPlayerBuilder(context).build(), Random(seed)).also { players += it }
+
+    @After fun tearDown() = players.forEach { it.release() }
+
+    private fun songs(vararg ids: Long): List<Song> = ids.map { song(it) }
+
+    /** Song IDs from the current item on, following the play order (shuffle order when shuffled). */
+    private fun Player.order(): List<Long> {
+        val shuffle = shuffleModeEnabled
+        return playOrder(currentMediaItemIndex) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, shuffle) }
+            .map { getMediaItemAt(it).mediaId.toLong() }
+    }
+
+    private companion object {
+        const val X = 1L
+        const val D = 4L
+        const val E = 5L
+        const val F = 6L
+        const val A = 10L
+        const val B = 11L
+        const val C = 12L
+        const val G = 13L
+        const val H = 14L
+    }
+
+    private fun Player.startWithX() = playKeepingUserQueue(songs(X, D, E, F), 0)
+
+    @Test fun addToQueuePlaysAfterCurrentBeforeContext() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A))
+        assertEquals(listOf(X, A, D, E, F), p.order())
+    }
+
+    @Test fun addToQueueKeepsTapOrder() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A))
+        p.addToUserQueue(songs(B))
+        assertEquals(listOf(X, A, B, D, E, F), p.order())
+    }
+
+    @Test fun tapKeepsUserQueueAfterNewCurrent() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A))
+        p.addToUserQueue(songs(B))
+        p.playKeepingUserQueue(songs(G, C, H), 1)
+        assertEquals(listOf(C, A, B, H), p.order())
+        assertEquals(listOf(G, C, A, B, H), (0 until p.mediaItemCount).map { p.getMediaItemAt(it).mediaId.toLong() })
+    }
+
+    @Test fun albumPlayKeepsUserQueueBeforeRestOfAlbum() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A))
+        p.addToUserQueue(songs(B))
+        p.playKeepingUserQueue(songs(21, 22, 23), 0)
+        assertEquals(listOf(21L, A, B, 22L, 23L), p.order())
+    }
+
+    @Test fun albumShuffleKeepsUserQueueAfterShuffledStart() {
+        for (seed in 0 until 20) {
+            val p = newPlayer(seed)
+            p.startWithX()
+            p.addToUserQueue(songs(A))
+            p.addToUserQueue(songs(B))
+            p.shuffleModeEnabled = true
+            val album = songs(21, 22, 23, 24, 25)
+            p.playKeepingUserQueue(album, Random(seed).nextInt(album.size))
+            val order = p.order()
+            assertEquals("seed $seed", listOf(A, B), order.subList(1, 3))
+            assertEquals("seed $seed", (listOf(A, B) + (21L..25L)).sorted(), order.sorted())
+        }
+    }
+
+    @Test fun shuffledQueueAddsPlayAfterQueueThenShuffledContext() {
+        for (seed in 0 until 20) {
+            val p = newPlayer(seed)
+            p.shuffleModeEnabled = true
+            p.playKeepingUserQueue(songs(X, D, E, F, G, H), 0)
+            p.addToUserQueue(songs(A))
+            p.addToUserQueue(songs(B))
+            p.addToUserQueue(songs(C))
+            val order = p.order()
+            assertEquals("seed $seed", listOf(X, A, B, C), order.take(4))
+            assertEquals("seed $seed", listOf(X, D, E, F, G, H, A, B, C).sorted(), order.sorted())
+        }
+    }
+
+    @Test fun shuffleTurnedOnKeepsUserQueueAfterCurrent() {
+        for (seed in 0 until 20) {
+            val p = newPlayer(seed)
+            p.playKeepingUserQueue(songs(X, D, E, F, G, H), 0)
+            p.addToUserQueue(songs(A))
+            p.addToUserQueue(songs(B))
+            p.shuffleModeEnabled = true
+            val order = p.order()
+            assertEquals("seed $seed", listOf(X, A, B), order.take(3))
+            assertEquals("seed $seed", listOf(X, D, E, F, G, H, A, B).sorted(), order.sorted())
+        }
+    }
+
+    @Test fun playedUserQueueItemIsNotCarriedOver() {
+        val p = newPlayer()
+        p.startWithX()
+        p.addToUserQueue(songs(A))
+        p.seekToNextMediaItem()
+        assertEquals(A.toString(), p.currentMediaItem!!.mediaId)
+        p.playKeepingUserQueue(songs(G, C, H), 1)
+        assertEquals(listOf(C, H), p.order())
+    }
+
+    @Test fun addToQueueOnEmptyPlayerStartsFirstSong() {
+        val p = newPlayer()
+        p.addToUserQueue(songs(A, B))
+        assertEquals(A.toString(), p.currentMediaItem!!.mediaId)
+        assertEquals(listOf(A, B), p.order())
+    }
+
+    @Test fun addAfterEmptyStartGoesBehindTheRestOfThatBatch() {
+        val p = newPlayer()
+        p.addToUserQueue(songs(A, B))
+        p.addToUserQueue(songs(C))
+        assertEquals(listOf(A, B, C), p.order())
+    }
+}

@@ -2,11 +2,15 @@ package com.thelukez.lzmusic.domain.playback
 
 import kotlin.random.Random
 
-/** Random permutation of `0 until count` with [first] at position 0. */
-fun shuffledStartingWith(count: Int, first: Int, random: Random): IntArray {
+/**
+ * Random permutation of `0 until count` with [first] at position 0. The [queued] indices keep their given
+ * order right after [first]; only the remaining indices are shuffled.
+ */
+fun shuffledStartingWith(count: Int, first: Int, random: Random, queued: List<Int> = emptyList()): IntArray {
     require(first in 0 until count) { "first=$first out of range for count=$count" }
-    val rest = (0 until count).filter { it != first }.shuffled(random)
-    return intArrayOf(first) + rest.toIntArray()
+    val fixed = listOf(first) + queued
+    val rest = (0 until count).filter { it !in fixed }.shuffled(random)
+    return (fixed + rest).toIntArray()
 }
 
 /**
@@ -22,10 +26,33 @@ fun insertIntoShuffleOrder(
     insertCount: Int,
     afterCurrent: Boolean,
 ): IntArray {
+    val currentPos = order.indexOf(currentIndex)
+    val at = if (afterCurrent && currentPos >= 0) currentPos + 1 else order.size
+    return insertAtPosition(order, insertIndex, insertCount, at)
+}
+
+/**
+ * Like [insertIntoShuffleOrder], but the new indices go behind the run of [isQueued] items that follows
+ * the current item (or right after the current item when there is none). [isQueued] takes indices from
+ * before the insert.
+ */
+fun insertIntoShuffleOrderAfterQueue(
+    order: IntArray,
+    currentIndex: Int,
+    insertIndex: Int,
+    insertCount: Int,
+    isQueued: (Int) -> Boolean,
+): IntArray {
+    val currentPos = order.indexOf(currentIndex)
+    var at = if (currentPos >= 0) currentPos + 1 else order.size
+    while (currentPos >= 0 && at < order.size && isQueued(order[at])) at++
+    return insertAtPosition(order, insertIndex, insertCount, at)
+}
+
+/** Shifts indices at or after [insertIndex] up by [insertCount], then puts the new indices at position [at]. */
+private fun insertAtPosition(order: IntArray, insertIndex: Int, insertCount: Int, at: Int): IntArray {
     val shifted = IntArray(order.size) { if (order[it] >= insertIndex) order[it] + insertCount else order[it] }
     val added = IntArray(insertCount) { insertIndex + it }
-    val currentPos = order.indexOf(currentIndex)
-    val at = if (afterCurrent && currentPos >= 0) currentPos + 1 else shifted.size
     return shifted.copyOfRange(0, at) + added + shifted.copyOfRange(at, shifted.size)
 }
 

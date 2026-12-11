@@ -72,12 +72,10 @@ class LibraryViewModelTest {
         assertEquals(listOf(2L, 3L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
     }
 
-    @Test fun playNextAndAddToQueueSendSingleSong() {
+    @Test fun addToQueueSendsSingleSong() {
         val conn = FakePlayerConnection()
         val vm = LibraryViewModel(FakeLibraryRepository(), conn)
-        vm.playNext(song(7))
         vm.addToQueue(song(8))
-        assertEquals(listOf(7L), conn.lastPlayNext!!.map(Song::id))
         assertEquals(listOf(8L), conn.lastAddToQueue!!.map(Song::id))
     }
 }

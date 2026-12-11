@@ -14,9 +14,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.thelukez.lzmusic.R
 
-/** Trailing "More options" button of a song row, with "Play next" and "Add to queue". */
+/** Trailing "More options" button of a song row, with "Add to queue". */
 @Composable
-fun SongOptionsMenu(onPlayNext: () -> Unit, onAddToQueue: () -> Unit) {
+fun SongOptionsMenu(onAddToQueue: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     IconButton(onClick = { expanded = true }) {
         Icon(
@@ -25,13 +25,6 @@ fun SongOptionsMenu(onPlayNext: () -> Unit, onAddToQueue: () -> Unit) {
         )
     }
     DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.play_next)) },
-            onClick = {
-                expanded = false
-                onPlayNext()
-            },
-        )
         DropdownMenuItem(
             text = { Text(stringResource(R.string.add_to_queue)) },
             onClick = {

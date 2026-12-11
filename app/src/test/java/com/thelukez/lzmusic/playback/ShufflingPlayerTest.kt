@@ -73,4 +73,33 @@ class ShufflingPlayerTest {
         assertEquals(6, order.first())
         assertEquals((0 until 10).toList(), order.sorted())
     }
+
+    private fun queued(n: Int) = MediaItem.fromUri("file:///m/q$n").asUserQueueItem()
+
+    @Test fun queuedItemsWhileShuffledGoAfterTheQueuedBlockInOrder() {
+        for (seed in 0 until 20) {
+            val p = shufflingPlayer(Random(seed))
+            p.shuffleModeEnabled = true
+            p.setMediaItems(items, 4, 0)
+            p.addMediaItems(5, listOf(queued(1)))
+            p.addMediaItems(6, listOf(queued(2)))
+            p.addMediaItems(7, listOf(queued(3)))
+            val order = p.playOrderFromCurrent()
+            assertEquals("seed $seed", listOf(4, 5, 6, 7), order.take(4))
+            assertEquals("seed $seed", (0 until 13).toList(), order.sorted())
+            p.release()
+        }
+    }
+
+    @Test fun reshuffleKeepsQueuedItemsRightAfterCurrent() {
+        for (seed in 0 until 20) {
+            val p = shufflingPlayer(Random(seed))
+            p.shuffleModeEnabled = true
+            p.setMediaItems(items.take(3) + listOf(queued(1), queued(2)) + items.drop(3), 2, 0)
+            val order = p.playOrderFromCurrent()
+            assertEquals("seed $seed", listOf(2, 3, 4), order.take(3))
+            assertEquals("seed $seed", (0 until 12).toList(), order.sorted())
+            p.release()
+        }
+    }
 }

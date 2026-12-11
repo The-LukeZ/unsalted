@@ -3,7 +3,6 @@ package com.thelukez.lzmusic.playback
 import android.content.ComponentName
 import android.content.Context
 import androidx.lifecycle.LifecycleOwner
-import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -139,40 +138,20 @@ class MediaControllerPlayerConnection @Inject constructor(
 
     override fun playSongs(songs: List<Song>, startIndex: Int) {
         if (songs.isEmpty()) return
-        withController { it.start(songs, startIndex) }
+        withController { it.playKeepingUserQueue(songs, startIndex) }
     }
 
     override fun shuffleSongs(songs: List<Song>) {
         if (songs.isEmpty()) return
         withController {
             it.shuffleModeEnabled = true
-            it.start(songs, Random.nextInt(songs.size))
-        }
-    }
-
-    override fun playNext(songs: List<Song>) {
-        if (songs.isEmpty()) return
-        withController {
-            if (it.mediaItemCount == 0) {
-                it.start(songs, 0)
-            } else {
-                it.addMediaItems(it.currentMediaItemIndex + 1, songs.map(Song::toMediaItem))
-            }
+            it.playKeepingUserQueue(songs, Random.nextInt(songs.size))
         }
     }
 
     override fun addToQueue(songs: List<Song>) {
         if (songs.isEmpty()) return
-        withController {
-            if (it.mediaItemCount == 0) it.start(songs, 0) else it.addMediaItems(songs.map(Song::toMediaItem))
-        }
-    }
-
-    /** Always [MediaController.setMediaItems]: the service builds the shuffle order there. */
-    private fun MediaController.start(songs: List<Song>, startIndex: Int) {
-        setMediaItems(songs.map(Song::toMediaItem), startIndex.coerceIn(songs.indices), C.TIME_UNSET)
-        prepare()
-        play()
+        withController { it.addToUserQueue(songs) }
     }
 
     override fun togglePlayPause() = withController {

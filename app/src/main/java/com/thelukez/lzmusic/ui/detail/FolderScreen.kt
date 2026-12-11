@@ -36,7 +36,6 @@ fun FolderScreen(
                 SongRow(
                     song = song,
                     onClick = { viewModel.playSongInFolder(index) },
-                    onPlayNext = { viewModel.playNext(song) },
                     onAddToQueue = { viewModel.addToQueue(song) },
                 )
             }

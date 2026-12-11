@@ -25,7 +25,6 @@ import com.thelukez.lzmusic.domain.model.Song
 fun SongRow(
     song: Song,
     onClick: () -> Unit,
-    onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -67,6 +66,6 @@ fun SongRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SongOptionsMenu(onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
+        SongOptionsMenu(onAddToQueue = onAddToQueue)
     }
 }

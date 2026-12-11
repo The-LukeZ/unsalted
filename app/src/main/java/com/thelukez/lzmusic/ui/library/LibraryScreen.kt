@@ -90,7 +90,6 @@ fun LibraryScreen(
                         LibraryTab.Songs -> SongsTab(
                             songs = state.songs,
                             onPlay = viewModel::playSong,
-                            onPlayNext = viewModel::playNext,
                             onAddToQueue = viewModel::addToQueue,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -101,7 +100,6 @@ fun LibraryScreen(
                             rootSongs = state.rootSongs,
                             onOpenFolder = onOpenFolder,
                             onPlay = viewModel::playRootFolderSong,
-                            onPlayNext = viewModel::playNext,
                             onAddToQueue = viewModel::addToQueue,
                             modifier = Modifier.fillMaxSize(),
                         )

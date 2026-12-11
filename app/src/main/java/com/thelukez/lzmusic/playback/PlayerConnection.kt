@@ -35,7 +35,6 @@ interface PlayerConnection : DefaultLifecycleObserver {
 
     fun playSongs(songs: List<Song>, startIndex: Int)
     fun shuffleSongs(songs: List<Song>)
-    fun playNext(songs: List<Song>)
     fun addToQueue(songs: List<Song>)
 
     fun togglePlayPause()

@@ -64,7 +64,6 @@ class LibraryViewModel @Inject constructor(
     /** Queues the songs in the storage root and starts at [index]. */
     fun playRootFolderSong(index: Int) = player.playSongs(uiState.value.rootSongs, index)
 
-    fun playNext(song: Song) = player.playNext(listOf(song))
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
 }

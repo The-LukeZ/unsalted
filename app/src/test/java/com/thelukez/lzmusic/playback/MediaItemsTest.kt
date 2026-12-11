@@ -39,4 +39,17 @@ class MediaItemsTest {
     @Test fun toQueueItemIsNullForForeignMediaId() {
         assertNull(MediaItem.Builder().setMediaId("root").build().toQueueItem())
     }
+
+    @Test fun userQueueFlagSurvivesControllerRoundTripAndUriRewrite() {
+        val queued = song(7).toMediaItem().asUserQueueItem()
+        assertEquals(false, song(7).toMediaItem().isUserQueueItem)
+        // What the controller sends: bundled without its URI; the service then rewrites it.
+        val sent = MediaItem.fromBundle(queued.toBundle())
+        assertNull(sent.localConfiguration)
+        val rewritten = sent.withPlayableUri()
+        assertEquals(true, rewritten.isUserQueueItem)
+        assertEquals(songUri(7), rewritten.localConfiguration!!.uri)
+        assertEquals(7L, rewritten.toQueueItem()!!.songId)
+        assertEquals(1L, rewritten.toQueueItem()!!.albumId)
+    }
 }

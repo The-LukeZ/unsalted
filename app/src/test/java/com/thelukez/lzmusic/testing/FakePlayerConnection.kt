@@ -19,7 +19,6 @@ class FakePlayerConnection : PlayerConnection {
 
     var lastPlay: PlayCall? = null
     var lastShuffle: List<Song>? = null
-    var lastPlayNext: List<Song>? = null
     var lastAddToQueue: List<Song>? = null
 
     override val state: StateFlow<PlayerState> = stateFlow
@@ -28,7 +27,6 @@ class FakePlayerConnection : PlayerConnection {
     override fun positionMs(): Flow<Long> = flowOf(0L)
     override fun playSongs(songs: List<Song>, startIndex: Int) { lastPlay = PlayCall(songs, startIndex) }
     override fun shuffleSongs(songs: List<Song>) { lastShuffle = songs }
-    override fun playNext(songs: List<Song>) { lastPlayNext = songs }
     override fun addToQueue(songs: List<Song>) { lastAddToQueue = songs }
     override fun togglePlayPause() = Unit
     override fun next() = Unit

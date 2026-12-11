@@ -25,7 +25,7 @@ class TrackRowTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
-                LZMusicTheme { TrackRow(song(1, trackNumber = 100), onClick = {}, onPlayNext = {}, onAddToQueue = {}) }
+                LZMusicTheme { TrackRow(song(1, trackNumber = 100), onClick = {}, onAddToQueue = {}) }
             }
         }
         val layouts = mutableListOf<TextLayoutResult>()

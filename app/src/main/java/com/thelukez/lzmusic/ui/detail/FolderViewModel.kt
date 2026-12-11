@@ -50,7 +50,6 @@ class FolderViewModel @AssistedInject constructor(
     /** Queues the songs stored directly in this folder and starts at [index]. */
     fun playSongInFolder(index: Int) = player.playSongs(uiState.value.songs, index)
 
-    fun playNext(song: Song) = player.playNext(listOf(song))
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
 

@@ -17,7 +17,6 @@ fun FoldersTab(
     rootSongs: List<Song>,
     onOpenFolder: (String) -> Unit,
     onPlay: (Int) -> Unit,
-    onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -29,7 +28,6 @@ fun FoldersTab(
             SongRow(
                 song = song,
                 onClick = { onPlay(index) },
-                onPlayNext = { onPlayNext(song) },
                 onAddToQueue = { onAddToQueue(song) },
             )
         }

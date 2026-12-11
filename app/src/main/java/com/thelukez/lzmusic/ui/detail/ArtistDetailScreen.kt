@@ -73,7 +73,6 @@ fun ArtistDetailScreen(
                     SongRow(
                         song = song,
                         onClick = { viewModel.play(index) },
-                        onPlayNext = { viewModel.playNext(song) },
                         onAddToQueue = { viewModel.addToQueue(song) },
                     )
                 }

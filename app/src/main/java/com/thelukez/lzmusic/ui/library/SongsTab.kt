@@ -11,7 +11,6 @@ import com.thelukez.lzmusic.ui.components.SongRow
 fun SongsTab(
     songs: List<Song>,
     onPlay: (Int) -> Unit,
-    onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -20,7 +19,6 @@ fun SongsTab(
             SongRow(
                 song = song,
                 onClick = { onPlay(index) },
-                onPlayNext = { onPlayNext(song) },
                 onAddToQueue = { onAddToQueue(song) },
             )
         }

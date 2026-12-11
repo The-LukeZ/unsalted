@@ -69,7 +69,6 @@ fun AlbumDetailScreen(
                     songs = state.songs,
                     showDiscs = state.discCount > 1,
                     onPlay = { song -> viewModel.play(state.songs.indexOf(song)) },
-                    onPlayNext = viewModel::playNext,
                     onAddToQueue = viewModel::addToQueue,
                 )
             }
@@ -133,12 +132,11 @@ private fun LazyListScope.trackList(
     songs: List<Song>,
     showDiscs: Boolean,
     onPlay: (Song) -> Unit,
-    onPlayNext: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
 ) {
     if (!showDiscs) {
         items(songs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(song, { onPlay(song) }, { onPlayNext(song) }, { onAddToQueue(song) })
+            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) })
         }
         return
     }
@@ -154,7 +152,7 @@ private fun LazyListScope.trackList(
             }
         }
         items(discSongs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(song, { onPlay(song) }, { onPlayNext(song) }, { onAddToQueue(song) })
+            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) })
         }
     }
 }
@@ -163,7 +161,6 @@ private fun LazyListScope.trackList(
 internal fun TrackRow(
     song: Song,
     onClick: () -> Unit,
-    onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -204,6 +201,6 @@ internal fun TrackRow(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        SongOptionsMenu(onPlayNext = onPlayNext, onAddToQueue = onAddToQueue)
+        SongOptionsMenu(onAddToQueue = onAddToQueue)
     }
 }

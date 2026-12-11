@@ -52,7 +52,6 @@ class AlbumDetailViewModel @AssistedInject constructor(
 
     fun shuffle() = player.shuffleSongs(uiState.value.songs)
 
-    fun playNext(song: Song) = player.playNext(listOf(song))
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
 
