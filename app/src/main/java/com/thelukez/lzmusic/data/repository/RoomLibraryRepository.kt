@@ -6,6 +6,7 @@ import com.thelukez.lzmusic.data.db.SongDao
 import com.thelukez.lzmusic.data.db.SongEntity
 import com.thelukez.lzmusic.data.db.escapeLike
 import com.thelukez.lzmusic.data.mediastore.LibrarySyncer
+import com.thelukez.lzmusic.data.mediastore.MediaStoreWatcher
 import com.thelukez.lzmusic.di.ApplicationScope
 import com.thelukez.lzmusic.domain.FolderTree
 import com.thelukez.lzmusic.domain.model.Album
@@ -26,6 +27,7 @@ import javax.inject.Singleton
 class RoomLibraryRepository @Inject constructor(
     private val dao: SongDao,
     private val syncer: LibrarySyncer,
+    private val watcher: MediaStoreWatcher,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : LibraryRepository {
     override val songs: Flow<List<Song>> = dao.observeSongs().map { it.map(SongEntity::toSong) }
@@ -58,6 +60,8 @@ class RoomLibraryRepository @Inject constructor(
         dao.songsUnderFolder(escapeLike(path)).map(SongEntity::toSong)
 
     override fun requestSync() {
+        // Requested only after the audio permission is granted, so this is the point to start watching.
+        watcher.start()
         appScope.launch { syncer.syncAll() }
     }
 }
