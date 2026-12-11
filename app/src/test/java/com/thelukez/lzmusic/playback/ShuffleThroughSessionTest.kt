@@ -1,11 +1,13 @@
 package com.thelukez.lzmusic.playback
 
 import android.content.Context
+import android.os.Bundle
 import android.os.Looper
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.SessionResult
 import androidx.media3.test.utils.FakeMediaSourceFactory
 import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
@@ -191,5 +193,41 @@ class ShuffleThroughSessionTest {
         goToLastWithRepeatOne()
         assertEquals(true, controller.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM))
         assertEquals(true, controller.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
+    }
+
+    private fun moveInPlayOrderThroughController(from: Int, to: Int) {
+        val args = Bundle().apply {
+            putInt(SessionCommands.ARG_FROM_POSITION, from)
+            putInt(SessionCommands.ARG_TO_POSITION, to)
+        }
+        val future = controller.sendCustomCommand(SessionCommands.moveInPlayOrder, args)
+        val result = idleUntil { if (future.isDone) future.get() else null }
+        assertEquals(SessionResult.RESULT_SUCCESS, result.resultCode)
+    }
+
+    @Test fun moveInPlayOrderCommandReordersTheShuffleOrderOnTheServer() {
+        controller.shuffleModeEnabled = true
+        controller.playKeepingUserQueue(songs, 5)
+        settle()
+        val before = serverOrder()
+        moveInPlayOrderThroughController(6, 1)
+        settle()
+        val expected = before.toMutableList().apply { add(1, removeAt(6)) }
+        assertEquals("server order", expected, serverOrder())
+        assertEquals("controller order", expected, controllerOrder())
+        assertEquals(5, player.currentMediaItemIndex)
+        assertEquals((0 until 8).toList(), expected.sorted())
+    }
+
+    @Test fun movingTheCurrentSongAwayThroughTheCommandSurvivesTheOrderGuard() {
+        controller.shuffleModeEnabled = true
+        controller.playKeepingUserQueue(songs, 5)
+        // No full settle: the guard may still be armed when the command arrives. The items must be there, though.
+        idleUntil { if (player.mediaItemCount == songs.size) true else null }
+        moveInPlayOrderThroughController(0, 4)
+        settle()
+        val order = serverOrder()
+        assertEquals(5, order[4])
+        assertEquals(5, player.currentMediaItemIndex)
     }
 }

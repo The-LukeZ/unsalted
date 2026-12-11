@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * [onAddMediaItems] adds it back, and the default `onSetMediaItems` goes through it.
  * The notification buttons arrive as custom commands: the play-mode cycle is applied to the session's player
  * (the [ShufflingPlayer]), and the heart is toggled on [scope]. The service redraws the buttons.
- * The sleep-timer commands are for our own UI only and drive [sleepTimer].
+ * The sleep-timer commands are for our own UI only and drive [sleepTimer]; so is the shuffled queue reorder.
  */
 class LibrarySessionCallback(
     private val favorites: FavoritesRepository,
@@ -40,7 +40,7 @@ class LibrarySessionCallback(
             ownPackage = ownPackage,
         )
 
-    private fun MediaSession.allowsSleepTimer(controller: MediaSession.ControllerInfo) =
+    private fun MediaSession.allowsOwnUiOnly(controller: MediaSession.ControllerInfo) =
         canUseSleepTimerCommands(
             isNotificationController = isMediaNotificationController(controller),
             controllerPackage = controller.packageName,
@@ -61,10 +61,11 @@ class LibrarySessionCallback(
         } else {
             defaults
         }.let { base ->
-            if (session.allowsSleepTimer(controller)) {
+            if (session.allowsOwnUiOnly(controller)) {
                 base.buildUpon()
                     .add(SessionCommands.setSleepTimer)
                     .add(SessionCommands.cancelSleepTimer)
+                    .add(SessionCommands.moveInPlayOrder)
                     .build()
             } else {
                 base
@@ -79,9 +80,10 @@ class LibrarySessionCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
-        val isSleepCommand = customCommand.customAction == SessionCommands.SET_SLEEP_TIMER ||
-            customCommand.customAction == SessionCommands.CANCEL_SLEEP_TIMER
-        val allowed = if (isSleepCommand) session.allowsSleepTimer(controller) else session.allowsCustomCommands(controller)
+        val ownUiOnly = customCommand.customAction == SessionCommands.SET_SLEEP_TIMER ||
+            customCommand.customAction == SessionCommands.CANCEL_SLEEP_TIMER ||
+            customCommand.customAction == SessionCommands.MOVE_IN_PLAY_ORDER
+        val allowed = if (ownUiOnly) session.allowsOwnUiOnly(controller) else session.allowsCustomCommands(controller)
         if (!allowed) {
             val denied = SessionError(SessionError.ERROR_PERMISSION_DENIED, "Custom commands are not allowed for this controller")
             return Futures.immediateFuture(SessionResult(denied))
@@ -97,6 +99,13 @@ class LibrarySessionCallback(
                 }
             }
             SessionCommands.CANCEL_SLEEP_TIMER -> sleepTimer.cancel()
+            SessionCommands.MOVE_IN_PLAY_ORDER -> {
+                val from = args.getInt(SessionCommands.ARG_FROM_POSITION, -1)
+                val to = args.getInt(SessionCommands.ARG_TO_POSITION, -1)
+                // The session's player is the ShufflingPlayer; it ignores positions outside the order.
+                (player as? ShufflingPlayer)?.moveInPlayOrder(from, to)
+                    ?: return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+            }
             SessionCommands.CYCLE_PLAY_MODE -> player.applyPlayMode(player.playMode().nextInCycle())
             SessionCommands.TOGGLE_FAVORITE -> {
                 val songId = player.currentMediaItem?.mediaId?.toLongOrNull()

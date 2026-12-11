@@ -69,4 +69,28 @@ class PlayerSnapshotsTest {
         assertEquals(2, state.currentIndex)
         assertEquals(PlayMode(shuffle = true, repeat = RepeatMode.One), state.playMode)
     }
+
+    private fun mixedItems() = listOf(
+        songs[0].toMediaItem(),
+        songs[1].toMediaItem(),
+        songs[2].toMediaItem().asUserQueueItem(),
+        songs[3].toMediaItem().asUserQueueItem(),
+        songs[4].toMediaItem(),
+    )
+
+    @Test fun queueEntriesReportUserQueuedItems() {
+        player.setMediaItems(mixedItems(), 0, 0)
+        assertEquals(listOf(false, false, true, true, false), player.queueEntries().map { it.userQueued })
+    }
+
+    @Test fun queueEntriesReportUserQueuedItemsWhenShuffled() {
+        player.shuffleModeEnabled = true
+        player.setMediaItems(mixedItems(), 1, 0)
+        val queue = player.queueEntries()
+        assertEquals(listOf(true, true), queue.filter { it.index in 2..3 }.map { it.userQueued })
+        assertEquals(listOf(false, false, false), queue.filter { it.index !in 2..3 }.map { it.userQueued })
+        // Current item first, then the queued run, in play order.
+        assertEquals(listOf(1, 2, 3), queue.take(3).map { it.index })
+        assertEquals(listOf(false, true, true), queue.take(3).map { it.userQueued })
+    }
 }

@@ -13,7 +13,10 @@ internal fun Player.queueEntries(): List<QueueEntry> {
     val shuffle = shuffleModeEnabled
     return playOrder(timeline.getFirstWindowIndex(shuffle)) {
         timeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, shuffle)
-    }.mapNotNull { index -> getMediaItemAt(index).toQueueItem()?.let { QueueEntry(index, it) } }
+    }.mapNotNull { index ->
+        val mediaItem = getMediaItemAt(index)
+        mediaItem.toQueueItem()?.let { QueueEntry(index, it, mediaItem.isUserQueueItem) }
+    }
 }
 
 internal fun Player.toPlayerState(): PlayerState {

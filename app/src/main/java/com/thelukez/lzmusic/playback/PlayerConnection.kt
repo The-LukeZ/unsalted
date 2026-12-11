@@ -18,8 +18,8 @@ data class PlayerState(
     val playMode: PlayMode = PlayMode(),
 )
 
-/** [index] is the media item index in the player. */
-data class QueueEntry(val index: Int, val item: QueueItem)
+/** [index] is the media item index in the player. [userQueued]: added with "Add to queue", not from the playing context. */
+data class QueueEntry(val index: Int, val item: QueueItem, val userQueued: Boolean = false)
 
 /**
  * The UI's only way to reach the player. Connects while the app is visible (lifecycle observer);
@@ -54,6 +54,12 @@ interface PlayerConnection : DefaultLifecycleObserver {
     /** Queue operations take player indices ([QueueEntry.index]). */
     fun playQueueIndex(index: Int)
     fun moveQueueItem(from: Int, to: Int)
+
+    /**
+     * Shuffled only: moves the entry at [fromPosition] to [toPosition] in the play order ([queue] list positions),
+     * which changes the shuffle order, not the item list.
+     */
+    fun moveInPlayOrder(fromPosition: Int, toPosition: Int)
     fun removeQueueItem(index: Int)
 
     /** Replaces any running timer. */

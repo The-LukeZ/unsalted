@@ -11,7 +11,6 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -38,15 +37,37 @@ class QueueViewModelTest {
         assertEquals(listOf(0 to 2), conn.moves)
     }
 
-    @Test fun reorderDisabledWhileShuffled() = runTest(main.dispatcher) {
+    @Test fun shuffledMoveGoesToThePlayOrderByListPosition() = runTest(main.dispatcher) {
+        conn.queueFlow.value = listOf(QueueEntry(3, item(1)), QueueEntry(0, item(2)), QueueEntry(7, item(3)))
+        conn.stateFlow.value = conn.stateFlow.value.copy(playMode = PlayMode(shuffle = true))
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.move(2, 1)
+        assertEquals(listOf(2 to 1), conn.playOrderMoves)
+        assertTrue(conn.moves.isEmpty())
+    }
+
+    @Test fun unshuffledMoveGoesToTheMediaItemList() = runTest(main.dispatcher) {
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)))
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.move(2, 0)
+        assertEquals(listOf(2 to 0), conn.moves)
+        assertTrue(conn.playOrderMoves.isEmpty())
+    }
+
+    @Test fun shuffledMoveWithBadPositionsOrSamePositionIsIgnored() = runTest(main.dispatcher) {
         conn.queueFlow.value = listOf(QueueEntry(3, item(1)), QueueEntry(0, item(2)))
         conn.stateFlow.value = conn.stateFlow.value.copy(playMode = PlayMode(shuffle = true))
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        assertFalse(vm.uiState.value.canReorder)
-        vm.move(0, 1)
-        assertTrue(conn.moves.isEmpty())
+        vm.move(0, 0)
+        vm.move(0, 5)
+        vm.move(-1, 1)
+        assertTrue(conn.playOrderMoves.isEmpty())
     }
 
     @Test fun removeUsesPlayerIndex() = runTest(main.dispatcher) {
@@ -73,7 +94,6 @@ class QueueViewModelTest {
         advanceUntilIdle()
         assertEquals(2, vm.uiState.value.entries.size)
         assertEquals(1, vm.uiState.value.currentIndex)
-        assertTrue(vm.uiState.value.canReorder)
     }
 
     @Test fun uiStateStaysCurrentWhileNobodyCollects() = runTest(main.dispatcher) {

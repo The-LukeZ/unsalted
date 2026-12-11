@@ -157,6 +157,23 @@ class ShufflingPlayer(
         exo.setShuffleOrder(DefaultShuffleOrder(order, random.nextLong()))
     }
 
+    /**
+     * Moves the entry at [fromPosition] to [toPosition] in the shuffle order (0 is the first item, played items
+     * included), so the play order becomes the dragged list. The item list, the current item and its position
+     * stay as they are. Does nothing unless shuffle is on and both positions are inside the order.
+     * The order guard is switched off first: the dragged order is the user's, even when it no longer starts with
+     * the current item, and a pending guard check must not reshuffle it.
+     */
+    fun moveInPlayOrder(fromPosition: Int, toPosition: Int) {
+        if (!exo.shuffleModeEnabled) return
+        val order = currentShuffleOrder()
+        if (fromPosition !in order.indices || toPosition !in order.indices || fromPosition == toPosition) return
+        orderGuardActive = false
+        val list = order.toMutableList()
+        list.add(toPosition, list.removeAt(fromPosition))
+        exo.setShuffleOrder(DefaultShuffleOrder(list.toIntArray(), random.nextLong()))
+    }
+
     private fun leaveRepeatOne() {
         if (mediaItemCount > 0 && exo.repeatMode == Player.REPEAT_MODE_ONE) exo.repeatMode = Player.REPEAT_MODE_ALL
     }

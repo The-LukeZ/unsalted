@@ -27,6 +27,7 @@ class FakePlayerConnection : PlayerConnection {
     val repeatCalls = mutableListOf<RepeatMode>()
     val played = mutableListOf<Int>()
     val moves = mutableListOf<Pair<Int, Int>>()
+    val playOrderMoves = mutableListOf<Pair<Int, Int>>()
     val removed = mutableListOf<Int>()
     val sleepTimerStarts = mutableListOf<Long>()
     var sleepTimerEndOfTrackStarts = 0
@@ -55,6 +56,7 @@ class FakePlayerConnection : PlayerConnection {
     }
     override fun playQueueIndex(index: Int) { played += index }
     override fun moveQueueItem(from: Int, to: Int) { moves += from to to }
+    override fun moveInPlayOrder(fromPosition: Int, toPosition: Int) { playOrderMoves += fromPosition to toPosition }
     override fun removeQueueItem(index: Int) { removed += index }
     override fun startSleepTimer(durationMs: Long) {
         sleepTimerStarts += durationMs

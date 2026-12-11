@@ -9,15 +9,21 @@ object SessionCommands {
     const val TOGGLE_FAVORITE = "lzmusic.TOGGLE_FAVORITE"
     const val SET_SLEEP_TIMER = "lzmusic.SET_SLEEP_TIMER"
     const val CANCEL_SLEEP_TIMER = "lzmusic.CANCEL_SLEEP_TIMER"
+    const val MOVE_IN_PLAY_ORDER = "lzmusic.MOVE_IN_PLAY_ORDER"
 
     /** Argument of [SET_SLEEP_TIMER]: duration in ms, or [END_OF_TRACK] for the end of the current song. */
     const val ARG_DURATION_MS = "duration_ms"
     const val END_OF_TRACK = -1L
 
+    /** Arguments of [MOVE_IN_PLAY_ORDER]: positions in the play order (0 is the first item), not player indices. */
+    const val ARG_FROM_POSITION = "from_position"
+    const val ARG_TO_POSITION = "to_position"
+
     val cyclePlayMode = SessionCommand(CYCLE_PLAY_MODE, Bundle.EMPTY)
     val toggleFavorite = SessionCommand(TOGGLE_FAVORITE, Bundle.EMPTY)
     val setSleepTimer = SessionCommand(SET_SLEEP_TIMER, Bundle.EMPTY)
     val cancelSleepTimer = SessionCommand(CANCEL_SLEEP_TIMER, Bundle.EMPTY)
+    val moveInPlayOrder = SessionCommand(MOVE_IN_PLAY_ORDER, Bundle.EMPTY)
 }
 
 /**
@@ -31,7 +37,7 @@ fun canUseCustomCommands(
     ownPackage: String,
 ): Boolean = isNotificationController || isTrusted || controllerPackage == ownPackage
 
-/** The sleep timer is for the app's own UI only: not the notification, not other apps. */
+/** The sleep timer and the shuffled queue reorder are for the app's own UI only: not the notification, not other apps. */
 fun canUseSleepTimerCommands(
     isNotificationController: Boolean,
     controllerPackage: String,

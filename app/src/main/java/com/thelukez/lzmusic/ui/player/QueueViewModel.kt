@@ -14,19 +14,17 @@ import javax.inject.Inject
 
 /**
  * [entries] are in play order and keep played items. [currentIndex] is the player index of the
- * playing item (compare with [QueueEntry.index]). While shuffled the list is the shuffle order,
- * which cannot be reordered.
+ * playing item (compare with [QueueEntry.index]). While shuffled the list is the shuffle order;
+ * it can be reordered too.
  */
 data class QueueUiState(
     val entries: List<QueueEntry> = emptyList(),
     val currentIndex: Int = -1,
-    val canReorder: Boolean = true,
 )
 
 private fun queueUiState(entries: List<QueueEntry>, state: PlayerState) = QueueUiState(
     entries = entries,
     currentIndex = state.currentIndex,
-    canReorder = !state.playMode.shuffle,
 )
 
 @HiltViewModel
@@ -44,12 +42,16 @@ class QueueViewModel @Inject constructor(
 
     /** [fromPosition] and [toPosition] are list positions, not player indices. */
     fun move(fromPosition: Int, toPosition: Int) {
-        if (conn.state.value.playMode.shuffle) return
         val entries = conn.queue.value
         val from = entries.getOrNull(fromPosition) ?: return
         val to = entries.getOrNull(toPosition) ?: return
         if (from.index == to.index) return
-        conn.moveQueueItem(from.index, to.index)
+        // Shuffled, the list is the shuffle order: moving there changes the order, not the item list.
+        if (conn.state.value.playMode.shuffle) {
+            conn.moveInPlayOrder(fromPosition, toPosition)
+        } else {
+            conn.moveQueueItem(from.index, to.index)
+        }
     }
 
     fun remove(entry: QueueEntry) = conn.removeQueueItem(entry.index)

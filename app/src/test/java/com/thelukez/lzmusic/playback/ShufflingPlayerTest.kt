@@ -9,6 +9,7 @@ import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.media3.test.utils.robolectric.TestPlayerRunHelper
 import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.domain.playback.playOrder
+import com.thelukez.lzmusic.testing.song
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -198,5 +199,98 @@ class ShufflingPlayerTest {
         assertEquals(4, order.first())
         assertEquals((0 until 10).toList(), order.sorted())
         p.release()
+    }
+
+    /** The whole play order from the first item, played items included (what the queue screen lists). */
+    private fun ShufflingPlayer.fullOrder(): List<Int> =
+        playOrder(currentTimeline.getFirstWindowIndex(true)) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true) }
+
+    private fun List<Int>.moved(from: Int, to: Int): List<Int> = toMutableList().apply { add(to, removeAt(from)) }
+
+    @Test fun moveInPlayOrderProducesTheDraggedOrder() {
+        for (seed in 0 until 10) {
+            for ((from, to) in listOf(0 to 4, 7 to 1, 3 to 9, 9 to 0, 5 to 6, 2 to 2)) {
+                val p = shufflingPlayer(Random(seed))
+                p.shuffleModeEnabled = true
+                p.setMediaItems(items, 4, 0)
+                val before = p.fullOrder()
+                p.moveInPlayOrder(from, to)
+                assertEquals("seed $seed $from to $to", before.moved(from, to), p.fullOrder())
+                p.release()
+            }
+        }
+    }
+
+    @Test fun moveInPlayOrderKeepsTheCurrentItemAndItsPosition() {
+        player.shuffleModeEnabled = true
+        player.setMediaItems(items, 4, 1_500)
+        val before = player.fullOrder()
+        player.moveInPlayOrder(6, 2)
+        assertEquals(4, player.currentMediaItemIndex)
+        assertEquals(1_500L, player.currentPosition)
+        assertEquals(10, player.mediaItemCount)
+        assertEquals(items.map { it.localConfiguration!!.uri }, (0 until 10).map { player.getMediaItemAt(it).localConfiguration!!.uri })
+        assertEquals(before.moved(6, 2), player.fullOrder())
+    }
+
+    @Test fun movingJustAfterTheCurrentItemMakesItNext() {
+        player.shuffleModeEnabled = true
+        player.setMediaItems(items, 4, 0)
+        val order = player.fullOrder()
+        val dragged = order[8]
+        player.moveInPlayOrder(8, 1)
+        player.seekToNextMediaItem()
+        assertEquals(dragged, player.currentMediaItemIndex)
+    }
+
+    @Test fun movingTheCurrentItemAwayDoesNotReshuffleWhileTheOrderGuardIsStillArmed() {
+        player.shuffleModeEnabled = true
+        player.setMediaItems(items, 4, 0)
+        val before = player.fullOrder()
+        assertEquals(4, before.first())
+        player.moveInPlayOrder(0, 3)
+        assertEquals(before.moved(0, 3), player.fullOrder())
+        assertEquals(4, player.currentMediaItemIndex)
+    }
+
+    @Test fun moveInPlayOrderIgnoresBadArgumentsAndShuffleOff() {
+        player.setMediaItems(items, 4, 0)
+        player.moveInPlayOrder(1, 3)
+        assertEquals((0 until 10).toList(), player.fullOrderUnshuffled())
+        player.shuffleModeEnabled = true
+        val before = player.fullOrder()
+        player.moveInPlayOrder(-1, 3)
+        player.moveInPlayOrder(2, 10)
+        player.moveInPlayOrder(10, 0)
+        assertEquals(before, player.fullOrder())
+    }
+
+    private fun ShufflingPlayer.fullOrderUnshuffled(): List<Int> =
+        playOrder(currentTimeline.getFirstWindowIndex(false)) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, false) }
+
+    @Test fun userQueueFollowsThePlayOrderAfterAShuffledReorder() {
+        val songs = (0L until 8L).map { song(it + 10) }
+        player.shuffleModeEnabled = true
+        player.playKeepingUserQueue(songs, 2)
+        player.addToUserQueue(listOf(song(100), song(101)))
+        val queued = player.userQueueIndices()
+        assertEquals(listOf("100", "101"), queued.map { player.getMediaItemAt(it).mediaId })
+        val last = player.fullOrder().size - 1
+        // A context song dragged into the queue run ends the run before it.
+        player.moveInPlayOrder(last, 2)
+        assertEquals(queued.take(1), player.userQueueIndices())
+        // Starting a new context keeps what is still queued right after the new current song.
+        player.playKeepingUserQueue(songs, 5)
+        assertEquals("100", player.getMediaItemAt(player.playOrderFromCurrent()[1]).mediaId)
+    }
+
+    @Test fun aQueuedSongDraggedOutOfTheQueueRunIsNoLongerQueued() {
+        val songs = (0L until 8L).map { song(it + 10) }
+        player.shuffleModeEnabled = true
+        player.playKeepingUserQueue(songs, 2)
+        player.addToUserQueue(listOf(song(100), song(101)))
+        val queued = player.userQueueIndices()
+        player.moveInPlayOrder(1, player.fullOrder().size - 1)
+        assertEquals(queued.drop(1), player.userQueueIndices())
     }
 }

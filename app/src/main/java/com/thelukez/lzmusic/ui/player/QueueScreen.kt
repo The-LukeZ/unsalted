@@ -36,6 +36,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -51,6 +52,9 @@ import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+
+/** Row tint for songs added with "Add to queue"; the queued icon next to the artist carries the meaning too. */
+private const val QUEUED_TINT_ALPHA = 0.35f
 
 /** The play queue in play order, with the playing item highlighted. Played items stay in the list. */
 @Composable
@@ -106,30 +110,25 @@ private fun QueueContent(
             title = { Text(stringResource(R.string.queue)) },
             navigationIcon = {
                 IconButton(onClick = onBack) {
-                    Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.back))
+                    Icon(
+                        painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.back),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )
-        if (!uiState.canReorder) {
-            Text(
-                text = stringResource(R.string.queue_reorder_hint),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding(),
         ) {
             itemsIndexed(entries, key = { _, entry -> "${entry.index}-${entry.item.songId}" }) { _, entry ->
-                ReorderableItem(reorderState, key = "${entry.index}-${entry.item.songId}", enabled = uiState.canReorder) { isDragging ->
+                ReorderableItem(reorderState, key = "${entry.index}-${entry.item.songId}") { isDragging ->
                     QueueRow(
                         entry = entry,
                         isCurrent = entry.index == uiState.currentIndex,
                         isDragging = isDragging,
-                        canReorder = uiState.canReorder,
                         onClick = { onPlay(entry) },
                         onRemove = {
                             entries = entries - entry
@@ -146,6 +145,7 @@ private fun QueueContent(
                                 Icon(
                                     painterResource(R.drawable.ic_drag_handle),
                                     contentDescription = stringResource(R.string.queue_drag_handle, entry.item.title),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         },
@@ -162,7 +162,6 @@ private fun QueueRow(
     entry: QueueEntry,
     isCurrent: Boolean,
     isDragging: Boolean,
-    canReorder: Boolean,
     onClick: () -> Unit,
     onRemove: () -> Unit,
     dragHandle: @Composable () -> Unit,
@@ -182,6 +181,10 @@ private fun QueueRow(
         val container = when {
             isDragging -> MaterialTheme.colorScheme.surfaceContainerHighest
             isCurrent -> MaterialTheme.colorScheme.surfaceContainerHigh
+            // Opaque: the swipe background behind the row must not show through.
+            entry.userQueued -> MaterialTheme.colorScheme.secondaryContainer
+                .copy(alpha = QUEUED_TINT_ALPHA)
+                .compositeOver(MaterialTheme.colorScheme.background)
             else -> MaterialTheme.colorScheme.background
         }
         Row(
@@ -206,15 +209,26 @@ private fun QueueRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(
-                    text = artistLabel(entry.item.artist),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (entry.userQueued) {
+                        Icon(
+                            painterResource(R.drawable.ic_queue_music),
+                            contentDescription = stringResource(R.string.queue_queued),
+                            tint = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        text = artistLabel(entry.item.artist),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            if (canReorder) dragHandle()
+            dragHandle()
         }
     }
 }
