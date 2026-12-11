@@ -11,9 +11,14 @@ import com.thelukez.lzmusic.ui.theme.OnDarkVariant
 import com.thelukez.lzmusic.ui.theme.SurfaceContainerHigh
 import com.thelukez.lzmusic.ui.theme.Tertiary
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
+import kotlin.math.roundToInt
+
+/** Summed RGB distance a tinted row must keep from the placeholder artwork gray. */
+private const val MIN_PLACEHOLDER_DISTANCE = 35
 
 class QueueRowColorsTest {
     private val colors = darkColorScheme(
@@ -46,18 +51,37 @@ class QueueRowColorsTest {
         assertEquals(1f, container(queued = true).alpha, 0f)
     }
 
-    @Test fun tintedRowsDifferFromPlaceholderGray() {
-        assertNotEquals(colors.surfaceContainerHigh, container(current = true))
-        assertNotEquals(colors.surfaceContainerHigh, container(queued = true))
+    @Test fun tintedRowsStandOutFromPlaceholderGray() {
+        assertTrue(rgbDistance(colors.surfaceContainerHigh, container(current = true)) >= MIN_PLACEHOLDER_DISTANCE)
+        assertTrue(rgbDistance(colors.surfaceContainerHigh, container(queued = true)) >= MIN_PLACEHOLDER_DISTANCE)
     }
 
     @Test fun textKeepsFourPointFiveContrastOnTintedRows() {
         listOf(container(current = true), container(queued = true)).forEach { row ->
-            assertTrue(contrast(colors.onSurface, row) >= 4.5)
-            assertTrue(contrast(colors.onSurfaceVariant, row) >= 4.5)
-            assertTrue(contrast(colors.primary, container(current = true)) >= 4.5)
+            assertTrue(contrast(colors.onSurface, row) >= 4.5f)
+            assertTrue(contrast(colors.onSurfaceVariant, row) >= 4.5f)
         }
+        assertTrue(contrast(colors.primary, container(current = true)) >= 4.5f)
     }
+
+    @Test fun accentBarIsFullStrengthPrimaryForCurrent() = assertEquals(colors.primary, accent(current = true))
+
+    @Test fun accentBarIsFullStrengthTertiaryForQueued() = assertEquals(colors.tertiary, accent(queued = true))
+
+    @Test fun currentAccentWinsOverQueued() = assertEquals(colors.primary, accent(current = true, queued = true))
+
+    @Test fun plainAndDraggingRowsHaveNoAccentBar() {
+        assertNull(accent())
+        assertNull(accent(current = true, queued = true, dragging = true))
+    }
+
+    private fun accent(current: Boolean = false, queued: Boolean = false, dragging: Boolean = false) =
+        queueRowAccent(colors, isCurrent = current, isQueued = queued, isDragging = dragging)
+
+    private fun rgbDistance(a: Color, b: Color): Int =
+        abs(a.red - b.red).times(255).roundToInt() +
+            abs(a.green - b.green).times(255).roundToInt() +
+            abs(a.blue - b.blue).times(255).roundToInt()
 
     private fun contrast(a: Color, b: Color): Float {
         val hi = maxOf(a.luminance(), b.luminance()) + 0.05f

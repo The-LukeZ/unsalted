@@ -36,12 +36,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +55,9 @@ import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+
+/** Width of the accent bar on the start edge of the playing and queued rows. */
+private val ACCENT_BAR_WIDTH = 3.dp
 
 /** The play queue in play order, with the playing item highlighted. Played items stay in the list. */
 @Composable
@@ -181,10 +188,23 @@ private fun QueueRow(
             isQueued = entry.userQueued,
             isDragging = isDragging,
         )
+        val accent = queueRowAccent(
+            colors = MaterialTheme.colorScheme,
+            isCurrent = isCurrent,
+            isQueued = entry.userQueued,
+            isDragging = isDragging,
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(container)
+                .drawBehind {
+                    if (accent != null) {
+                        val barWidth = ACCENT_BAR_WIDTH.toPx()
+                        val left = if (layoutDirection == LayoutDirection.Rtl) size.width - barWidth else 0f
+                        drawRect(accent, topLeft = Offset(left, 0f), size = Size(barWidth, size.height))
+                    }
+                }
                 .clickable(onClick = onClick)
                 .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
