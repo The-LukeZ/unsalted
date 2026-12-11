@@ -84,7 +84,7 @@ class PlaybackService : MediaLibraryService() {
         librarySession = MediaLibrarySession.Builder(
             this,
             ShufflingPlayer(exo),
-            LibrarySessionCallback(favorites, serviceScope),
+            LibrarySessionCallback(favorites, serviceScope, packageName),
         )
             .setBitmapLoader(bitmapLoader)
             .setSessionActivity(sessionActivity)

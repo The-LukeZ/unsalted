@@ -8,6 +8,7 @@ import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
@@ -26,19 +27,32 @@ import kotlinx.coroutines.launch
 class LibrarySessionCallback(
     private val favorites: FavoritesRepository,
     private val scope: CoroutineScope,
+    private val ownPackage: String,
 ) : MediaLibrarySession.Callback {
 
+    private fun MediaSession.allowsCustomCommands(controller: MediaSession.ControllerInfo) =
+        canUseCustomCommands(
+            isNotificationController = isMediaNotificationController(controller),
+            isTrusted = controller.isTrusted,
+            controllerPackage = controller.packageName,
+            ownPackage = ownPackage,
+        )
+
+    /** Every controller gets the default playback commands (Bluetooth, Auto and Wear need them); the custom ones only if trusted. */
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
     ): MediaSession.ConnectionResult {
-        val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-            .add(SessionCommands.cyclePlayMode)
-            .add(SessionCommands.toggleFavorite)
-            .build()
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-            .setAvailableSessionCommands(commands)
-            .build()
+        val defaults = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
+        val commands = if (session.allowsCustomCommands(controller)) {
+            defaults.buildUpon()
+                .add(SessionCommands.cyclePlayMode)
+                .add(SessionCommands.toggleFavorite)
+                .build()
+        } else {
+            defaults
+        }
+        return MediaSession.ConnectionResult.accept(commands, MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
     }
 
     override fun onCustomCommand(
@@ -47,6 +61,10 @@ class LibrarySessionCallback(
         customCommand: SessionCommand,
         args: Bundle,
     ): ListenableFuture<SessionResult> {
+        if (!session.allowsCustomCommands(controller)) {
+            val denied = SessionError(SessionError.ERROR_PERMISSION_DENIED, "Custom commands are not allowed for this controller")
+            return Futures.immediateFuture(SessionResult(denied))
+        }
         val player = session.player
         when (customCommand.customAction) {
             SessionCommands.CYCLE_PLAY_MODE -> player.applyPlayMode(player.playMode().nextInCycle())
