@@ -69,7 +69,7 @@
     <string name="sheet_sleep_timer">Sleep timer</string>
     <string name="sleep_minutes">%1$d minutes</string>
     <string name="sleep_end_of_track">End of current track</string>
-    <string name="sleep_custom">Custom…</string>
+    <string name="sleep_custom">Customâ€¦</string>
     <string name="sleep_custom_title">Custom sleep timer</string>
     <string name="sleep_custom_field">Minutes</string>
     <string name="sleep_custom_hint">Whole minutes, 1 to 720</string>
