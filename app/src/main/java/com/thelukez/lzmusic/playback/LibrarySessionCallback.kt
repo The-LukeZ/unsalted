@@ -1,20 +1,63 @@
 package com.thelukez.lzmusic.playback
 
+import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
+import com.thelukez.lzmusic.domain.playback.nextInCycle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Browsing is not offered yet: the root is browsable but empty. Controllers send items without a URI;
  * [onAddMediaItems] adds it back, and the default `onSetMediaItems` goes through it.
+ * The notification buttons arrive as custom commands: the play-mode cycle is applied to the session's player
+ * (the [ShufflingPlayer]), and the heart is toggled on [scope]. The service redraws the buttons.
  */
-class LibrarySessionCallback : MediaLibrarySession.Callback {
+class LibrarySessionCallback(
+    private val favorites: FavoritesRepository,
+    private val scope: CoroutineScope,
+) : MediaLibrarySession.Callback {
+
+    override fun onConnect(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+    ): MediaSession.ConnectionResult {
+        val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+            .add(SessionCommands.cyclePlayMode)
+            .add(SessionCommands.toggleFavorite)
+            .build()
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            .setAvailableSessionCommands(commands)
+            .build()
+    }
+
+    override fun onCustomCommand(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        customCommand: SessionCommand,
+        args: Bundle,
+    ): ListenableFuture<SessionResult> {
+        val player = session.player
+        when (customCommand.customAction) {
+            SessionCommands.CYCLE_PLAY_MODE -> player.applyPlayMode(player.playMode().nextInCycle())
+            SessionCommands.TOGGLE_FAVORITE -> {
+                val songId = player.currentMediaItem?.mediaId?.toLongOrNull()
+                if (songId != null) scope.launch { favorites.toggle(songId) }
+            }
+            else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
+        }
+        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+    }
 
     override fun onGetLibraryRoot(
         session: MediaLibrarySession,

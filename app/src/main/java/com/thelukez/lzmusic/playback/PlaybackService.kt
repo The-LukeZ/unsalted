@@ -6,6 +6,7 @@ import android.media.AudioManager
 import android.widget.Toast
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.datasource.DataSourceBitmapLoader
@@ -16,12 +17,19 @@ import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.MoreExecutors
 import com.thelukez.lzmusic.MainActivity
 import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class PlaybackService : MediaLibraryService() {
@@ -33,11 +41,18 @@ class PlaybackService : MediaLibraryService() {
     var audioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
         private set
 
+    @Inject lateinit var favorites: FavoritesRepository
+
+    /** Library song ID of the current item; null when idle or the item is not a library song. */
+    private val currentSongId = MutableStateFlow<Long?>(null)
+    private var currentIsFavorite = false
+
     private val errorSkipPolicy = ErrorSkipPolicy()
     private val bitmapExecutor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
     private var exoPlayer: ExoPlayer? = null
     private var librarySession: MediaLibrarySession? = null
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate() {
         super.onCreate()
         val exo = ExoPlayer.Builder(this)
@@ -66,11 +81,38 @@ class PlaybackService : MediaLibraryService() {
             Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        librarySession = MediaLibrarySession.Builder(this, ShufflingPlayer(exo), LibrarySessionCallback())
+        librarySession = MediaLibrarySession.Builder(
+            this,
+            ShufflingPlayer(exo),
+            LibrarySessionCallback(favorites, serviceScope),
+        )
             .setBitmapLoader(bitmapLoader)
             .setSessionActivity(sessionActivity)
             .build()
+        exo.addListener(ButtonsListener(exo))
+        refreshButtons(exo)
+        serviceScope.launch {
+            currentSongId
+                .flatMapLatest { id -> if (id == null) flowOf(false) else favorites.isFavorite(id) }
+                .collect { favorite ->
+                    currentIsFavorite = favorite
+                    exoPlayer?.let(::refreshButtons)
+                }
+        }
     }
+
+    private fun refreshButtons(exo: ExoPlayer) {
+        librarySession?.setMediaButtonPreferences(notificationButtons(exo.playMode(), currentIsFavorite, buttonLabels()))
+    }
+
+    private fun buttonLabels() = ButtonLabels(
+        repeatOff = getString(R.string.button_repeat_off),
+        repeatAll = getString(R.string.button_repeat_all),
+        repeatOne = getString(R.string.button_repeat_one),
+        shuffle = getString(R.string.button_shuffle),
+        addToFavorites = getString(R.string.button_add_to_favorites),
+        removeFromFavorites = getString(R.string.button_remove_from_favorites),
+    )
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = librarySession
 
@@ -108,6 +150,18 @@ class PlaybackService : MediaLibraryService() {
                     exo.stop()
                 }
             }
+        }
+    }
+
+    /** Redraws the notification buttons when the play mode or the current song changes. */
+    private inner class ButtonsListener(private val exo: ExoPlayer) : Player.Listener {
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = refreshButtons(exo)
+
+        override fun onRepeatModeChanged(repeatMode: Int) = refreshButtons(exo)
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            currentSongId.value = mediaItem?.mediaId?.toLongOrNull()
+            refreshButtons(exo)
         }
     }
 
