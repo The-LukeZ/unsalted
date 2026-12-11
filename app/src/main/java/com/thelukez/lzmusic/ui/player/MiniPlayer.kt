@@ -1,0 +1,115 @@
+package com.thelukez.lzmusic.ui.player
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.artistLabel
+import com.thelukez.lzmusic.ui.theme.OnDark
+import com.thelukez.lzmusic.ui.theme.OnDarkVariant
+
+val MiniPlayerHeight = 64.dp
+private val ProgressHeight = 2.dp
+
+/**
+ * The docked player: artwork, title, artist, play/pause, and a thin progress line along the top.
+ * [backgroundColor] is the animated album color; [positionMs] is read while drawing, so the
+ * 250 ms position ticks do not recompose it.
+ */
+@Composable
+fun MiniPlayer(
+    state: PlayerUiState,
+    backgroundColor: Color,
+    positionMs: () -> Long,
+    onTogglePlayPause: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val current = state.current ?: return
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(MiniPlayerHeight)
+            .background(backgroundColor)
+            .clickable(onClickLabel = stringResource(R.string.open_now_playing), onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp).height(MiniPlayerHeight),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            ArtworkImage(
+                albumId = current.albumId,
+                contentDescription = null,
+                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = current.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = OnDark,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = artistLabel(current.artist),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OnDarkVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(
+                onClick = onTogglePlayPause,
+                colors = IconButtonDefaults.iconButtonColors(contentColor = OnDark),
+            ) {
+                Icon(
+                    painter = painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
+                    contentDescription = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
+                )
+            }
+        }
+        // Decorative; the player screen has the accessible seek bar.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ProgressHeight)
+                .clearAndSetSemantics {}
+                .drawBehind {
+                    val fraction = if (state.durationMs > 0) {
+                        (positionMs().toFloat() / state.durationMs).coerceIn(0f, 1f)
+                    } else {
+                        0f
+                    }
+                    drawRect(OnDark.copy(alpha = 0.2f))
+                    drawRect(OnDark, size = Size(size.width * fraction, size.height))
+                },
+        )
+    }
+}
