@@ -26,6 +26,12 @@ class SleepTimerTest {
 
     private fun TestScope.newTimer() = SleepTimer(backgroundScope, { testScheduler.currentTime }, target)
 
+    /**
+     * Wall clock (`elapsedRealtime`) that moves on its own, unlike the coroutine delay clock, which stands still
+     * while the CPU sleeps. Moving [now] without advancing test time is the CPU sleeping.
+     */
+    private class WallClock(var now: Long = 0L)
+
     @Test fun pausesAfterDurationWithFade() = runTest {
         val timer = newTimer()
         timer.start(60_000)
@@ -110,5 +116,38 @@ class SleepTimerTest {
         timer.cancel()
         assertFalse(target.pauseAtEndOfMediaItems)
         assertEquals(SleepTimerState.Off, timer.state.value)
+    }
+
+    @Test fun playbackStartingAfterTheCpuSleptPastTheEndCancelsTheTimer() = runTest {
+        val wall = WallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        timer.start(60_000)
+        advanceTimeBy(20_000)
+        wall.now += 20_000
+        // The phone is paused with the screen off for two hours: elapsedRealtime runs, the delay does not.
+        wall.now += 2 * 60 * 60_000
+        timer.onPlaybackStarted()
+        assertEquals(SleepTimerState.Off, timer.state.value)
+        advanceTimeBy(60 * 60_000)
+        assertEquals(0, target.pauses)
+        assertEquals(1f, target.volume)
+    }
+
+    @Test fun playbackStartingBeforeTheEndKeepsTheTimer() = runTest {
+        val wall = WallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        timer.start(60_000)
+        advanceTimeBy(20_000)
+        wall.now += 20_000
+        timer.onPlaybackStarted()
+        assertEquals(SleepTimerState.Until(60_000), timer.state.value)
+    }
+
+    @Test fun playbackStartingDoesNotTouchEndOfTrack() = runTest {
+        val timer = newTimer()
+        timer.startEndOfTrack()
+        timer.onPlaybackStarted()
+        assertEquals(SleepTimerState.EndOfTrack, timer.state.value)
+        assertTrue(target.pauseAtEndOfMediaItems)
     }
 }

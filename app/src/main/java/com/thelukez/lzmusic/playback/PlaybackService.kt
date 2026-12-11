@@ -163,9 +163,10 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Tells the sleep timer when the player paused because the current song ended. */
+    /** Tells the sleep timer when the player paused because the current song ended, and when playback starts. */
     private inner class SleepTimerListener(private val timer: SleepTimer) : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (playWhenReady) timer.onPlaybackStarted()
             if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) timer.onPausedAtEndOfItem()
         }
     }

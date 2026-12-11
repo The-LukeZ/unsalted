@@ -67,6 +67,16 @@ class SleepTimer(
         _state.value = SleepTimerState.Off
     }
 
+    /**
+     * Call when playback starts. The countdown is a coroutine delay, which runs on uptime and stands still
+     * while the CPU sleeps (paused, screen off). A timer whose end time has passed on [clock] meanwhile is
+     * stale: cancel it here instead of letting the delay wake up later and pause the new session.
+     */
+    fun onPlaybackStarted() {
+        val current = _state.value
+        if (current is SleepTimerState.Until && clock() >= current.endAtElapsedMs) cancel()
+    }
+
     /** Call when the player paused because the media item ended. */
     fun onPausedAtEndOfItem() {
         if (_state.value != SleepTimerState.EndOfTrack) return
