@@ -13,7 +13,11 @@ class FakeFavoritesRepository(initial: Set<Long> = emptySet()) : FavoritesReposi
 
     override fun isFavorite(songId: Long): Flow<Boolean> = ids.map { songId in it }
 
+    /** When set, [toggle] throws it instead of flipping the heart. */
+    var failure: Exception? = null
+
     override suspend fun toggle(songId: Long): Boolean {
+        failure?.let { throw it }
         val nowFavorite = songId !in ids.value
         ids.value = if (nowFavorite) ids.value + songId else ids.value - songId
         return nowFavorite

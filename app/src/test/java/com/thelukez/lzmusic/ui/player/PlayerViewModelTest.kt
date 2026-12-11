@@ -87,6 +87,17 @@ class PlayerViewModelTest {
         assertTrue(5L in favorites.ids.value)
     }
 
+    @Test fun toggleFavoriteFailureIsSwallowed() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(5))
+        advanceUntilIdle()
+        favorites.failure = IllegalStateException("disk full")
+        vm.toggleFavorite()
+        advanceUntilIdle()
+        assertTrue(favorites.ids.value.isEmpty())
+    }
+
     @Test fun toggleFavoriteWithoutCurrentSongDoesNothing() = runTest(main.dispatcher) {
         val vm = viewModel()
         vm.toggleFavorite()

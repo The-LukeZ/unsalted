@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thelukez.lzmusic.data.artwork.ArtworkColorSource
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
+import com.thelukez.lzmusic.data.repository.toggleOrLog
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.domain.playback.PlayMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
@@ -132,7 +133,7 @@ class PlayerViewModel internal constructor(
 
     fun toggleFavorite() {
         val songId = conn.state.value.current?.songId ?: return
-        viewModelScope.launch { favorites.toggle(songId) }
+        viewModelScope.launch { favorites.toggleOrLog(songId) }
     }
 }
 

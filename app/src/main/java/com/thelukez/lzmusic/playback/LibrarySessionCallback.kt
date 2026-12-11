@@ -14,6 +14,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
+import com.thelukez.lzmusic.data.repository.toggleOrLog
 import com.thelukez.lzmusic.domain.playback.nextInCycle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -109,7 +110,7 @@ class LibrarySessionCallback(
             SessionCommands.CYCLE_PLAY_MODE -> player.applyPlayMode(player.playMode().nextInCycle())
             SessionCommands.TOGGLE_FAVORITE -> {
                 val songId = player.currentMediaItem?.mediaId?.toLongOrNull()
-                if (songId != null) scope.launch { favorites.toggle(songId) }
+                if (songId != null) scope.launch { favorites.toggleOrLog(songId) }
             }
             else -> return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
         }
