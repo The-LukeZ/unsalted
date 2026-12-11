@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.playback
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Bundle
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -46,6 +47,7 @@ class MediaControllerPlayerConnection @Inject constructor(
 
     private val _state = MutableStateFlow(PlayerState())
     private val _queue = MutableStateFlow<List<QueueEntry>>(emptyList())
+    private val _audioSessionId = MutableStateFlow<Int?>(null)
 
     /** Bumped on seeks and item changes so a paused position flow re-emits. */
     private val discontinuities = MutableStateFlow(0)
@@ -57,6 +59,13 @@ class MediaControllerPlayerConnection @Inject constructor(
 
     override val state: StateFlow<PlayerState> = _state
     override val queue: StateFlow<List<QueueEntry>> = _queue
+    override val audioSessionId: StateFlow<Int?> = _audioSessionId
+
+    private val controllerListener = object : MediaController.Listener {
+        override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+            _audioSessionId.value = AudioEffectSession.sessionIdFrom(extras)
+        }
+    }
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
@@ -79,7 +88,9 @@ class MediaControllerPlayerConnection @Inject constructor(
         val deferred = CompletableDeferred<MediaController>()
         connection = deferred
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val future = MediaController.Builder(context, token).buildAsync()
+        val future = MediaController.Builder(context, token)
+            .setListener(controllerListener)
+            .buildAsync()
         connectJob = scope.launch {
             val connected = try {
                 future.await()
@@ -93,6 +104,7 @@ class MediaControllerPlayerConnection @Inject constructor(
             }
             controller = connected
             connected.addListener(listener)
+            _audioSessionId.value = AudioEffectSession.sessionIdFrom(connected.sessionExtras)
             _state.value = connected.toPlayerState()
             _queue.value = connected.queueEntries()
             // A paused player does not change isPlaying, so position collectors would keep the stale value.
@@ -111,6 +123,7 @@ class MediaControllerPlayerConnection @Inject constructor(
             it.release()
         }
         controller = null
+        _audioSessionId.value = null
         _state.update { it.copy(isConnected = false) }
     }
 

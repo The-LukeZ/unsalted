@@ -16,6 +16,7 @@ class FakePlayerConnection : PlayerConnection {
 
     val stateFlow = MutableStateFlow(PlayerState())
     val queueFlow = MutableStateFlow<List<QueueEntry>>(emptyList())
+    val audioSessionIdFlow = MutableStateFlow<Int?>(null)
 
     var lastPlay: PlayCall? = null
     var lastShuffle: List<Song>? = null
@@ -28,6 +29,7 @@ class FakePlayerConnection : PlayerConnection {
 
     override val state: StateFlow<PlayerState> = stateFlow
     override val queue: StateFlow<List<QueueEntry>> = queueFlow
+    override val audioSessionId: StateFlow<Int?> = audioSessionIdFlow
 
     override fun positionMs(): Flow<Long> = flowOf(0L)
     override fun playSongs(songs: List<Song>, startIndex: Int) { lastPlay = PlayCall(songs, startIndex) }

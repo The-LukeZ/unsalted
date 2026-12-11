@@ -42,7 +42,14 @@ class PlayerViewModelTest {
         assertFalse(vm.uiState.value.isVisible)
     }
 
-    @Test fun visibleWithCurrentSong() = runTest(main.dispatcher) {
+    @Test fun audioSessionIdFollowsTheConnection() {
+        val vm = viewModel()
+        assertEquals(null, vm.audioSessionId.value)
+        conn.audioSessionIdFlow.value = 12
+        assertEquals(12, vm.audioSessionId.value)
+    }
+
+    @Test fun visibleWithCurrentSong()= runTest(main.dispatcher) {
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
         conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1), isPlaying = true, durationMs = 1234)

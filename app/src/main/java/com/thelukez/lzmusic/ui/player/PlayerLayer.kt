@@ -1,5 +1,9 @@
 package com.thelukez.lzmusic.ui.player
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -29,10 +33,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.playback.AudioEffectSession
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -63,6 +70,7 @@ fun PlayerLayer(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     if (!uiState.isVisible) return
     val positionMs by viewModel.positionMs.collectAsStateWithLifecycle()
+    val audioSessionId by viewModel.audioSessionId.collectAsStateWithLifecycle()
     val actions = remember(viewModel) {
         NowPlayingActions(
             onTogglePlayPause = viewModel::togglePlayPause,
@@ -78,10 +86,23 @@ fun PlayerLayer(
         uiState = uiState,
         positionMs = { positionMs },
         actions = actions,
+        audioSessionId = { audioSessionId },
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
         modifier = modifier,
     )
+}
+
+/** Opens the phone's own equalizer for LZMusic's audio session; a toast when the phone has none. */
+private fun openPhoneEqualizer(context: Context, sessionId: Int?) {
+    try {
+        context.startActivity(AudioEffectSession.panelIntent(context.packageName, sessionId))
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show()
+    } catch (e: RuntimeException) {
+        Log.w("PlayerLayer", "Could not open the phone's equalizer", e)
+        Toast.makeText(context, R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show()
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -90,11 +111,13 @@ private fun PlayerSheet(
     uiState: PlayerUiState,
     positionMs: () -> Long,
     actions: NowPlayingActions,
+    audioSessionId: () -> Int?,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val sheetState = rememberSaveable(saver = SheetStateSaver) { AnchoredDraggableState(PlayerSheetValue.Collapsed) }
     var showOptions by rememberSaveable { mutableStateOf(false) }
@@ -185,8 +208,11 @@ private fun PlayerSheet(
     if (showOptions) {
         val current = uiState.current
         NowPlayingSheet(
-            // Wired by the equalizer and sleep timer tasks.
-            onEqualizer = { showOptions = false },
+            onEqualizer = {
+                showOptions = false
+                openPhoneEqualizer(context, audioSessionId())
+            },
+            // Wired by the sleep timer task.
             onSleepTimer = { showOptions = false },
             onGoToAlbum = {
                 showOptions = false

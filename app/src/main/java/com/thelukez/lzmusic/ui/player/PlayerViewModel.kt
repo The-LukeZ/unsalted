@@ -71,6 +71,9 @@ class PlayerViewModel @Inject constructor(
     val positionMs: StateFlow<Long> = conn.positionMs()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
 
+    /** The service's audio session id for the phone's equalizer panel; null while not connected. */
+    val audioSessionId: StateFlow<Int?> = conn.audioSessionId
+
     fun togglePlayPause() = conn.togglePlayPause()
     fun next() = conn.next()
     fun previous() = conn.previous()

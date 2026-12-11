@@ -30,6 +30,9 @@ interface PlayerConnection : DefaultLifecycleObserver {
     /** In play order: shuffle order when shuffled, starting from the first item. */
     val queue: StateFlow<List<QueueEntry>>
 
+    /** The service's audio session id, for the phone's equalizer; null while disconnected or unknown. */
+    val audioSessionId: StateFlow<Int?>
+
     /** Emits every 250 ms while playing, once otherwise. */
     fun positionMs(): Flow<Long>
 

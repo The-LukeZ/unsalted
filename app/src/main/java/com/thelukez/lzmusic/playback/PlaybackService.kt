@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.playback
 import android.app.PendingIntent
 import android.content.Intent
 import android.media.AudioManager
+import android.util.Log
 import android.widget.Toast
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -37,7 +38,7 @@ class PlaybackService : MediaLibraryService() {
     /** Main-thread scope for the service's lifetime; canceled in [onDestroy]. */
     val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    /** One audio session for the whole service lifetime; the equalizer attaches to it. */
+    /** One audio session for the whole service lifetime; the phone's equalizer attaches to it. */
     var audioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
         private set
 
@@ -69,7 +70,9 @@ class PlaybackService : MediaLibraryService() {
             .build()
         audioSessionId = getSystemService(AudioManager::class.java).generateAudioSessionId()
         exo.setAudioSessionId(audioSessionId)
+        sendAudioEffectBroadcast(AudioEffectSession.openIntent(packageName, audioSessionId))
         exo.addListener(PlayerListener(exo))
+        exo.addListener(AudioSessionListener())
         exoPlayer = exo
 
         val bitmapLoader = CacheBitmapLoader(
@@ -88,6 +91,7 @@ class PlaybackService : MediaLibraryService() {
         )
             .setBitmapLoader(bitmapLoader)
             .setSessionActivity(sessionActivity)
+            .setSessionExtras(AudioEffectSession.sessionExtras(audioSessionId))
             .build()
         exo.addListener(ButtonsListener(exo))
         refreshButtons(exo)
@@ -121,6 +125,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        sendAudioEffectBroadcast(AudioEffectSession.closeIntent(packageName, audioSessionId))
         librarySession?.release()
         librarySession = null
         exoPlayer?.release()
@@ -128,6 +133,17 @@ class PlaybackService : MediaLibraryService() {
         bitmapExecutor.shutdown()
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    /** Tells the phone's equalizer, and the app, when the player moves to another audio session. */
+    private inner class AudioSessionListener : Player.Listener {
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId == this@PlaybackService.audioSessionId) return
+            sendAudioEffectBroadcast(AudioEffectSession.closeIntent(packageName, this@PlaybackService.audioSessionId))
+            this@PlaybackService.audioSessionId = audioSessionId
+            sendAudioEffectBroadcast(AudioEffectSession.openIntent(packageName, audioSessionId))
+            librarySession?.setSessionExtras(AudioEffectSession.sessionExtras(audioSessionId))
+        }
     }
 
     private inner class PlayerListener(private val exo: ExoPlayer) : Player.Listener {
@@ -170,9 +186,19 @@ class PlaybackService : MediaLibraryService() {
             errorCode in PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ||
             errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
 
+    /** The audio effect session broadcasts are best effort; a failure must never take the service down. */
+    private fun sendAudioEffectBroadcast(intent: Intent) {
+        try {
+            sendBroadcast(intent)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Audio effect broadcast failed: ${intent.action}", e)
+        }
+    }
+
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     private companion object {
         const val PREVIOUS_RESTARTS_AFTER_MS = 3_000L
+        const val TAG = "PlaybackService"
     }
 }

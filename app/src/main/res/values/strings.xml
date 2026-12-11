@@ -65,6 +65,7 @@
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
     <string name="sheet_equalizer">Equalizer</string>
+    <string name="equalizer_unavailable">This phone has no equalizer app</string>
     <string name="sheet_sleep_timer">Sleep timer</string>
     <string name="go_to_album">Go to album</string>
     <string name="go_to_artist">Go to artist</string>
