@@ -186,19 +186,18 @@ private fun PlayerSheet(
         }
         SideEffect { sheetState.updateAnchors(anchors) }
 
-        // 0 collapsed, 1 expanded. Before the first layout the anchors are not set yet.
-        fun progress(): Float {
-            val offset = sheetState.offset
-            return when {
-                !offset.isNaN() && collapsedOffsetPx > 0f -> (1f - offset / collapsedOffsetPx).coerceIn(0f, 1f)
-                sheetState.currentValue == PlayerSheetValue.Expanded -> 1f
-                else -> 0f
-            }
-        }
+        // 0 collapsed, 1 expanded. Measured against the anchors the sheet state holds, not against
+        // collapsedOffsetPx: while the dock moves (Library tab bar), a new collapsedOffsetPx is composed
+        // before SideEffect snaps the offset to it, and the stale offset would read as a partly open sheet.
+        fun progress(): Float = sheetProgress(
+            offset = sheetState.offset,
+            collapsedAnchor = sheetState.anchors.positionOf(PlayerSheetValue.Collapsed),
+            expanded = sheetState.currentValue == PlayerSheetValue.Expanded,
+        )
         // The mini-player and Now Playing cross-fade; each leaves composition once it is invisible.
-        // Keyed on the collapsed offset: progress() captures it, and a resize must not leave a stale value.
-        val showMiniPlayer by remember(collapsedOffsetPx) { derivedStateOf { progress() < 1f } }
-        val showNowPlaying by remember(collapsedOffsetPx) { derivedStateOf { progress() > 0f } }
+        // progress() reads only snapshot state, so the derived states need no keys.
+        val showMiniPlayer by remember { derivedStateOf { progress() < 1f } }
+        val showNowPlaying by remember { derivedStateOf { progress() > 0f } }
         // The queue belongs to the expanded player; closing the player closes it too.
         LaunchedEffect(showNowPlaying) { if (!showNowPlaying) showQueue = false }
 
