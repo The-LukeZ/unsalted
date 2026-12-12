@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.StateFlow
 /** The UI's read access to the library. Backed by Room only. */
 interface LibraryRepository {
     val songs: Flow<List<Song>>
+
+    /** How many songs the library holds, without loading them. */
+    val songCount: Flow<Int>
     val albums: Flow<List<Album>>
     val artists: Flow<List<Artist>>
     val isSyncing: StateFlow<Boolean>

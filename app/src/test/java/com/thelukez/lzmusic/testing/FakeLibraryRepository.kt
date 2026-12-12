@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 /** In-memory [LibraryRepository]. A key missing from a per-key map yields an empty list or `null`. */
 class FakeLibraryRepository : LibraryRepository {
@@ -35,7 +37,11 @@ class FakeLibraryRepository : LibraryRepository {
     /** What [search] returns for a query; tests replace it to control when results arrive. */
     var searchResults: (String) -> Flow<SearchResults> = { flowOf(SearchResults.Empty) }
 
-    override val songs: Flow<List<Song>> = songsFlow
+    /** How many collectors [songs] has had; the Library screen should not need the whole list. */
+    var songsSubscriptions: Int = 0
+
+    override val songs: Flow<List<Song>> = songsFlow.onStart { songsSubscriptions++ }
+    override val songCount: Flow<Int> = songsFlow.map { it.size }
     override val albums: Flow<List<Album>> = albumsFlow
     override val artists: Flow<List<Artist>> = artistsFlow
     override val isSyncing: StateFlow<Boolean> = syncing
@@ -46,7 +52,9 @@ class FakeLibraryRepository : LibraryRepository {
     override fun artistAlbums(artistKey: String): Flow<List<Album>> = artistAlbumsFlow[artistKey] ?: flowOf(emptyList())
     override fun artistSongs(artistKey: String): Flow<List<Song>> = artistSongsFlow[artistKey] ?: flowOf(emptyList())
     override fun folderChildren(path: String): Flow<List<Folder>> = foldersFlow[path] ?: flowOf(emptyList())
-    override fun folderSongs(path: String): Flow<List<Song>> = folderSongsFlow[path] ?: flowOf(emptyList())
+    /** A path missing from [folderSongsFlow] yields the songs of [songsFlow] stored directly in it. */
+    override fun folderSongs(path: String): Flow<List<Song>> =
+        folderSongsFlow[path] ?: songsFlow.map { songs -> songs.filter { it.relativePath == path } }
 
     override fun search(query: String): Flow<SearchResults> {
         searchCalls += query

@@ -26,6 +26,25 @@ class SongDaoTest {
 
     @After fun tearDown() = db.close()
 
+    @Test fun librarySummaryCountsSongsAndTakesCoverFromFirstTitle() = runTest {
+        assertEquals(LibrarySummaryRow(songCount = 0, coverAlbumId = null), dao.observeLibrarySummary().first())
+        dao.applySync(
+            listOf(
+                songEntity(1, title = "Zebra", albumId = 10),
+                songEntity(2, title = "apple", albumId = 20),
+                songEntity(3, title = "Mango", albumId = 30),
+            ),
+            emptyList(),
+        )
+        assertEquals(LibrarySummaryRow(songCount = 3, coverAlbumId = 20), dao.observeLibrarySummary().first())
+    }
+
+    @Test fun songCountFollowsTheLibrary() = runTest {
+        assertEquals(0, dao.observeSongCount().first())
+        dao.applySync(listOf(songEntity(1), songEntity(2)), emptyList())
+        assertEquals(2, dao.observeSongCount().first())
+    }
+
     @Test fun albumsGroupByAlbumIdNotName() = runTest {
         dao.applySync(listOf(songEntity(1, album = "Greatest Hits", albumId = 10, artist = "A"),
                              songEntity(2, album = "Greatest Hits", albumId = 20, artist = "B")), emptyList())

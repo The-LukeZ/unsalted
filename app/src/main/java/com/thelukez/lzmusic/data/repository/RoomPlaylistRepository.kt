@@ -33,14 +33,14 @@ class RoomPlaylistRepository @Inject constructor(
     private val nameLock = Mutex()
 
     override val builtIns: Flow<List<PlaylistSummary>> = combine(
-        songEntities(PlaylistKey.AllSongs),
+        allSongsSummary(),
         songEntities(PlaylistKey.Favorites),
         songEntities(PlaylistKey.RecentlyAdded),
         songEntities(PlaylistKey.MostPlayed),
         songEntities(PlaylistKey.RecentlyPlayed),
     ) { all, favorites, added, mostPlayed, recentlyPlayed ->
         listOf(
-            builtInSummary(PlaylistKey.AllSongs, all),
+            all,
             builtInSummary(PlaylistKey.Favorites, favorites),
             builtInSummary(PlaylistKey.RecentlyAdded, added),
             builtInSummary(PlaylistKey.MostPlayed, mostPlayed),
@@ -53,6 +53,7 @@ class RoomPlaylistRepository @Inject constructor(
 
     override fun summary(key: PlaylistKey): Flow<PlaylistSummary?> = when (key) {
         is PlaylistKey.User -> dao.observeSummary(key.id).map { it?.toSummary() }
+        PlaylistKey.AllSongs -> allSongsSummary()
         else -> songEntities(key).map { builtInSummary(key, it) }
     }
 
@@ -103,6 +104,13 @@ class RoomPlaylistRepository @Inject constructor(
     override suspend fun move(key: PlaylistKey.User, from: Int, to: Int) = dao.moveVisible(key.id, from, to)
 
     private suspend fun existingNames(): Map<Long, String> = dao.names().associate { it.id to it.name }
+
+    /** Count and cover from one small query, so the library list is not loaded just for the Playlists tab. */
+    private fun allSongsSummary(): Flow<PlaylistSummary> = songDao.observeLibrarySummary().map {
+        PlaylistSummary(
+            key = PlaylistKey.AllSongs, name = null, songCount = it.songCount, coverAlbumId = it.coverAlbumId, createdAtMs = 0,
+        )
+    }
 
     private fun songEntities(key: PlaylistKey): Flow<List<SongEntity>> = when (key) {
         is PlaylistKey.User -> dao.observeSongs(key.id)

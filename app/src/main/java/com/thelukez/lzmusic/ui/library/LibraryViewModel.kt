@@ -31,9 +31,13 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** [songs] is the whole library in the stored song sort (the All songs playlist's sort). */
+/**
+ * [rootSongs] are the songs stored directly in the storage root, shown at the end of the Folders tab, in the
+ * stored song sort (the All songs playlist's sort). [songCount] is the size of the whole library.
+ */
 data class LibraryUiState(
-    val songs: List<Song> = emptyList(),
+    val rootSongs: List<Song> = emptyList(),
+    val songCount: Int = 0,
     val albums: List<Album> = emptyList(),
     val artists: List<Artist> = emptyList(),
     val rootFolders: List<Folder> = emptyList(),
@@ -48,10 +52,7 @@ data class LibraryUiState(
     val userPlaylists: List<PlaylistSummary> = emptyList(),
     val playlistSort: SortOrder<PlaylistSortField> = SortOrder(PlaylistSortField.Name),
 ) {
-    val showEmpty: Boolean get() = isLoaded && !isSyncing && songs.isEmpty()
-
-    /** Songs stored directly in the storage root, shown at the end of the Folders tab. */
-    val rootSongs: List<Song> = songs.filter { it.relativePath == "" }
+    val showEmpty: Boolean get() = isLoaded && !isSyncing && songCount == 0
 }
 
 private data class PlaylistLists(
@@ -74,8 +75,9 @@ class LibraryViewModel @Inject constructor(
         repo.requestSync()
     }
 
-    // The Folders tab's root songs use the song sort that the All songs playlist sets.
-    private val songs = combine(repo.songs, settings.songSort) { list, order -> list.applySort(order) }
+    // Only the root folder's songs are loaded, not the whole library. They use the song sort that the
+    // All songs playlist sets.
+    private val rootSongs = combine(repo.folderSongs(""), settings.songSort) { list, order -> list.applySort(order) }
         .flowOn(defaultDispatcher)
     private val albums = combine(repo.albums, settings.albumSort) { list, order -> list.applySort(order) to order }
         .flowOn(defaultDispatcher)
@@ -85,9 +87,16 @@ class LibraryViewModel @Inject constructor(
     private val userPlaylists = combine(playlists.userPlaylists, settings.playlistSort) { list, order -> list.applySort(order) to order }
         .flowOn(defaultDispatcher)
 
-    private val lists = combine(songs, albums, artists, repo.folderChildren("")) { songs, albums, artists, rootFolders ->
+    private val lists = combine(
+        rootSongs,
+        repo.songCount,
+        albums,
+        artists,
+        repo.folderChildren(""),
+    ) { rootSongs, songCount, albums, artists, rootFolders ->
         LibraryUiState(
-            songs = songs,
+            rootSongs = rootSongs,
+            songCount = songCount,
             albums = albums.first,
             artists = artists.first,
             rootFolders = rootFolders,

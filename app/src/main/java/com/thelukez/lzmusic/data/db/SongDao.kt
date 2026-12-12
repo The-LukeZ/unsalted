@@ -87,6 +87,17 @@ interface SongDao {
     @Query("$ARTIST_COLUMNS WHERE artistKey LIKE '%' || :escapedWord || '%' ESCAPE '\\' GROUP BY artistKey ORDER BY artistKey")
     fun searchArtists(escapedWord: String): Flow<List<ArtistRow>>
 
+    /** The All songs summary without loading the library: its size and the first song's album in title order. */
+    @Query(
+        """SELECT COUNT(*) AS songCount,
+                  (SELECT albumId FROM songs ORDER BY titleKey, id LIMIT 1) AS coverAlbumId
+           FROM songs"""
+    )
+    fun observeLibrarySummary(): Flow<LibrarySummaryRow>
+
+    @Query("SELECT COUNT(*) FROM songs")
+    fun observeSongCount(): Flow<Int>
+
     @Query("SELECT relativePath, COUNT(*) AS songCount FROM songs GROUP BY relativePath")
     fun observeFolderCounts(): Flow<List<FolderCountRow>>
 

@@ -152,6 +152,18 @@ class RoomPlaylistRepositoryTest {
         assertEquals(listOf(2, 1, 2, 0, 0), builtIns.map { it.songCount })
     }
 
+    @Test fun allSongsSummaryCountsTheLibraryAndUsesTheFirstTitleCover() = runTest {
+        songDao.applySync(
+            listOf(songEntity(1, title = "Beta", albumId = 10), songEntity(2, title = "Alpha", albumId = 20)),
+            emptyList(),
+        )
+        val allSongs = repo.builtIns.first().first()
+        assertEquals(PlaylistKey.AllSongs, allSongs.key)
+        assertEquals(2, allSongs.songCount)
+        assertEquals(20L, allSongs.coverAlbumId)
+        assertEquals(allSongs, repo.summary(PlaylistKey.AllSongs).first())
+    }
+
     @Test fun allSongsHoldsTheWholeLibraryUncapped() = runTest {
         songDao.applySync((1L..(AUTO_PLAYLIST_LIMIT + 5L)).map { songEntity(it) }, emptyList())
         assertEquals(AUTO_PLAYLIST_LIMIT + 5, repo.songs(PlaylistKey.AllSongs).first().size)

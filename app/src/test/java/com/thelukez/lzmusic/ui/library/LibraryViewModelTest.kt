@@ -71,7 +71,7 @@ class LibraryViewModelTest {
         val vm = viewModel(repo, FakePlayerConnection(), FakeFavoritesRepository())
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        assertEquals(1, vm.uiState.value.songs.size)
+        assertEquals(1, vm.uiState.value.songCount)
         assertEquals("Music", vm.uiState.value.rootFolders.single().name)
     }
 
@@ -121,6 +121,18 @@ class LibraryViewModelTest {
         favorites.toggle(2)
         advanceUntilIdle()
         assertEquals(setOf(5L), vm.uiState.value.favoriteIds)
+    }
+
+    @Test fun libraryScreenDoesNotLoadTheWholeLibrary() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply {
+            songsFlow.value = listOf(song(1, relativePath = "Music/"), song(2, relativePath = ""))
+        }
+        val vm = viewModel(repo, FakePlayerConnection(), FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        assertEquals(listOf(2L), vm.uiState.value.rootSongs.map(Song::id))
+        assertEquals(2, vm.uiState.value.songCount)
+        assertEquals(0, repo.songsSubscriptions)
     }
 
     /** The Folders tab's root songs use the stored song sort, the one the All songs playlist sets. */

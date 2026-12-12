@@ -63,3 +63,9 @@ data class FolderCountRow(
     val relativePath: String,
     val songCount: Int,
 )
+
+/** Size of the library and the album of its first song in title order (the All songs cover). */
+data class LibrarySummaryRow(
+    val songCount: Int,
+    val coverAlbumId: Long?,
+)

@@ -39,6 +39,7 @@ class RoomLibraryRepository @Inject constructor(
     @ApplicationScope private val appScope: CoroutineScope,
 ) : LibraryRepository {
     override val songs: Flow<List<Song>> = dao.observeSongs().map { it.map(SongEntity::toSong) }
+    override val songCount: Flow<Int> = dao.observeSongCount()
     override val albums: Flow<List<Album>> = dao.observeAlbums().map { it.map(AlbumRow::toAlbum) }
     override val artists: Flow<List<Artist>> = dao.observeArtists().map { it.map(ArtistRow::toArtist) }
     override val isSyncing: StateFlow<Boolean> = syncer.isSyncing
