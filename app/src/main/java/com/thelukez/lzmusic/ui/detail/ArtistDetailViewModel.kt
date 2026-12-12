@@ -62,8 +62,17 @@ class ArtistDetailViewModel @AssistedInject constructor(
 
     fun shuffle() = player.shuffleSongs(uiState.value.songs)
 
+    /** Plays [songs] from the first one, in the order given. */
+    fun playSongs(songs: List<Song>) {
+        if (songs.isNotEmpty()) player.playSongs(songs, 0)
+    }
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
+
+    /** Queues [songs] in the order given. */
+    fun addToQueue(songs: List<Song>) {
+        if (songs.isNotEmpty()) player.addToQueue(songs)
+    }
 
     @AssistedFactory
     interface Factory {

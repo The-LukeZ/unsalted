@@ -40,6 +40,39 @@ import com.thelukez.lzmusic.domain.model.Song
 data class RowSelection(val selected: Boolean, val onToggle: () -> Unit)
 
 /**
+ * Background, tap, long-press and checkbox semantics shared by the song rows. Outside selection mode a tap runs
+ * [onClick] and a long-press runs [onOpenOptions]; in selection mode both toggle the row.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun Modifier.songRowInteraction(
+    selection: RowSelection?,
+    onClick: () -> Unit,
+    onOpenOptions: () -> Unit,
+): Modifier {
+    val optionsLabel = stringResource(R.string.song_options)
+    val checkedState = selection?.let {
+        stringResource(if (it.selected) R.string.row_selected else R.string.row_not_selected)
+    }
+    return this
+        .background(
+            if (selection?.selected == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+        )
+        .combinedClickable(
+            onLongClickLabel = if (selection == null) optionsLabel else null,
+            onLongClick = selection?.onToggle ?: onOpenOptions,
+            onClick = selection?.onToggle ?: onClick,
+        )
+        .then(
+            if (selection == null) Modifier else Modifier.semantics {
+                role = Role.Checkbox
+                toggleableState = ToggleableState(selection.selected)
+                stateDescription = checkedState.orEmpty()
+            },
+        )
+}
+
+/**
  * A library song row. Tap plays; long-press opens the options sheet (add to queue, add to playlist, select,
  * share, go to album / artist); a start-to-end swipe adds to the queue. [onOpenAlbum] / [onOpenArtist] are null
  * on the screen of that album or artist, which hides the matching sheet row.
@@ -63,30 +96,11 @@ fun SongRow(
     onRemoveFromPlaylist: (() -> Unit)? = null,
 ) {
     val openOptions = rememberSongOptions(song, onAddToQueue, onOpenAlbum, onOpenArtist, onSelect, onRemoveFromPlaylist)
-    val optionsLabel = stringResource(R.string.song_options)
-    val checkedState = selection?.let {
-        stringResource(if (it.selected) R.string.row_selected else R.string.row_not_selected)
-    }
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier, enabled = selection == null) { swipeModifier ->
         Row(
             modifier = swipeModifier
                 .fillMaxWidth()
-                .background(
-                    if (selection?.selected == true) MaterialTheme.colorScheme.secondaryContainer
-                    else Color.Transparent,
-                )
-                .combinedClickable(
-                    onLongClickLabel = if (selection == null) optionsLabel else null,
-                    onLongClick = selection?.onToggle ?: openOptions,
-                    onClick = selection?.onToggle ?: onClick,
-                )
-                .then(
-                    if (selection == null) Modifier else Modifier.semantics {
-                        role = Role.Checkbox
-                        toggleableState = ToggleableState(selection.selected)
-                        stateDescription = checkedState.orEmpty()
-                    },
-                )
+                .songRowInteraction(selection, onClick = onClick, onOpenOptions = openOptions)
                 .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

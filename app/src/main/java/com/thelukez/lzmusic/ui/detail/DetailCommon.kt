@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.detail
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -22,12 +23,18 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.ui.components.RowSelection
+import com.thelukez.lzmusic.ui.components.SelectionActionBar
+import com.thelukez.lzmusic.ui.components.SongSelection
+import com.thelukez.lzmusic.ui.components.selectedInListOrder
 
 /** Top app bar with a back arrow, shared by the detail screens. [actions] go at the end. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -79,4 +86,37 @@ internal fun MissingMessage(text: String, modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+/** The row's selection state while [SongSelection.isActive], else null (the row is not in selection mode). */
+internal fun SongSelection.rowSelection(id: Long): RowSelection? =
+    if (isActive) RowSelection(selected = id in ids, onToggle = { toggle(id) }) else null
+
+/**
+ * The bottom bar of a detail screen in selection mode: play, add to queue and add to playlist, with the
+ * selected songs in the order of [songs]. Remove is not offered. Shows nothing outside selection mode.
+ */
+@Composable
+internal fun DetailSelectionBar(
+    selection: SongSelection,
+    songs: List<Song>,
+    onPlay: (List<Song>) -> Unit,
+    onAddToQueue: (List<Song>) -> Unit,
+    onAddToPlaylist: (songIds: List<Long>) -> Unit,
+) {
+    if (!selection.isActive) return
+    val context = LocalContext.current
+    SelectionActionBar(
+        onPlay = {
+            onPlay(selectedInListOrder(songs, selection.ids))
+            selection.clear()
+        },
+        onAddToQueue = {
+            onAddToQueue(selectedInListOrder(songs, selection.ids))
+            Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
+            selection.clear()
+        },
+        onAddToPlaylist = { onAddToPlaylist(selectedInListOrder(songs, selection.ids).map { it.id }) },
+        onRemove = null,
+    )
 }

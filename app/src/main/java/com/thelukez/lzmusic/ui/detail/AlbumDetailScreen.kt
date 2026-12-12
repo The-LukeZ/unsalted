@@ -1,8 +1,7 @@
 package com.thelukez.lzmusic.ui.detail
 
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -38,12 +39,18 @@ import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.FavoriteMarker
+import com.thelukez.lzmusic.ui.components.RowSelection
+import com.thelukez.lzmusic.ui.components.SelectionTopBar
+import com.thelukez.lzmusic.ui.components.SongSelection
 import com.thelukez.lzmusic.ui.components.SwipeToQueueRow
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.components.formatDuration
 import com.thelukez.lzmusic.ui.components.rememberSongOptions
+import com.thelukez.lzmusic.ui.components.rememberSongSelection
+import com.thelukez.lzmusic.ui.components.songRowInteraction
+import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 
 @Composable
 fun AlbumDetailScreen(
@@ -56,8 +63,32 @@ fun AlbumDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val album = state.album
+    val selection = rememberSongSelection(state.songs)
+    val addToPlaylist = rememberAddToPlaylist(onAdded = selection::clear)
+    BackHandler(selection.isActive) { selection.clear() }
 
-    Scaffold(topBar = { DetailTopBar(title = "", onBack = onBack) }) { innerPadding ->
+    Scaffold(
+        topBar = {
+            if (selection.isActive) {
+                SelectionTopBar(
+                    count = selection.ids.size,
+                    onSelectAll = { selection.selectAll(state.songs) },
+                    onClose = selection::clear,
+                )
+            } else {
+                DetailTopBar(title = "", onBack = onBack)
+            }
+        },
+        bottomBar = {
+            DetailSelectionBar(
+                selection = selection,
+                songs = state.songs,
+                onPlay = viewModel::playSongs,
+                onAddToQueue = viewModel::addToQueue,
+                onAddToPlaylist = addToPlaylist,
+            )
+        },
+    ) { innerPadding ->
         when {
             album != null -> LazyColumn(Modifier.fillMaxSize().padding(innerPadding)) {
                 item(key = "header", contentType = "header") {
@@ -72,6 +103,7 @@ fun AlbumDetailScreen(
                 trackList(
                     songs = state.songs,
                     showDiscs = state.discCount > 1,
+                    selection = selection,
                     onPlay = { song -> viewModel.play(state.songs.indexOf(song)) },
                     onAddToQueue = viewModel::addToQueue,
                     favoriteIds = state.favoriteIds,
@@ -137,21 +169,25 @@ private fun AlbumHeader(
 private fun LazyListScope.trackList(
     songs: List<Song>,
     showDiscs: Boolean,
+    selection: SongSelection,
     onPlay: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     favoriteIds: Set<Long>,
     onOpenArtist: (String) -> Unit,
 ) {
+    val trackRow: @Composable (Song) -> Unit = { song ->
+        TrackRow(
+            song,
+            { onPlay(song) },
+            { onAddToQueue(song) },
+            isFavorite = song.id in favoriteIds,
+            onOpenArtist = onOpenArtist,
+            selection = selection.rowSelection(song.id),
+            onSelect = { selection.start(song.id) },
+        )
+    }
     if (!showDiscs) {
-        items(songs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(
-                song,
-                { onPlay(song) },
-                { onAddToQueue(song) },
-                isFavorite = song.id in favoriteIds,
-                onOpenArtist = onOpenArtist,
-            )
-        }
+        items(songs, key = { it.id }, contentType = { "track" }) { song -> trackRow(song) }
         return
     }
     songs.groupBy { it.discNumber }.forEach { (disc, discSongs) ->
@@ -165,23 +201,15 @@ private fun LazyListScope.trackList(
                 )
             }
         }
-        items(discSongs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(
-                song,
-                { onPlay(song) },
-                { onAddToQueue(song) },
-                isFavorite = song.id in favoriteIds,
-                onOpenArtist = onOpenArtist,
-            )
-        }
+        items(discSongs, key = { it.id }, contentType = { "track" }) { song -> trackRow(song) }
     }
 }
 
 /**
  * An album track row, with the same gestures as [com.thelukez.lzmusic.ui.components.SongRow]. There is no
  * "Go to album" row because the album screen is already that album; [onOpenArtist] is null to hide "Go to artist".
+ * [onSelect] starts selection mode; while [selection] is not null the row is in selection mode, as for SongRow.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TrackRow(
     song: Song,
@@ -190,29 +218,41 @@ internal fun TrackRow(
     modifier: Modifier = Modifier,
     isFavorite: Boolean = false,
     onOpenArtist: ((String) -> Unit)? = null,
+    selection: RowSelection? = null,
+    onSelect: (() -> Unit)? = null,
 ) {
-    val openOptions = rememberSongOptions(song, onAddToQueue, onOpenAlbum = null, onOpenArtist = onOpenArtist)
-    val optionsLabel = stringResource(R.string.song_options)
-    SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier) { swipeModifier ->
+    val openOptions = rememberSongOptions(
+        song,
+        onAddToQueue,
+        onOpenAlbum = null,
+        onOpenArtist = onOpenArtist,
+        onSelect = onSelect,
+    )
+    SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier, enabled = selection == null) { swipeModifier ->
         Row(
             modifier = swipeModifier
                 .fillMaxWidth()
-                .combinedClickable(
-                    onLongClickLabel = optionsLabel,
-                    onLongClick = openOptions,
-                    onClick = onClick,
-                )
+                .songRowInteraction(selection, onClick = onClick, onOpenOptions = openOptions)
                 .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = song.trackNumber?.toString() ?: "",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                modifier = Modifier.widthIn(min = 28.dp),
-            )
+            if (selection?.selected == true) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.widthIn(min = 28.dp).size(20.dp),
+                )
+            } else {
+                Text(
+                    text = song.trackNumber?.toString() ?: "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                    modifier = Modifier.widthIn(min = 28.dp),
+                )
+            }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(

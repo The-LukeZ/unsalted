@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.detail
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,8 +25,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.ui.components.AlbumCard
+import com.thelukez.lzmusic.ui.components.SelectionTopBar
 import com.thelukez.lzmusic.ui.components.SongRow
 import com.thelukez.lzmusic.ui.components.artistLabel
+import com.thelukez.lzmusic.ui.components.rememberSongSelection
+import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 
 @Composable
 fun ArtistDetailScreen(
@@ -38,8 +42,32 @@ fun ArtistDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val artist = state.artist
+    val selection = rememberSongSelection(state.songs)
+    val addToPlaylist = rememberAddToPlaylist(onAdded = selection::clear)
+    BackHandler(selection.isActive) { selection.clear() }
 
-    Scaffold(topBar = { DetailTopBar(title = "", onBack = onBack) }) { innerPadding ->
+    Scaffold(
+        topBar = {
+            if (selection.isActive) {
+                SelectionTopBar(
+                    count = selection.ids.size,
+                    onSelectAll = { selection.selectAll(state.songs) },
+                    onClose = selection::clear,
+                )
+            } else {
+                DetailTopBar(title = "", onBack = onBack)
+            }
+        },
+        bottomBar = {
+            DetailSelectionBar(
+                selection = selection,
+                songs = state.songs,
+                onPlay = viewModel::playSongs,
+                onAddToQueue = viewModel::addToQueue,
+                onAddToPlaylist = addToPlaylist,
+            )
+        },
+    ) { innerPadding ->
         when {
             artist != null -> LazyColumn(Modifier.fillMaxSize().padding(innerPadding)) {
                 item(key = "header", contentType = "header") { ArtistHeader(artist) }
@@ -75,6 +103,8 @@ fun ArtistDetailScreen(
                         onAddToQueue = { viewModel.addToQueue(song) },
                         isFavorite = song.id in state.favoriteIds,
                         onOpenAlbum = onOpenAlbum,
+                        selection = selection.rowSelection(song.id),
+                        onSelect = { selection.start(song.id) },
                     )
                 }
             }

@@ -220,4 +220,45 @@ class DetailViewModelsTest {
         advanceUntilIdle()
         assertEquals(emptySet<Long>(), vm.uiState.value.favoriteIds)
     }
+
+    @Test fun albumPlaySongsKeepsGivenOrder() = runTest(main.dispatcher) {
+        val conn = FakePlayerConnection()
+        val vm = AlbumDetailViewModel(1, FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.playSongs(listOf(song(3), song(1)))
+        assertEquals(listOf(3L, 1L) to 0, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun albumAddToQueueKeepsGivenOrder() = runTest(main.dispatcher) {
+        val conn = FakePlayerConnection()
+        val vm = AlbumDetailViewModel(1, FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.addToQueue(listOf(song(3), song(1)))
+        assertEquals(listOf(3L, 1L), conn.lastAddToQueue!!.map(Song::id))
+    }
+
+    @Test fun artistPlaySongsAndAddToQueueKeepGivenOrder() = runTest(main.dispatcher) {
+        val conn = FakePlayerConnection()
+        val vm = ArtistDetailViewModel("a", FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.playSongs(listOf(song(5), song(4)))
+        assertEquals(listOf(5L, 4L) to 0, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+        vm.addToQueue(listOf(song(6), song(4)))
+        assertEquals(listOf(6L, 4L), conn.lastAddToQueue!!.map(Song::id))
+    }
+
+    @Test fun folderPlaySongsAndAddToQueueKeepGivenOrder() = runTest(main.dispatcher) {
+        val conn = FakePlayerConnection()
+        val vm = FolderViewModel("Music/A/", FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.playSongs(listOf(song(9), song(1)))
+        assertEquals(listOf(9L, 1L) to 0, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+        vm.addToQueue(listOf(song(2), song(1)))
+        assertEquals(listOf(2L, 1L), conn.lastAddToQueue!!.map(Song::id))
+    }
+
+    @Test fun emptySelectionDoesNotTouchThePlayer() = runTest(main.dispatcher) {
+        val conn = FakePlayerConnection()
+        val vm = AlbumDetailViewModel(1, FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.playSongs(emptyList())
+        vm.addToQueue(emptyList())
+        assertNull(conn.lastPlay)
+        assertNull(conn.lastAddToQueue)
+    }
 }
