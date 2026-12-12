@@ -98,6 +98,26 @@ class PlaylistDaoTest {
         assertEquals(listOf(2L, 3L, 1L, 4L), dao.observeSongs(id).first().map { it.id })
     }
 
+    @Test fun moveVisibleOnLargeListKeepsHiddenSlots() = runTest {
+        val all = (1L..3000L).toList()
+        insertSongs(*all.toLongArray())
+        val id = newPlaylist()
+        dao.addSongs(id, all, nowMs = 2)
+        val hidden = all.filter { it % 7 == 0L }
+        songDao.applySync(emptyList(), hidden)
+
+        val visible = all - hidden.toSet()
+        dao.moveVisible(id, from = visible.lastIndex, to = 0)
+        val expectedVisible = listOf(visible.last()) + visible.dropLast(1)
+        assertEquals(expectedVisible, dao.observeSongs(id).first().map { it.id })
+
+        // Hidden songs come back in their old slots: every 7th place of the full list.
+        songDao.applySync(hidden.map { songEntity(it) }, emptyList())
+        val queue = expectedVisible.iterator()
+        val expectedAll = all.map { if (it % 7 == 0L) it else queue.next() }
+        assertEquals(expectedAll, dao.observeSongs(id).first().map { it.id })
+    }
+
     @Test fun removeSongsDeletesOnlyThoseEntries() = runTest {
         insertSongs(*(1L..1200L).toList().toLongArray())
         val id = newPlaylist()

@@ -125,6 +125,8 @@ interface PlaylistDao {
         val visible = visibleEntries(playlistId)
         if (from !in visible.indices || to !in visible.indices) return
         val moved = reassignPositions(visible, from, to)
-        moved.filter { it !in visible }.forEach { setPosition(playlistId, it.songId, it.position) }
+        // Same index, same song and slot means unchanged; song ids and positions are unique, so this finds
+        // exactly the rows `it !in visible` would, in linear time.
+        moved.filterIndexed { i, entry -> entry != visible[i] }.forEach { setPosition(playlistId, it.songId, it.position) }
     }
 }
