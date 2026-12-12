@@ -80,13 +80,13 @@ class FakePlaylistRepository(
             combine(recentlyPlayedIds, library) { ids, library -> visible(ids, library).take(AUTO_PLAYLIST_LIMIT) }
     }
 
-    override suspend fun create(name: String): CreateResult =
+    override suspend fun create(name: String, songIds: List<Long>): CreateResult =
         when (val check = checkPlaylistName(name, names.value)) {
             is NameCheck.Invalid -> CreateResult.Invalid(check.error)
             is NameCheck.Ok -> {
                 val id = nextId++
                 names.update { it + (id to check.name) }
-                entries.update { it + (id to emptyList()) }
+                entries.update { it + (id to songIds.distinct()) }
                 CreateResult.Created(PlaylistKey.User(id))
             }
         }

@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.playlist
 
 import android.content.Context
 import android.content.res.Resources
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -38,11 +38,13 @@ import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.data.repository.AddResult
 import com.thelukez.lzmusic.data.repository.CreateResult
 import com.thelukez.lzmusic.data.repository.PlaylistRepository
+import com.thelukez.lzmusic.domain.PlaylistNameError
 import com.thelukez.lzmusic.domain.model.PlaylistKey
 import com.thelukez.lzmusic.domain.model.PlaylistSummary
 import com.thelukez.lzmusic.ui.components.SheetRow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -58,14 +60,50 @@ class PlaylistPickerViewModel @Inject constructor(
         .map { list -> list.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.orEmpty() }) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    suspend fun add(key: PlaylistKey, songIds: List<Long>): AddResult = repo.add(key, songIds)
+    /** Adds the songs to [key]; [playlistName] is only passed back for the toast. */
+    fun add(key: PlaylistKey, playlistName: String, songIds: List<Long>, onResult: (PickResult) -> Unit) =
+        write(onResult) { PickResult.Added(playlistName, repo.add(key, songIds)) }
 
-    /** Creates the playlist and fills it; an invalid name adds nothing. */
-    suspend fun createAndAdd(name: String, songIds: List<Long>): CreateResult {
-        val result = repo.create(name)
-        if (result is CreateResult.Created) repo.add(result.key, songIds)
-        return result
+    /** Creates the playlist and fills it in one transaction; an invalid name adds nothing. */
+    fun createAndAdd(name: String, songIds: List<Long>, onResult: (PickResult) -> Unit) = write(onResult) {
+        when (val result = repo.create(name, songIds)) {
+            is CreateResult.Created -> PickResult.Added(name.trim(), AddResult(added = songIds.distinct().size, alreadyThere = 0))
+            is CreateResult.Invalid -> PickResult.InvalidName(result.error)
+        }
     }
+
+    /**
+     * Runs [block] in [viewModelScope], so closing the sheet or leaving the screen does not cancel a write
+     * halfway. A database failure (the playlist was deleted meanwhile, disk full) becomes [PickResult.Failed]
+     * instead of a crash. [onResult] runs on the main thread.
+     */
+    private fun write(onResult: (PickResult) -> Unit, block: suspend () -> PickResult) {
+        viewModelScope.launch {
+            val result = try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not add songs to the playlist", e)
+                PickResult.Failed
+            }
+            onResult(result)
+        }
+    }
+
+    private companion object {
+        const val TAG = "PlaylistPicker"
+    }
+}
+
+/** What happened after the user picked a playlist. */
+sealed interface PickResult {
+    data class Added(val playlistName: String, val result: AddResult) : PickResult
+
+    /** Only when another playlist took the name after the dialog checked it. */
+    data class InvalidName(val error: PlaylistNameError) : PickResult
+
+    data object Failed : PickResult
 }
 
 /** "Added N songs to X", plus ", M already there" when some songs were in the playlist already. */
@@ -81,41 +119,27 @@ fun addedToPlaylistMessage(resources: Resources, playlistName: String, added: In
  */
 @Composable
 fun rememberAddToPlaylist(onAdded: () -> Unit = {}): (songIds: List<Long>) -> Unit {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    // The application context: the toast may come after the screen that asked is gone.
+    val context = LocalContext.current.applicationContext
     val currentOnAdded by rememberUpdatedState(onAdded)
     var pending by remember { mutableStateOf<List<Long>?>(null) }
 
     pending?.let { songIds ->
         val viewModel: PlaylistPickerViewModel = hiltViewModel()
-        // The sheet leaves composition at once, so the work and its toast run in this scope instead.
+        // The sheet leaves composition at once, so the work runs in the ViewModel and reports back here.
+        val onResult: (PickResult) -> Unit = { result ->
+            showResult(context, result)
+            if (result is PickResult.Added) currentOnAdded()
+        }
         PlaylistPickerSheet(
             userPlaylists = viewModel.userPlaylists.collectAsStateWithLifecycle().value,
             onPick = { key, name ->
                 pending = null
-                scope.launch {
-                    val result = viewModel.add(key, songIds)
-                    showAdded(context, name, result)
-                    currentOnAdded()
-                }
+                viewModel.add(key, name, songIds, onResult)
             },
             onCreate = { name ->
                 pending = null
-                scope.launch {
-                    when (val result = viewModel.createAndAdd(name, songIds)) {
-                        is CreateResult.Created -> {
-                            val added = AddResult(added = songIds.distinct().size, alreadyThere = 0)
-                            showAdded(context, name.trim(), added)
-                            currentOnAdded()
-                        }
-                        // The dialog checks the name, so this only happens when another playlist took it meanwhile.
-                        is CreateResult.Invalid -> Toast.makeText(
-                            context,
-                            playlistNameErrorText(context.resources, result.error),
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                    }
-                }
+                viewModel.createAndAdd(name, songIds, onResult)
             },
             onDismiss = { pending = null },
         )
@@ -123,12 +147,14 @@ fun rememberAddToPlaylist(onAdded: () -> Unit = {}): (songIds: List<Long>) -> Un
     return { songIds -> if (songIds.isNotEmpty()) pending = songIds }
 }
 
-private fun showAdded(context: Context, name: String, result: AddResult) {
-    Toast.makeText(
-        context,
-        addedToPlaylistMessage(context.resources, name, result.added, result.alreadyThere),
-        Toast.LENGTH_SHORT,
-    ).show()
+private fun showResult(context: Context, result: PickResult) {
+    val text = when (result) {
+        is PickResult.Added ->
+            addedToPlaylistMessage(context.resources, result.playlistName, result.result.added, result.result.alreadyThere)
+        is PickResult.InvalidName -> playlistNameErrorText(context.resources, result.error)
+        PickResult.Failed -> context.getString(R.string.playlist_add_failed)
+    }
+    Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 }
 
 /**

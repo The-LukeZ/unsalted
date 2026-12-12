@@ -26,7 +26,11 @@ interface PlaylistRepository {
 
     fun songs(key: PlaylistKey): Flow<List<Song>>
 
-    suspend fun create(name: String): CreateResult
+    /**
+     * Creates a playlist holding [songIds] (repeats count once). The playlist and its songs are written in one
+     * transaction, so a failure leaves no empty playlist behind. An invalid name writes nothing.
+     */
+    suspend fun create(name: String, songIds: List<Long> = emptyList()): CreateResult
 
     /** Returns null when the playlist was renamed. */
     suspend fun rename(id: Long, name: String): PlaylistNameError?

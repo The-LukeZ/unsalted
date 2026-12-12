@@ -59,12 +59,12 @@ class RoomPlaylistRepository @Inject constructor(
     override fun songs(key: PlaylistKey): Flow<List<Song>> =
         songEntities(key).map { it.map(SongEntity::toSong) }
 
-    override suspend fun create(name: String): CreateResult = nameLock.withLock {
+    override suspend fun create(name: String, songIds: List<Long>): CreateResult = nameLock.withLock {
         when (val check = checkPlaylistName(name, existingNames())) {
             is NameCheck.Invalid -> CreateResult.Invalid(check.error)
             is NameCheck.Ok -> {
                 val now = System.currentTimeMillis()
-                val id = dao.insert(PlaylistEntity(name = check.name, createdAtMs = now, updatedAtMs = now))
+                val id = dao.insertWithSongs(PlaylistEntity(name = check.name, createdAtMs = now, updatedAtMs = now), songIds)
                 CreateResult.Created(PlaylistKey.User(id))
             }
         }

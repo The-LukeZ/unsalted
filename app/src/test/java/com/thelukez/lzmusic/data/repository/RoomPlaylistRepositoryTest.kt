@@ -60,6 +60,20 @@ class RoomPlaylistRepositoryTest {
         assertEquals(CreateResult.Invalid(PlaylistNameError.Duplicate), repo.create("rock"))
     }
 
+    @Test fun createWithSongsFillsThePlaylist() = runTest {
+        insertSongs(1, 2, 3)
+        val key = (repo.create("Mix", listOf(3, 1, 3)) as CreateResult.Created).key
+        assertEquals(listOf(3L, 1L), repo.songs(key).first().map { it.id })
+    }
+
+    @Test fun invalidCreateWithSongsWritesNothing() = runTest {
+        insertSongs(1)
+        val key = newUser("Mix")
+        assertEquals(CreateResult.Invalid(PlaylistNameError.Duplicate), repo.create("mix", listOf(1)))
+        assertEquals(listOf("Mix"), repo.userPlaylists.first().map { it.name })
+        assertEquals(emptyList<Long>(), repo.songs(key).first().map { it.id })
+    }
+
     @Test fun createTrimsName() = runTest {
         val key = newUser("  Road trip ")
         assertEquals("Road trip", repo.summary(key).first()?.name)

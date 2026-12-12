@@ -143,6 +143,7 @@
     <string name="playlist_error_blank">Enter a name</string>
     <string name="playlist_error_too_long">At most %d characters</string>
     <string name="playlist_error_duplicate">A playlist with this name already exists</string>
+    <string name="playlist_add_failed">Could not add the songs to the playlist</string>
     <plurals name="playlist_added">
         <item quantity="one">Added %1$d song to %2$s</item>
         <item quantity="other">Added %1$d songs to %2$s</item>

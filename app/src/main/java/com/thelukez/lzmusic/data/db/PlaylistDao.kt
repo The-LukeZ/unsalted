@@ -111,6 +111,14 @@ interface PlaylistDao {
         return fresh.size
     }
 
+    /** Inserts [playlist] and appends [songIds] in one transaction; returns the new playlist id. */
+    @Transaction
+    suspend fun insertWithSongs(playlist: PlaylistEntity, songIds: List<Long>): Long {
+        val id = insert(playlist)
+        if (songIds.isNotEmpty()) addSongs(id, songIds, playlist.createdAtMs)
+        return id
+    }
+
     suspend fun removeSongs(playlistId: Long, songIds: List<Long>) {
         songIds.chunked(CHUNK).forEach { deleteEntries(playlistId, it) }
     }
