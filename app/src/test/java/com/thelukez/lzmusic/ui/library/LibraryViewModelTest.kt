@@ -254,8 +254,12 @@ class LibraryViewModelTest {
         advanceUntilIdle()
         vm.setPlaylistSort(SortOrder(PlaylistSortField.DateCreated))
         advanceUntilIdle()
+        assertEquals(listOf("A", "b"), vm.uiState.value.userPlaylists.map { it.name })
+        assertEquals(SortOrder(PlaylistSortField.DateCreated, descending = true), settings.playlistSort.first())
+        vm.setPlaylistSort(SortOrder(PlaylistSortField.DateCreated, descending = false))
+        advanceUntilIdle()
         assertEquals(listOf("b", "A"), vm.uiState.value.userPlaylists.map { it.name })
-        assertEquals(SortOrder(PlaylistSortField.DateCreated), settings.playlistSort.first())
+        assertEquals(SortOrder(PlaylistSortField.DateCreated, descending = false), settings.playlistSort.first())
     }
 
     @Test fun createPlaylistReportsTheResult() = runTest(main.dispatcher) {

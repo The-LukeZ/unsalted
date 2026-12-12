@@ -62,6 +62,24 @@ class SettingsRepositoryTest {
         assertEquals(SortOrder(AlbumSortField.Title), SettingsRepository(dataStore).albumSort.first())
     }
 
+    @Test fun storedDateDirectionIsReadExplicitly() = runTest {
+        val dataStore = dataStore()
+        val repo = SettingsRepository(dataStore)
+        // A value stored before date sorts defaulted to newest first: "asc" still means oldest first.
+        dataStore.edit { it[stringPreferencesKey("sort_songs")] = "DateAdded:asc" }
+        assertEquals(SortOrder(SongSortField.DateAdded, descending = false), repo.songSort.first())
+        dataStore.edit { it[stringPreferencesKey("sort_songs")] = "DateAdded:desc" }
+        assertEquals(SortOrder(SongSortField.DateAdded, descending = true), repo.songSort.first())
+    }
+
+    @Test fun oldestFirstRoundTrips() = runTest {
+        val dataStore = dataStore()
+        val repo = SettingsRepository(dataStore)
+        repo.setPlaylistSort(SortOrder(PlaylistSortField.DateCreated, descending = false))
+        assertEquals("DateCreated:asc", dataStore.data.first()[stringPreferencesKey("sort_playlists")])
+        assertEquals(SortOrder(PlaylistSortField.DateCreated, descending = false), repo.playlistSort.first())
+    }
+
     @Test fun unknownStoredSortFallsBackToDefault() = runTest {
         val dataStore = dataStore()
         val repo = SettingsRepository(dataStore)

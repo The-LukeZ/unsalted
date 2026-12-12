@@ -71,13 +71,16 @@ class SettingsRepository @Inject constructor(
         val SORT_ARTISTS = stringPreferencesKey("sort_artists")
         val SORT_PLAYLISTS = stringPreferencesKey("sort_playlists")
 
-        /** Reads "<Field>:asc" or "<Field>:desc"; anything else gives the first field, ascending. */
+        /**
+         * Reads "<Field>:asc" or "<Field>:desc"; anything else gives the first field, ascending. The stored
+         * direction is always explicit, so an old "DateAdded:asc" now reads as oldest first.
+         */
         inline fun <reified F : Enum<F>> parseSort(stored: String?): SortOrder<F> {
             val default = SortOrder(enumValues<F>().first())
             val (name, direction) = stored?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return default
             val field = enumValues<F>().firstOrNull { it.name == name } ?: return default
             return when (direction) {
-                ASC -> SortOrder(field)
+                ASC -> SortOrder(field, descending = false)
                 DESC -> SortOrder(field, descending = true)
                 else -> default
             }

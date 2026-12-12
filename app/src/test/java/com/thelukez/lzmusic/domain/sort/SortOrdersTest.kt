@@ -70,14 +70,54 @@ class SortOrdersTest {
 
     @Test fun songDateAddedSorts() {
         val songs = listOf(song(1, dateAddedSec = 30), song(2, dateAddedSec = 10), song(3, dateAddedSec = 20))
-        assertEquals(listOf(2L, 3L, 1L), songs.applySort(SortOrder(SongSortField.DateAdded)).map { it.id })
-        assertEquals(listOf(1L, 3L, 2L), songs.applySort(SortOrder(SongSortField.DateAdded, true)).map { it.id })
+        assertEquals(listOf(1L, 3L, 2L), songs.applySort(SortOrder(SongSortField.DateAdded)).map { it.id })
+        assertEquals(listOf(2L, 3L, 1L), songs.applySort(SortOrder(SongSortField.DateAdded, false)).map { it.id })
+    }
+
+    @Test fun dateFieldsDefaultToNewestFirstOthersToAscending() {
+        assertTrue(SortOrder(SongSortField.DateAdded).descending)
+        assertTrue(SortOrder(AlbumSortField.DateAdded).descending)
+        assertTrue(SortOrder(PlaylistSortField.DateCreated).descending)
+        assertFalse(SortOrder(SongSortField.Title).descending)
+        assertFalse(SortOrder(SongSortField.Duration).descending)
+        assertFalse(SortOrder(AlbumSortField.Year).descending)
+        assertFalse(SortOrder(ArtistSortField.SongCount).descending)
+        assertFalse(SortOrder(PlaylistSortField.Name).descending)
+    }
+
+    @Test fun switchingToDateFieldLandsOnNewestFirst() {
+        assertEquals(SortOrder(SongSortField.DateAdded, true), SortOrder(SongSortField.Title).withField(SongSortField.DateAdded))
+        assertEquals(
+            SortOrder(SongSortField.DateAdded, true),
+            SortOrder(SongSortField.Title, true).withField(SongSortField.DateAdded),
+        )
+        assertEquals(
+            SortOrder(PlaylistSortField.DateCreated, true),
+            SortOrder(PlaylistSortField.Name, true).withField(PlaylistSortField.DateCreated),
+        )
+    }
+
+    @Test fun switchingAwayFromDateFieldResetsToAscending() {
+        assertEquals(SortOrder(SongSortField.Title, false), SortOrder(SongSortField.DateAdded).withField(SongSortField.Title))
+        assertEquals(
+            SortOrder(SongSortField.Duration, false),
+            SortOrder(SongSortField.DateAdded, true).withField(SongSortField.Duration),
+        )
+    }
+
+    @Test fun switchingBetweenNonDateFieldsKeepsDirection() {
+        assertEquals(SortOrder(SongSortField.Artist, true), SortOrder(SongSortField.Title, true).withField(SongSortField.Artist))
+        assertEquals(SortOrder(SongSortField.Duration, false), SortOrder(SongSortField.Title).withField(SongSortField.Duration))
+    }
+
+    @Test fun dateAddedKeepsDirectionWhenFieldRepicked() {
+        assertEquals(SortOrder(SongSortField.DateAdded, false), SortOrder(SongSortField.DateAdded, false).withField(SongSortField.DateAdded))
     }
 
     @Test fun albumDateAddedUsesNewestSong() {
         val albums = listOf(album(1, latestDateAddedSec = 300), album(2, latestDateAddedSec = 100), album(3, latestDateAddedSec = 200))
-        assertEquals(listOf(2L, 3L, 1L), albums.applySort(SortOrder(AlbumSortField.DateAdded)).map { it.id })
-        assertEquals(listOf(1L, 3L, 2L), albums.applySort(SortOrder(AlbumSortField.DateAdded, true)).map { it.id })
+        assertEquals(listOf(1L, 3L, 2L), albums.applySort(SortOrder(AlbumSortField.DateAdded)).map { it.id })
+        assertEquals(listOf(2L, 3L, 1L), albums.applySort(SortOrder(AlbumSortField.DateAdded, false)).map { it.id })
     }
 
     @Test fun albumTitleTiesBreakOnId() {
@@ -111,8 +151,8 @@ class SortOrdersTest {
 
     @Test fun playlistDateCreatedTiesBreakOnNameThenId() {
         val playlists = listOf(playlist(1, "b", 5), playlist(2, "a", 5), playlist(3, "a", 5), playlist(4, "z", 1))
-        assertEquals(listOf(4L, 2L, 3L, 1L), playlists.applySort(SortOrder(PlaylistSortField.DateCreated)).ids())
-        assertEquals(listOf(2L, 3L, 1L, 4L), playlists.applySort(SortOrder(PlaylistSortField.DateCreated, true)).ids())
+        assertEquals(listOf(2L, 3L, 1L, 4L), playlists.applySort(SortOrder(PlaylistSortField.DateCreated)).ids())
+        assertEquals(listOf(4L, 2L, 3L, 1L), playlists.applySort(SortOrder(PlaylistSortField.DateCreated, false)).ids())
     }
 
     @Test fun nameSortsAreFlagged() {

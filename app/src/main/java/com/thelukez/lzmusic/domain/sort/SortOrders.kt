@@ -15,8 +15,22 @@ enum class ArtistSortField { Name, SongCount, AlbumCount }
 
 enum class PlaylistSortField { Name, DateCreated }
 
-/** A sort field and direction. Ties always break ascending, whatever [descending] says. */
-data class SortOrder<F : Enum<F>>(val field: F, val descending: Boolean = false)
+/**
+ * A sort field and direction. Ties always break ascending, whatever [descending] says.
+ * Date fields default to descending (newest first); every other field defaults to ascending.
+ */
+data class SortOrder<F : Enum<F>>(val field: F, val descending: Boolean = field.isDateField())
+
+/** True for the fields ordered by a date (date added, date created), where descending means newest first. */
+fun Enum<*>.isDateField(): Boolean =
+    this == SongSortField.DateAdded || this == AlbumSortField.DateAdded || this == PlaylistSortField.DateCreated
+
+/**
+ * Switches to [newField]. Direction carries over between fields of the same kind; moving between a date field
+ * and a non-date field resets to the new field's default (so Date added always starts newest first).
+ */
+fun <F : Enum<F>> SortOrder<F>.withField(newField: F): SortOrder<F> =
+    if (field.isDateField() == newField.isDateField()) copy(field = newField) else SortOrder(newField)
 
 /** True when the list is ordered by a name (title, artist, album), so an alphabet index makes sense. */
 fun SortOrder<*>.isNameSort(): Boolean = when (field) {

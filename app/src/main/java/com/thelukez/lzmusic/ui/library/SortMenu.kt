@@ -29,6 +29,8 @@ import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.PlaylistSortField
 import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.domain.sort.SortOrder
+import com.thelukez.lzmusic.domain.sort.isDateField
+import com.thelukez.lzmusic.domain.sort.withField
 
 @StringRes
 fun SongSortField.label(): Int = when (this) {
@@ -84,7 +86,7 @@ fun <F : Enum<F>> SortMenu(
                 leadingIcon = { RadioButton(selected = selected, onClick = null) },
                 onClick = {
                     expanded = false
-                    onChange(order.copy(field = field))
+                    onChange(order.withField(field))
                 },
                 modifier = Modifier.semantics {
                     role = Role.RadioButton
@@ -93,10 +95,13 @@ fun <F : Enum<F>> SortMenu(
             )
         }
         HorizontalDivider()
-        val directionState = stringResource(if (order.descending) R.string.state_on else R.string.state_off)
+        // On a date field the switch reads "Oldest first" (checked = ascending); elsewhere it reads "Descending".
+        val isDate = order.field.isDateField()
+        val reversed = if (isDate) !order.descending else order.descending
+        val directionState = stringResource(if (reversed) R.string.state_on else R.string.state_off)
         DropdownMenuItem(
-            text = { Text(stringResource(R.string.sort_descending)) },
-            trailingIcon = { Switch(checked = order.descending, onCheckedChange = null) },
+            text = { Text(stringResource(if (isDate) R.string.sort_oldest_first else R.string.sort_descending)) },
+            trailingIcon = { Switch(checked = reversed, onCheckedChange = null) },
             onClick = {
                 expanded = false
                 onChange(order.copy(descending = !order.descending))
