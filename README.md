@@ -35,6 +35,13 @@ None of these block use. Fix if needed later.
 
 - The old Songs screen showed 100 songs; All songs shows 126, and the phone has about 133 music files in MediaStore. Not investigated.
 - Owner once saw All songs take a couple of seconds to open and freeze the UI. It did not reproduce later (only a ~0.5 s frame drop at cold start in a debug build). Watch for it.
+- Playlist reorder: `PlaylistDetailViewModel.move` has no try/catch, so a failed save (disk error) crashes the app. Picker writes already log and toast instead.
+- Playlist reorder: a second drag started before Room saves the first one snaps back; the user has to redo it.
+- `PlayCountTracker` has no unit test (fake `Player` + virtual clock). A count could in theory be lost if the service is torn down right as the threshold is crossed.
+- Select all in All songs saves every selected id in saved state; a very large library could hit `TransactionTooLargeException`. Consider a cap.
+- With an empty library the empty screen replaces every tab, user playlists included.
+- Selection wiring (top bar swap, back handler, action bar, picker) is copied in Album, Artist, Folder, Playlist and Search screens. Pull it into one helper before M9 adds Edit tags.
+- Edit tab order dialog: drag only, no accessibility move up/down actions.
 
 ## Known small issues (left over from Plan 2)
 
@@ -57,7 +64,6 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 ### Library and sync
 
 - Rename rescan (13h): one `scanFile` call per song (batch them); no `OnScanCompletedListener` logging when the scan is refused; `@Suppress("DEPRECATION")` missing on `Media.DATA`; dead `CancellationException` catch; full-library maps built on every sync; missing tests (throwing rescanner, blank path, filter-rejected rename).
-- `LibraryUiState.rootSongs` is recomputed on every `copy()` (now also on each favorite toggle).
 - `AlbumDetailScreen` still resolves the tapped song's index in the screen lambda (other lists do it in the ViewModel).
 - Share: `contentResolver.getType` is still a main-thread MediaStore call from the UI; carry the MIME type in `Song` instead.
 - `ArtworkColorSource` caches a transient load failure as "no artwork" forever; no `runCatching` around Palette/bitmap work.
