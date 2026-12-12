@@ -20,3 +20,6 @@ data class FolderRoute(val path: String) : NavKey
 
 @Serializable
 data class PlaylistRoute(val key: PlaylistKey) : NavKey
+
+@Serializable
+data object SearchRoute : NavKey

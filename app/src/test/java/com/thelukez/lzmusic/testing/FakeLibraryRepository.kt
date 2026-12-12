@@ -4,6 +4,7 @@ import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
+import com.thelukez.lzmusic.domain.model.SearchResults
 import com.thelukez.lzmusic.domain.model.Song
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,12 @@ class FakeLibraryRepository : LibraryRepository {
     val artistAlbumsFlow = mutableMapOf<String, MutableStateFlow<List<Album>>>()
     val artistSongsFlow = mutableMapOf<String, MutableStateFlow<List<Song>>>()
 
+    /** Every query passed to [search], in order. */
+    val searchCalls = mutableListOf<String>()
+
+    /** What [search] returns for a query; tests replace it to control when results arrive. */
+    var searchResults: (String) -> Flow<SearchResults> = { flowOf(SearchResults.Empty) }
+
     override val songs: Flow<List<Song>> = songsFlow
     override val albums: Flow<List<Album>> = albumsFlow
     override val artists: Flow<List<Artist>> = artistsFlow
@@ -40,6 +47,11 @@ class FakeLibraryRepository : LibraryRepository {
     override fun artistSongs(artistKey: String): Flow<List<Song>> = artistSongsFlow[artistKey] ?: flowOf(emptyList())
     override fun folderChildren(path: String): Flow<List<Folder>> = foldersFlow[path] ?: flowOf(emptyList())
     override fun folderSongs(path: String): Flow<List<Song>> = folderSongsFlow[path] ?: flowOf(emptyList())
+
+    override fun search(query: String): Flow<SearchResults> {
+        searchCalls += query
+        return searchResults(query)
+    }
 
     override suspend fun songsUnderFolder(path: String): List<Song> =
         songsFlow.value.filter { it.relativePath.startsWith(path) }

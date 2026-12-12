@@ -67,6 +67,7 @@ fun LibraryScreen(
     onOpenArtist: (String) -> Unit,
     onOpenFolder: (String) -> Unit,
     onOpenPlaylist: (PlaylistKey) -> Unit,
+    onOpenSearch: () -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -92,6 +93,9 @@ fun LibraryScreen(
                 TopAppBar(
                     title = { Text(stringResource(R.string.app_name)) },
                     actions = {
+                        IconButton(onClick = onOpenSearch) {
+                            Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
+                        }
                         when (tabs[pagerState.currentPage]) {
                             LibraryTab.Songs -> SortMenu(
                                 order = state.songSort,

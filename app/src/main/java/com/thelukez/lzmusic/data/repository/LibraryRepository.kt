@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.data.repository
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
+import com.thelukez.lzmusic.domain.model.SearchResults
 import com.thelukez.lzmusic.domain.model.Song
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,13 @@ interface LibraryRepository {
 
     /** Songs inside [path] and all its subfolders. */
     suspend fun songsUnderFolder(path: String): List<Song>
+
+    /**
+     * Artists, albums and songs matching every word of [query], each group ranked by how early the query
+     * appears in the name, then in its default order. Words may match the title, artist or album. A query
+     * without words gives [SearchResults.Empty].
+     */
+    fun search(query: String): Flow<SearchResults>
 
     /** Starts a full library sync in the app scope. Returns immediately. */
     fun requestSync()

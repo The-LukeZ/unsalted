@@ -9,6 +9,7 @@ import com.thelukez.lzmusic.data.mediastore.LibrarySyncer
 import com.thelukez.lzmusic.data.mediastore.MediaStoreWatcher
 import com.thelukez.lzmusic.data.mediastore.SyncStateStore
 import com.thelukez.lzmusic.domain.model.Folder
+import com.thelukez.lzmusic.domain.model.SearchResults
 import com.thelukez.lzmusic.testing.FakeMediaRescanner
 import com.thelukez.lzmusic.testing.FakeMediaStoreSource
 import com.thelukez.lzmusic.testing.songEntity
@@ -80,5 +81,56 @@ class RoomLibraryRepositoryTest {
             emptyList(),
         )
         assertEquals(setOf(1L, 2L), repo.songsUnderFolder("Music/").map { it.id }.toSet())
+    }
+
+    @Test fun songsGroupRankedThenTitleOrder() = runTest {
+        dao.applySync(
+            listOf(songEntity(1, title = "Heartbeat"), songEntity(2, title = "Beat It"), songEntity(3, title = "The Beatles Song")),
+            emptyList(),
+        )
+        assertEquals(listOf("Beat It", "The Beatles Song", "Heartbeat"), repo.search("beat").first().songs.map { it.title })
+    }
+
+    @Test fun searchRequiresEveryWordAcrossTitleArtistAndAlbum() = runTest {
+        dao.applySync(
+            listOf(
+                songEntity(1, title = "Bohemian Rhapsody", artist = "Queen", album = "A Night at the Opera", albumId = 10),
+                songEntity(2, title = "Bohemian Like You", artist = "Dandy Warhols", album = "Thirteen Tales", albumId = 20),
+            ),
+            emptyList(),
+        )
+        val songMatch = repo.search("queen bohemian").first()
+        assertEquals(listOf(1L), songMatch.songs.map { it.id })
+        assertEquals(emptyList<Long>(), songMatch.albums.map { it.id })
+        assertEquals(emptyList<String>(), songMatch.artists.map { it.key })
+
+        val albumMatch = repo.search("queen opera").first()
+        assertEquals(listOf(1L), albumMatch.songs.map { it.id })
+        assertEquals(listOf(10L), albumMatch.albums.map { it.id })
+        assertEquals(emptyList<String>(), albumMatch.artists.map { it.key })
+    }
+
+    @Test fun searchOrdersAlbumsAndArtistsByRankThenKey() = runTest {
+        dao.applySync(
+            listOf(
+                songEntity(1, album = "Heartbeat", albumId = 10, artist = "Heartbeat Band"),
+                songEntity(2, album = "The Beatles", albumId = 20, artist = "The Beatles"),
+                songEntity(3, album = "Beat Street", albumId = 30, artist = "Beat Street"),
+            ),
+            emptyList(),
+        )
+        val results = repo.search("beat").first()
+        assertEquals(listOf(30L, 20L, 10L), results.albums.map { it.id })
+        assertEquals(listOf("beat street", "the beatles", "heartbeat band"), results.artists.map { it.key })
+    }
+
+    @Test fun blankSearchIsEmpty() = runTest {
+        dao.applySync(listOf(songEntity(1)), emptyList())
+        assertEquals(SearchResults.Empty, repo.search("  ").first())
+    }
+
+    @Test fun searchMatchesWildcardCharactersLiterally() = runTest {
+        dao.applySync(listOf(songEntity(1, title = "100% pure"), songEntity(2, title = "1000 pure")), emptyList())
+        assertEquals(listOf(1L), repo.search("100%").first().songs.map { it.id })
     }
 }

@@ -6,7 +6,7 @@ import androidx.room3.Transaction
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
-private const val ALBUM_COLUMNS = """
+private const val ALBUM_SELECT = """
     SELECT albumId,
            MAX(album) AS album,
            MAX(albumKey) AS albumKey,
@@ -16,8 +16,9 @@ private const val ALBUM_COLUMNS = """
            MAX(year) AS year,
            COUNT(*) AS songCount,
            MAX(dateAddedSec) AS latestDateAddedSec
-    FROM songs
 """
+
+private const val ALBUM_COLUMNS = "$ALBUM_SELECT FROM songs"
 
 private const val ARTIST_COLUMNS = """
     SELECT artistKey,
@@ -60,6 +61,31 @@ interface SongDao {
 
     @Query("SELECT * FROM songs WHERE artistKey = :artistKey ORDER BY titleKey")
     fun observeArtistSongs(artistKey: String): Flow<List<SongEntity>>
+
+    /**
+     * Songs whose title, artist or album key contains [escapedWord]. [escapedWord] must already be escaped
+     * with [escapeLike]. A prefilter: the caller still checks the other words of the query.
+     */
+    @Query(
+        """SELECT * FROM songs
+           WHERE (titleKey || ' ' || artistKey || ' ' || albumKey) LIKE '%' || :escapedWord || '%' ESCAPE '\'
+           ORDER BY titleKey, id"""
+    )
+    fun searchSongs(escapedWord: String): Flow<List<SongEntity>>
+
+    /** Albums whose own key or whose songs' artist keys contain [escapedWord] (see [searchSongs]). */
+    @Query(
+        """$ALBUM_SELECT, GROUP_CONCAT(DISTINCT artistKey) AS songArtistKeys
+           FROM songs GROUP BY albumId
+           HAVING MAX(albumKey) LIKE '%' || :escapedWord || '%' ESCAPE '\'
+               OR GROUP_CONCAT(DISTINCT artistKey) LIKE '%' || :escapedWord || '%' ESCAPE '\'
+           ORDER BY MAX(albumKey), albumId"""
+    )
+    fun searchAlbums(escapedWord: String): Flow<List<AlbumSearchRow>>
+
+    /** Artists whose key contains [escapedWord] (see [searchSongs]). */
+    @Query("$ARTIST_COLUMNS WHERE artistKey LIKE '%' || :escapedWord || '%' ESCAPE '\\' GROUP BY artistKey ORDER BY artistKey")
+    fun searchArtists(escapedWord: String): Flow<List<ArtistRow>>
 
     @Query("SELECT relativePath, COUNT(*) AS songCount FROM songs GROUP BY relativePath")
     fun observeFolderCounts(): Flow<List<FolderCountRow>>

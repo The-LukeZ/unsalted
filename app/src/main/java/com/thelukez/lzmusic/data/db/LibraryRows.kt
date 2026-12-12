@@ -13,6 +13,25 @@ data class AlbumRow(
     val latestDateAddedSec: Long,
 )
 
+/** An [AlbumRow]'s columns plus the normalized keys of its songs' artists, joined with commas. For search only. */
+data class AlbumSearchRow(
+    val albumId: Long,
+    val album: String?,
+    val albumKey: String,
+    val albumArtist: String?,
+    val artist: String?,
+    val artistCount: Int,
+    val year: Int?,
+    val songCount: Int,
+    val latestDateAddedSec: Long,
+    val songArtistKeys: String,
+) {
+    fun toAlbumRow() = AlbumRow(
+        albumId = albumId, album = album, albumKey = albumKey, albumArtist = albumArtist, artist = artist,
+        artistCount = artistCount, year = year, songCount = songCount, latestDateAddedSec = latestDateAddedSec,
+    )
+}
+
 /** One artist, grouped by normalized artist key. An empty key means "Unknown artist". */
 data class ArtistRow(
     val artistKey: String,

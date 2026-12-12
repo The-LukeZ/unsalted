@@ -13,12 +13,18 @@ import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.model.FolderCount
+import com.thelukez.lzmusic.domain.model.SearchResults
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.search.matchRank
+import com.thelukez.lzmusic.domain.search.matchesAllWords
+import com.thelukez.lzmusic.domain.search.searchWords
 import com.thelukez.lzmusic.domain.text.normalizeKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -59,6 +65,34 @@ class RoomLibraryRepository @Inject constructor(
 
     override suspend fun songsUnderFolder(path: String): List<Song> =
         dao.songsUnderFolder(escapeLike(path)).map(SongEntity::toSong)
+
+    override fun search(query: String): Flow<SearchResults> {
+        val words = searchWords(query)
+        if (words.isEmpty()) return flowOf(SearchResults.Empty)
+        // The longest word narrows the rows in SQL; every word is checked on the same text in Kotlin.
+        val escaped = escapeLike(words.maxBy { it.length })
+        val whole = words.joinToString(" ")
+        return combine(
+            dao.searchArtists(escaped),
+            dao.searchAlbums(escaped),
+            dao.searchSongs(escaped),
+        ) { artists, albums, songs ->
+            SearchResults(
+                artists = artists
+                    .filter { matchesAllWords(it.artistKey, words) }
+                    .sortedWith(compareBy({ matchRank(it.artistKey, whole) }, { it.artistKey }))
+                    .map(ArtistRow::toArtist),
+                albums = albums
+                    .filter { matchesAllWords("${it.albumKey} ${it.songArtistKeys}", words) }
+                    .sortedWith(compareBy({ matchRank(it.albumKey, whole) }, { it.albumKey }, { it.albumId }))
+                    .map { it.toAlbumRow().toAlbum() },
+                songs = songs
+                    .filter { matchesAllWords("${it.titleKey} ${it.artistKey} ${it.albumKey}", words) }
+                    .sortedWith(compareBy({ matchRank(it.titleKey, whole) }, { it.titleKey }, { it.id }))
+                    .map(SongEntity::toSong),
+            )
+        }
+    }
 
     override fun requestSync() {
         // Requested only after the audio permission is granted, so this is the point to start watching.

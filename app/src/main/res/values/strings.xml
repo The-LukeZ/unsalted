@@ -142,4 +142,13 @@
     </plurals>
     <!-- %1$s is the "Added N songs to X" text, %2$d how many songs were in the playlist already. -->
     <string name="playlist_added_with_existing">%1$s, %2$d already there</string>
+
+    <!-- Search. -->
+    <string name="search">Search</string>
+    <string name="search_field_hint">Search your music</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_prompt">Search songs, albums and artists</string>
+    <!-- %1$s is what the user typed. -->
+    <string name="search_no_results">No results for \"%1$s\"</string>
+    <string name="search_show_all">Show all</string>
 </resources>
