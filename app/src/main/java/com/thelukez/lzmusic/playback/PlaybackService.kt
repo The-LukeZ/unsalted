@@ -20,6 +20,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.thelukez.lzmusic.MainActivity
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
+import com.thelukez.lzmusic.data.repository.PlayStatsRepository
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,8 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var favorites: FavoritesRepository
 
+    @Inject lateinit var playStats: PlayStatsRepository
+
     /** Library song ID of the current item; null when idle or the item is not a library song. */
     private val currentSongId = MutableStateFlow<Long?>(null)
     private var currentIsFavorite = false
@@ -55,6 +58,7 @@ class PlaybackService : MediaLibraryService() {
     private var exoPlayer: ExoPlayer? = null
     private var librarySession: MediaLibrarySession? = null
     private var sleepTimer: SleepTimer? = null
+    private var playCountTracker: PlayCountTracker? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate() {
@@ -80,6 +84,7 @@ class PlaybackService : MediaLibraryService() {
         val timer = SleepTimer(serviceScope, SystemClock::elapsedRealtime, ExoSleepTimerTarget(exo))
         sleepTimer = timer
         exo.addListener(SleepTimerListener(timer))
+        playCountTracker = PlayCountTracker(exo, playStats, serviceScope)
 
         val bitmapLoader = CacheBitmapLoader(
             AlbumArtBitmapLoader(contentResolver, DataSourceBitmapLoader.Builder(this).build(), bitmapExecutor),
@@ -142,6 +147,8 @@ class PlaybackService : MediaLibraryService() {
     override fun onDestroy() {
         sleepTimer?.cancel()
         sleepTimer = null
+        playCountTracker?.release()
+        playCountTracker = null
         sendAudioEffectBroadcast(AudioEffectSession.closeIntent(packageName, audioSessionId))
         librarySession?.release()
         librarySession = null

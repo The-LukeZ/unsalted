@@ -6,9 +6,11 @@ import com.thelukez.lzmusic.data.mediastore.MediaStoreSource
 import com.thelukez.lzmusic.data.mediastore.SystemMediaRescanner
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
+import com.thelukez.lzmusic.data.repository.PlayStatsRepository
 import com.thelukez.lzmusic.data.repository.PlaylistRepository
 import com.thelukez.lzmusic.data.repository.RoomFavoritesRepository
 import com.thelukez.lzmusic.data.repository.RoomLibraryRepository
+import com.thelukez.lzmusic.data.repository.RoomPlayStatsRepository
 import com.thelukez.lzmusic.data.repository.RoomPlaylistRepository
 import dagger.Binds
 import dagger.Module
@@ -32,4 +34,7 @@ abstract class LibraryModule {
 
     @Binds
     abstract fun bindPlaylistRepository(impl: RoomPlaylistRepository): PlaylistRepository
+
+    @Binds
+    abstract fun bindPlayStatsRepository(impl: RoomPlayStatsRepository): PlayStatsRepository
 }
