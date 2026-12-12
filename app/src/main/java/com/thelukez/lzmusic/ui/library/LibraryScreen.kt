@@ -1,7 +1,6 @@
 package com.thelukez.lzmusic.ui.library
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -49,14 +48,8 @@ import com.thelukez.lzmusic.domain.LibraryTabOrder
 import com.thelukez.lzmusic.domain.model.PlaylistKey
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.PlaylistSortField
-import com.thelukez.lzmusic.domain.sort.SongSortField
-import com.thelukez.lzmusic.ui.components.SelectionActionBar
-import com.thelukez.lzmusic.ui.components.SelectionTopBar
-import com.thelukez.lzmusic.ui.components.rememberSongSelection
-import com.thelukez.lzmusic.ui.components.selectedInListOrder
 import com.thelukez.lzmusic.ui.playlist.PlaylistNameDialog
 import com.thelukez.lzmusic.ui.playlist.playlistNameErrorText
-import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 import kotlinx.coroutines.launch
 
 /**
@@ -88,12 +81,8 @@ fun LibraryScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val density = LocalDensity.current
-    val selection = rememberSongSelection(state.songs)
-    val addToPlaylist = rememberAddToPlaylist(onAdded = selection::clear)
     var showNewPlaylist by rememberSaveable { mutableStateOf(false) }
     var showTabOrder by rememberSaveable { mutableStateOf(false) }
-    // Back leaves selection mode first.
-    BackHandler(selection.isActive) { selection.clear() }
 
     // Restarts for each new order: move to the open tab's new page, then follow the user's paging.
     LaunchedEffect(tabOrder) {
@@ -106,83 +95,52 @@ fun LibraryScreen(
 
     Scaffold(
         topBar = {
-            if (selection.isActive) {
-                SelectionTopBar(
-                    count = selection.ids.size,
-                    onSelectAll = { selection.selectAll(state.songs) },
-                    onClose = selection::clear,
-                )
-            } else {
-                TopAppBar(
-                    title = { Text(stringResource(R.string.app_name)) },
-                    actions = {
-                        IconButton(onClick = onOpenSearch) {
-                            Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
-                        }
-                        when (currentTab) {
-                            LibraryTab.Songs -> SortMenu(
-                                order = state.songSort,
-                                fields = SongSortField.entries,
-                                labelOf = { it.label() },
-                                onChange = viewModel::setSongSort,
-                            )
-                            LibraryTab.Albums -> SortMenu(
-                                order = state.albumSort,
-                                fields = AlbumSortField.entries,
-                                labelOf = { it.label() },
-                                onChange = viewModel::setAlbumSort,
-                            )
-                            LibraryTab.Artists -> SortMenu(
-                                order = state.artistSort,
-                                fields = ArtistSortField.entries,
-                                labelOf = { it.label() },
-                                onChange = viewModel::setArtistSort,
-                            )
-                            LibraryTab.Folders, null -> Unit
-                            LibraryTab.Playlists -> {
-                                IconButton(onClick = { showNewPlaylist = true }) {
-                                    Icon(painterResource(R.drawable.ic_queue_add), contentDescription = stringResource(R.string.new_playlist))
-                                }
-                                SortMenu(
-                                    order = state.playlistSort,
-                                    fields = PlaylistSortField.entries,
-                                    labelOf = { it.label() },
-                                    onChange = viewModel::setPlaylistSort,
-                                )
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = onOpenSearch) {
+                        Icon(painterResource(R.drawable.ic_search), contentDescription = stringResource(R.string.search))
+                    }
+                    when (currentTab) {
+                        LibraryTab.Albums -> SortMenu(
+                            order = state.albumSort,
+                            fields = AlbumSortField.entries,
+                            labelOf = { it.label() },
+                            onChange = viewModel::setAlbumSort,
+                        )
+                        LibraryTab.Artists -> SortMenu(
+                            order = state.artistSort,
+                            fields = ArtistSortField.entries,
+                            labelOf = { it.label() },
+                            onChange = viewModel::setArtistSort,
+                        )
+                        LibraryTab.Folders, null -> Unit
+                        LibraryTab.Playlists -> {
+                            IconButton(onClick = { showNewPlaylist = true }) {
+                                Icon(painterResource(R.drawable.ic_queue_add), contentDescription = stringResource(R.string.new_playlist))
                             }
+                            SortMenu(
+                                order = state.playlistSort,
+                                fields = PlaylistSortField.entries,
+                                labelOf = { it.label() },
+                                onChange = viewModel::setPlaylistSort,
+                            )
                         }
-                        LibraryOverflowMenu(onEditTabOrder = { showTabOrder = true }, enabled = tabOrder != null)
-                    },
-                )
-            }
+                    }
+                    LibraryOverflowMenu(onEditTabOrder = { showTabOrder = true }, enabled = tabOrder != null)
+                },
+            )
         },
         bottomBar = {
             Column {
                 // The app shell draws the mini-player over this space.
                 Spacer(Modifier.height(miniPlayerSpace))
                 Box(Modifier.onSizeChanged { onBottomBarHeightChange(with(density) { it.height.toDp() }) }) {
-                    // Selection actions take the tab bar's place; swiping between tabs is off meanwhile.
-                    if (selection.isActive) {
-                        SelectionActionBar(
-                            onPlay = {
-                                viewModel.playSongs(selectedInListOrder(state.songs, selection.ids))
-                                selection.clear()
-                            },
-                            onAddToQueue = {
-                                viewModel.addToQueue(selectedInListOrder(state.songs, selection.ids))
-                                Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
-                                selection.clear()
-                            },
-                            onAddToPlaylist = { addToPlaylist(selectedInListOrder(state.songs, selection.ids).map { it.id }) },
-                            onRemove = null,
-                        )
-                    } else {
-                        LibraryTabBar(
-                            tabs = tabOrder,
-                            selectedIndex = pagerState.currentPage,
-                            onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
-                        )
-                    }
+                    LibraryTabBar(
+                        tabs = tabOrder,
+                        selectedIndex = pagerState.currentPage,
+                        onSelect = { index -> scope.launch { pagerState.animateScrollToPage(index) } },
+                    )
                 }
             }
         },
@@ -205,20 +163,8 @@ fun LibraryScreen(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     key = { tabs[it].name },
-                    userScrollEnabled = !selection.isActive,
                 ) { page ->
                     when (tabs[page]) {
-                        LibraryTab.Songs -> SongsTab(
-                            songs = state.songs,
-                            sort = state.songSort,
-                            onPlay = viewModel::playSong,
-                            onAddToQueue = viewModel::addToQueue,
-                            favoriteIds = state.favoriteIds,
-                            onOpenAlbum = onOpenAlbum,
-                            onOpenArtist = onOpenArtist,
-                            selection = selection,
-                            modifier = Modifier.fillMaxSize(),
-                        )
                         LibraryTab.Albums -> AlbumsTab(state.albums, state.albumSort, onOpenAlbum, Modifier.fillMaxSize())
                         LibraryTab.Artists -> ArtistsTab(state.artists, state.artistSort, onOpenArtist, Modifier.fillMaxSize())
                         LibraryTab.Folders -> FoldersTab(

@@ -18,7 +18,6 @@ import com.thelukez.lzmusic.domain.model.indexOfSong
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.PlaylistSortField
-import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.domain.sort.SortOrder
 import com.thelukez.lzmusic.domain.sort.applySort
 import com.thelukez.lzmusic.playback.PlayerConnection
@@ -32,6 +31,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** [songs] is the whole library in the stored song sort (the All songs playlist's sort). */
 data class LibraryUiState(
     val songs: List<Song> = emptyList(),
     val albums: List<Album> = emptyList(),
@@ -40,10 +40,9 @@ data class LibraryUiState(
     val isLoaded: Boolean = false,
     val isSyncing: Boolean = false,
     val favoriteIds: Set<Long> = emptySet(),
-    val songSort: SortOrder<SongSortField> = SortOrder(SongSortField.Title),
     val albumSort: SortOrder<AlbumSortField> = SortOrder(AlbumSortField.Title),
     val artistSort: SortOrder<ArtistSortField> = SortOrder(ArtistSortField.Name),
-    /** Favorites, Recently added, Most played, Recently played, in that order. */
+    /** All songs, Favorites, Recently added, Most played, Recently played, in that order. */
     val builtInPlaylists: List<PlaylistSummary> = emptyList(),
     /** Sorted by [playlistSort]. */
     val userPlaylists: List<PlaylistSummary> = emptyList(),
@@ -75,7 +74,8 @@ class LibraryViewModel @Inject constructor(
         repo.requestSync()
     }
 
-    private val songs = combine(repo.songs, settings.songSort) { list, order -> list.applySort(order) to order }
+    // The Folders tab's root songs use the song sort that the All songs playlist sets.
+    private val songs = combine(repo.songs, settings.songSort) { list, order -> list.applySort(order) }
         .flowOn(defaultDispatcher)
     private val albums = combine(repo.albums, settings.albumSort) { list, order -> list.applySort(order) to order }
         .flowOn(defaultDispatcher)
@@ -87,12 +87,11 @@ class LibraryViewModel @Inject constructor(
 
     private val lists = combine(songs, albums, artists, repo.folderChildren("")) { songs, albums, artists, rootFolders ->
         LibraryUiState(
-            songs = songs.first,
+            songs = songs,
             albums = albums.first,
             artists = artists.first,
             rootFolders = rootFolders,
             isLoaded = true,
-            songSort = songs.second,
             albumSort = albums.second,
             artistSort = artists.second,
         )
@@ -114,33 +113,17 @@ class LibraryViewModel @Inject constructor(
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
-    /** Queues the whole Songs list and starts at [song]; does nothing when the song left the list meanwhile. */
-    fun playSong(song: Song) = playFrom(uiState.value.songs, song)
-
-    /** Queues the songs in the storage root and starts at [song]. */
-    fun playRootFolderSong(song: Song) = playFrom(uiState.value.rootSongs, song)
-
-    /** The list can change between the tap and here, so the index is resolved now, not when the row was drawn. */
-    private fun playFrom(songs: List<Song>, song: Song) {
+    /**
+     * Queues the songs in the storage root and starts at [song]. The list can change between the tap and
+     * here, so the index is resolved now, not when the row was drawn.
+     */
+    fun playRootFolderSong(song: Song) {
+        val songs = uiState.value.rootSongs
         val index = songs.indexOfSong(song)
         if (index >= 0) player.playSongs(songs, index)
     }
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
-
-    /** Queues [songs] in the order given. */
-    fun addToQueue(songs: List<Song>) {
-        if (songs.isNotEmpty()) player.addToQueue(songs)
-    }
-
-    /** Plays [songs] from the first one, in the order given. */
-    fun playSongs(songs: List<Song>) {
-        if (songs.isNotEmpty()) player.playSongs(songs, 0)
-    }
-
-    fun setSongSort(order: SortOrder<SongSortField>) {
-        viewModelScope.launch { settings.setSongSort(order) }
-    }
 
     fun setAlbumSort(order: SortOrder<AlbumSortField>) {
         viewModelScope.launch { settings.setAlbumSort(order) }

@@ -34,10 +34,29 @@ class FakePlaylistRepositoryTest {
         repo.remove(PlaylistKey.Favorites, listOf(3))
         assertEquals(listOf(2L, 1L), repo.songs(PlaylistKey.Favorites).first().map { it.id })
         assertEquals(
-            listOf(PlaylistKey.Favorites, PlaylistKey.RecentlyAdded, PlaylistKey.MostPlayed, PlaylistKey.RecentlyPlayed),
+            listOf(
+                PlaylistKey.AllSongs,
+                PlaylistKey.Favorites,
+                PlaylistKey.RecentlyAdded,
+                PlaylistKey.MostPlayed,
+                PlaylistKey.RecentlyPlayed,
+            ),
             repo.builtIns.first().map { it.key },
         )
-        assertEquals(2, repo.builtIns.first().first().songCount)
+        assertEquals(listOf(3, 2), repo.builtIns.first().take(2).map { it.songCount })
+    }
+
+    @Test fun allSongsIsTheLibrary() = runTest {
+        assertEquals(listOf(1L, 2L, 3L), repo.songs(PlaylistKey.AllSongs).first().map { it.id })
+        assertEquals(3, repo.summary(PlaylistKey.AllSongs).first()?.songCount)
+    }
+
+    @Test(expected = IllegalArgumentException::class) fun addToAllSongsThrows() = runTest {
+        repo.add(PlaylistKey.AllSongs, listOf(1))
+    }
+
+    @Test(expected = IllegalArgumentException::class) fun removeFromAllSongsThrows() = runTest {
+        repo.remove(PlaylistKey.AllSongs, listOf(1))
     }
 
     @Test fun moveKeepsHiddenSlots() = runTest {

@@ -47,6 +47,7 @@ import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.PlaylistKey
 import com.thelukez.lzmusic.domain.model.PlaylistSummary
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.ui.components.RowSelection
 import com.thelukez.lzmusic.ui.components.SelectionActionBar
 import com.thelukez.lzmusic.ui.components.SelectionTopBar
@@ -58,16 +59,19 @@ import com.thelukez.lzmusic.ui.components.rememberSongSelection
 import com.thelukez.lzmusic.ui.components.selectedInListOrder
 import com.thelukez.lzmusic.ui.detail.DetailTopBar
 import com.thelukez.lzmusic.ui.detail.PlayShuffleButtons
+import com.thelukez.lzmusic.ui.library.SortMenu
+import com.thelukez.lzmusic.ui.library.label
 import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
 /** Items in front of the songs in the list: the header. */
-private const val HEADER_ITEMS = 1
+internal const val HEADER_ITEMS = 1
 
 /**
  * One playlist: header with Play and Shuffle, then its songs. User playlists can be renamed, deleted and
  * reordered by dragging; Favorites and user playlists can remove songs; the automatic playlists are read-only.
+ * All songs is read-only too, but has the song sort menu and the A-Z fast scroller.
  */
 @Composable
 fun PlaylistDetailScreen(
@@ -105,6 +109,14 @@ fun PlaylistDetailScreen(
                     title = "",
                     onBack = onBack,
                     actions = {
+                        state.sort?.let { sort ->
+                            SortMenu(
+                                order = sort,
+                                fields = SongSortField.entries,
+                                labelOf = { it.label() },
+                                onChange = viewModel::setSort,
+                            )
+                        }
                         if (state.isUser && summary != null) {
                             PlaylistMenu(onRename = { showRename = true }, onDelete = { showDelete = true })
                         }
@@ -137,7 +149,23 @@ fun PlaylistDetailScreen(
             }
         },
     ) { innerPadding ->
-        if (summary != null) {
+        val sort = state.sort
+        if (summary != null && sort != null) {
+            AllSongsList(
+                songs = state.songs,
+                sort = sort,
+                onPlay = viewModel::playSong,
+                onAddToQueue = { viewModel.addToQueue(listOf(it)) },
+                favoriteIds = state.favoriteIds,
+                onOpenAlbum = onOpenAlbum,
+                onOpenArtist = onOpenArtist,
+                selection = selection,
+                header = {
+                    PlaylistHeader(summary, state.songs.size, state.totalDurationMs, onPlay = viewModel::play, onShuffle = viewModel::shuffle)
+                },
+                modifier = Modifier.fillMaxSize().padding(innerPadding),
+            )
+        } else if (summary != null) {
             PlaylistSongs(
                 summary = summary,
                 songs = state.songs,

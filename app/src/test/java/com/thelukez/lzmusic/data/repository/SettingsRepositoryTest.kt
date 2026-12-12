@@ -97,9 +97,9 @@ class SettingsRepositoryTest {
 
     @Test fun tabOrderIsStoredByNameAndRoundTrips() = runTest {
         val dataStore = dataStore()
-        val order = listOf(LibraryTab.Songs, LibraryTab.Folders, LibraryTab.Playlists, LibraryTab.Albums, LibraryTab.Artists)
+        val order = listOf(LibraryTab.Folders, LibraryTab.Playlists, LibraryTab.Albums, LibraryTab.Artists)
         SettingsRepository(dataStore).setLibraryTabOrder(order)
-        assertEquals("Songs,Folders,Playlists,Albums,Artists", dataStore.data.first()[stringPreferencesKey("library_tab_order")])
+        assertEquals("Folders,Playlists,Albums,Artists", dataStore.data.first()[stringPreferencesKey("library_tab_order")])
         assertEquals(order, SettingsRepository(dataStore).libraryTabOrder.first())
     }
 
@@ -107,7 +107,16 @@ class SettingsRepositoryTest {
         val dataStore = dataStore()
         dataStore.edit { it[stringPreferencesKey("library_tab_order")] = "Folders,Radio,Folders" }
         assertEquals(
-            listOf(LibraryTab.Folders, LibraryTab.Playlists, LibraryTab.Songs, LibraryTab.Albums, LibraryTab.Artists),
+            listOf(LibraryTab.Folders, LibraryTab.Playlists, LibraryTab.Albums, LibraryTab.Artists),
+            SettingsRepository(dataStore).libraryTabOrder.first(),
+        )
+    }
+
+    @Test fun orderStoredWithTheOldSongsTabLosesOnlyThatTab() = runTest {
+        val dataStore = dataStore()
+        dataStore.edit { it[stringPreferencesKey("library_tab_order")] = "Artists,Songs,Playlists,Albums,Folders" }
+        assertEquals(
+            listOf(LibraryTab.Artists, LibraryTab.Playlists, LibraryTab.Albums, LibraryTab.Folders),
             SettingsRepository(dataStore).libraryTabOrder.first(),
         )
     }

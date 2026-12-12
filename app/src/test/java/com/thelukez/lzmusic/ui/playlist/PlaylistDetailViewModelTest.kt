@@ -1,12 +1,16 @@
 package com.thelukez.lzmusic.ui.playlist
 
 import com.thelukez.lzmusic.data.repository.CreateResult
+import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.domain.PlaylistNameError
 import com.thelukez.lzmusic.domain.model.PlaylistKey
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.sort.SongSortField
+import com.thelukez.lzmusic.domain.sort.SortOrder
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.FakePlaylistRepository
+import com.thelukez.lzmusic.testing.InMemoryPreferencesDataStore
 import com.thelukez.lzmusic.testing.MainDispatcherRule
 import com.thelukez.lzmusic.testing.song
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,9 +34,10 @@ class PlaylistDetailViewModelTest {
 
     private val repo = FakePlaylistRepository(MutableStateFlow(listOf(song(1, durationMs = 1_000), song(2, durationMs = 2_500), song(3))))
     private val player = FakePlayerConnection()
+    private val settings = SettingsRepository(InMemoryPreferencesDataStore())
 
     private fun TestScope.vm(key: PlaylistKey): PlaylistDetailViewModel {
-        val vm = PlaylistDetailViewModel(key, repo, player, FakeFavoritesRepository())
+        val vm = PlaylistDetailViewModel(key, repo, player, FakeFavoritesRepository(), settings, main.dispatcher)
         backgroundScope.launch { vm.uiState.collect {} }
         settle()
         return vm
@@ -55,6 +60,55 @@ class PlaylistDetailViewModelTest {
         assertFalse(s.canRemove)
         assertFalse(s.canReorder)
         assertFalse(s.isUser)
+    }
+
+    @Test fun allSongsIsReadOnlyAndSortable() = runTest(main.dispatcher) {
+        val s = vm(PlaylistKey.AllSongs).uiState.first { it.summary != null }
+        assertFalse(s.canRemove)
+        assertFalse(s.canReorder)
+        assertFalse(s.isUser)
+        assertEquals(SortOrder(SongSortField.Title), s.sort)
+        assertEquals(3, s.summary?.songCount)
+        assertEquals(listOf(1L, 2L, 3L), s.songs.map(Song::id))
+    }
+
+    @Test fun allSongsFollowsTheStoredSongSort() = runTest(main.dispatcher) {
+        settings.setSongSort(SortOrder(SongSortField.Duration, descending = true))
+        val s = vm(PlaylistKey.AllSongs).uiState.value
+        assertEquals(listOf(3L, 2L, 1L), s.songs.map(Song::id))
+        assertEquals(SortOrder(SongSortField.Duration, descending = true), s.sort)
+    }
+
+    @Test fun allSongsSortChangeIsStoredAndQueuesTheSortedList() = runTest(main.dispatcher) {
+        val vm = vm(PlaylistKey.AllSongs)
+        vm.setSort(SortOrder(SongSortField.Duration, descending = true))
+        settle()
+        assertEquals(SortOrder(SongSortField.Duration, descending = true), settings.songSort.first())
+        assertEquals(listOf(3L, 2L, 1L), vm.uiState.value.songs.map(Song::id))
+        vm.playSong(song(2, durationMs = 2_500))
+        assertEquals(listOf(3L, 2L, 1L) to 1, player.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun allSongsIgnoresRenameDeleteRemoveAndMove() = runTest(main.dispatcher) {
+        val vm = vm(PlaylistKey.AllSongs)
+        var closedCount = 0
+        backgroundScope.launch { vm.closed.collect { closedCount++ } }
+        assertNull(vm.rename("Mine"))
+        vm.delete()
+        vm.remove(listOf(1))
+        vm.move(0, 2)
+        settle()
+        assertEquals(0, closedCount)
+        assertNull(vm.uiState.value.summary?.name)
+        assertEquals(listOf(1L, 2L, 3L), vm.uiState.value.songs.map(Song::id))
+        assertTrue(repo.names.value.isEmpty())
+    }
+
+    @Test fun otherPlaylistsKeepTheirOrderAndHaveNoSort() = runTest(main.dispatcher) {
+        settings.setSongSort(SortOrder(SongSortField.Duration, descending = true))
+        val s = vm(createPlaylist("Mix", listOf(1, 3, 2))).uiState.value
+        assertEquals(listOf(1L, 3L, 2L), s.songs.map(Song::id))
+        assertNull(s.sort)
     }
 
     @Test fun favoritesCanRemoveButNotReorder() = runTest(main.dispatcher) {

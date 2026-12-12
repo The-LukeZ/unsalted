@@ -40,12 +40,14 @@ class FakePlaylistRepository(
     private var nextId = 1L
 
     override val builtIns: Flow<List<PlaylistSummary>> = combine(
+        songs(PlaylistKey.AllSongs),
         songs(PlaylistKey.Favorites),
         songs(PlaylistKey.RecentlyAdded),
         songs(PlaylistKey.MostPlayed),
         songs(PlaylistKey.RecentlyPlayed),
-    ) { favorites, added, mostPlayed, recentlyPlayed ->
+    ) { all, favorites, added, mostPlayed, recentlyPlayed ->
         listOf(
+            builtInSummary(PlaylistKey.AllSongs, all),
             builtInSummary(PlaylistKey.Favorites, favorites),
             builtInSummary(PlaylistKey.RecentlyAdded, added),
             builtInSummary(PlaylistKey.MostPlayed, mostPlayed),
@@ -67,6 +69,7 @@ class FakePlaylistRepository(
 
     override fun songs(key: PlaylistKey): Flow<List<Song>> = when (key) {
         is PlaylistKey.User -> combine(entries, library) { entries, library -> visible(entries[key.id].orEmpty(), library) }
+        PlaylistKey.AllSongs -> library
         PlaylistKey.Favorites -> combine(favoriteIds, library) { ids, library -> visible(ids, library) }
         PlaylistKey.RecentlyAdded -> library.map { songs ->
             songs.sortedWith(compareByDescending<Song> { it.dateAddedSec }.thenByDescending { it.id })

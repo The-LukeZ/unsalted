@@ -127,6 +127,7 @@
     <string name="add_to_playlist">Add to playlist</string>
     <string name="remove_from_playlist">Remove from playlist</string>
     <string name="new_playlist">New playlist</string>
+    <string name="playlist_all_songs">All songs</string>
     <string name="playlist_favorites">Favorites</string>
     <string name="playlist_recently_added">Recently added</string>
     <string name="playlist_most_played">Most played</string>

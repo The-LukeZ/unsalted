@@ -72,7 +72,7 @@ private const val COLLAPSED_ROWS = 5
 
 /**
  * Search over songs, albums and artists while typing. The field is focused when the screen opens with no
- * query yet. Song rows behave as in the Songs tab: options sheet, swipe to queue and multi-select.
+ * query yet. Song rows behave as in All songs: options sheet, swipe to queue and multi-select.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

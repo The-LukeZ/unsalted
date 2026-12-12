@@ -40,7 +40,6 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @StringRes
 fun LibraryTab.label(): Int = when (this) {
     LibraryTab.Playlists -> R.string.tab_playlists
-    LibraryTab.Songs -> R.string.tab_songs
     LibraryTab.Albums -> R.string.tab_albums
     LibraryTab.Artists -> R.string.tab_artists
     LibraryTab.Folders -> R.string.tab_folders
@@ -49,7 +48,6 @@ fun LibraryTab.label(): Int = when (this) {
 @DrawableRes
 fun LibraryTab.icon(): Int = when (this) {
     LibraryTab.Playlists -> R.drawable.ic_queue_music
-    LibraryTab.Songs -> R.drawable.ic_music_note
     LibraryTab.Albums -> R.drawable.ic_album
     LibraryTab.Artists -> R.drawable.ic_person
     LibraryTab.Folders -> R.drawable.ic_folder

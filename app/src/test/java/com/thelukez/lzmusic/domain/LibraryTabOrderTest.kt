@@ -4,13 +4,12 @@ import com.thelukez.lzmusic.domain.LibraryTab.Albums
 import com.thelukez.lzmusic.domain.LibraryTab.Artists
 import com.thelukez.lzmusic.domain.LibraryTab.Folders
 import com.thelukez.lzmusic.domain.LibraryTab.Playlists
-import com.thelukez.lzmusic.domain.LibraryTab.Songs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LibraryTabOrderTest {
     @Test fun defaultOrderIsPlaylistsFirst() {
-        assertEquals(listOf(Playlists, Songs, Albums, Artists, Folders), LibraryTabOrder.Default)
+        assertEquals(listOf(Playlists, Albums, Artists, Folders), LibraryTabOrder.Default)
     }
 
     @Test fun nothingStoredGivesTheDefault() {
@@ -19,31 +18,39 @@ class LibraryTabOrderTest {
     }
 
     @Test fun storedOrderRoundTrips() {
-        val order = listOf(Folders, Songs, Playlists, Artists, Albums)
-        assertEquals("Folders,Songs,Playlists,Artists,Albums", LibraryTabOrder.encode(order))
+        val order = listOf(Folders, Playlists, Artists, Albums)
+        assertEquals("Folders,Playlists,Artists,Albums", LibraryTabOrder.encode(order))
         assertEquals(order, LibraryTabOrder.decode(LibraryTabOrder.encode(order)))
     }
 
     @Test fun unknownNamesAreDropped() {
         assertEquals(
-            listOf(Songs, Playlists, Albums, Artists, Folders),
-            LibraryTabOrder.sanitize(listOf("Songs", "Podcasts", "", "songs", "Playlists")),
+            listOf(Artists, Playlists, Albums, Folders),
+            LibraryTabOrder.sanitize(listOf("Artists", "Podcasts", "", "artists", "Playlists")),
+        )
+    }
+
+    /** The Songs tab became the All songs playlist; orders stored before that keep the other tabs' places. */
+    @Test fun storedSongsTabIsDropped() {
+        assertEquals(
+            listOf(Folders, Playlists, Albums, Artists),
+            LibraryTabOrder.decode("Songs,Folders,Playlists,Albums,Artists"),
         )
     }
 
     @Test fun missingTabsAreAppendedInDefaultOrder() {
-        assertEquals(listOf(Artists, Playlists, Songs, Albums, Folders), LibraryTabOrder.sanitize(listOf("Artists")))
+        assertEquals(listOf(Artists, Playlists, Albums, Folders), LibraryTabOrder.sanitize(listOf("Artists")))
     }
 
     @Test fun duplicatesKeepTheFirstPlace() {
         assertEquals(
-            listOf(Albums, Songs, Playlists, Artists, Folders),
-            LibraryTabOrder.sanitize(listOf("Albums", "Songs", "Albums", "Songs")),
+            listOf(Albums, Folders, Playlists, Artists),
+            LibraryTabOrder.sanitize(listOf("Albums", "Folders", "Albums", "Folders")),
         )
     }
 
     @Test fun corruptValueStillShowsEveryTabOnce() {
-        for (bad in listOf(",,,", "Songs,,Songs", " Albums , Folders ", "Playlists;Songs", "\u0000")) {
+        for (bad in listOf(",,,", "Folders,,Folders", " Albums , Folders ", "Playlists;Albums", "Songs", "\u0000")) {
             val order = LibraryTabOrder.decode(bad)
             assertEquals(bad, LibraryTab.entries.toSet(), order.toSet())
             assertEquals(bad, LibraryTab.entries.size, order.size)
@@ -51,14 +58,14 @@ class LibraryTabOrderTest {
     }
 
     @Test fun moveShiftsTheOthers() {
-        val list = listOf(Playlists, Songs, Albums, Artists, Folders)
-        assertEquals(listOf(Songs, Albums, Playlists, Artists, Folders), list.moved(0, 2))
-        assertEquals(listOf(Folders, Playlists, Songs, Albums, Artists), list.moved(4, 0))
+        val list = listOf(Playlists, Albums, Artists, Folders)
+        assertEquals(listOf(Albums, Artists, Playlists, Folders), list.moved(0, 2))
+        assertEquals(listOf(Folders, Playlists, Albums, Artists), list.moved(3, 0))
         assertEquals(list, list.moved(3, 3))
     }
 
     @Test fun moveOutOfRangeChangesNothing() {
-        val list = listOf(Playlists, Songs)
+        val list = listOf(Playlists, Albums)
         assertEquals(list, list.moved(-1, 0))
         assertEquals(list, list.moved(0, 2))
     }

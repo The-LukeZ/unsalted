@@ -4,6 +4,7 @@ import com.thelukez.lzmusic.data.db.FavoriteDao
 import com.thelukez.lzmusic.data.db.PlaylistDao
 import com.thelukez.lzmusic.data.db.PlaylistEntity
 import com.thelukez.lzmusic.data.db.PlaylistSummaryRow
+import com.thelukez.lzmusic.data.db.SongDao
 import com.thelukez.lzmusic.data.db.SongEntity
 import com.thelukez.lzmusic.domain.NameCheck
 import com.thelukez.lzmusic.domain.PlaylistNameError
@@ -26,17 +27,20 @@ import javax.inject.Singleton
 class RoomPlaylistRepository @Inject constructor(
     private val dao: PlaylistDao,
     private val favoriteDao: FavoriteDao,
+    private val songDao: SongDao,
 ) : PlaylistRepository {
     /** Keeps "check the name, then write" atomic, so two quick creates cannot both pass the duplicate check. */
     private val nameLock = Mutex()
 
     override val builtIns: Flow<List<PlaylistSummary>> = combine(
+        songEntities(PlaylistKey.AllSongs),
         songEntities(PlaylistKey.Favorites),
         songEntities(PlaylistKey.RecentlyAdded),
         songEntities(PlaylistKey.MostPlayed),
         songEntities(PlaylistKey.RecentlyPlayed),
-    ) { favorites, added, mostPlayed, recentlyPlayed ->
+    ) { all, favorites, added, mostPlayed, recentlyPlayed ->
         listOf(
+            builtInSummary(PlaylistKey.AllSongs, all),
             builtInSummary(PlaylistKey.Favorites, favorites),
             builtInSummary(PlaylistKey.RecentlyAdded, added),
             builtInSummary(PlaylistKey.MostPlayed, mostPlayed),
@@ -102,6 +106,8 @@ class RoomPlaylistRepository @Inject constructor(
 
     private fun songEntities(key: PlaylistKey): Flow<List<SongEntity>> = when (key) {
         is PlaylistKey.User -> dao.observeSongs(key.id)
+        // The library itself, in title order; the detail screen applies the stored song sort.
+        PlaylistKey.AllSongs -> songDao.observeSongs()
         PlaylistKey.Favorites -> favoriteDao.observeFavoriteSongs()
         PlaylistKey.RecentlyAdded -> dao.observeRecentlyAdded(AUTO_PLAYLIST_LIMIT)
         PlaylistKey.MostPlayed -> dao.observeMostPlayed(AUTO_PLAYLIST_LIMIT)

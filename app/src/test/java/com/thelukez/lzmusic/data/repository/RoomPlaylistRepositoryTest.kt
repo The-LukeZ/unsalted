@@ -34,7 +34,7 @@ class RoomPlaylistRepositoryTest {
             .build()
         songDao = db.songDao()
         favoriteDao = db.favoriteDao()
-        repo = RoomPlaylistRepository(db.playlistDao(), favoriteDao)
+        repo = RoomPlaylistRepository(db.playlistDao(), favoriteDao, songDao)
     }
 
     @After fun tearDown() = db.close()
@@ -126,10 +126,34 @@ class RoomPlaylistRepositoryTest {
         favoriteDao.insert(FavoriteEntity(99, addedAtMs = 20))
         val builtIns = repo.builtIns.first()
         assertEquals(
-            listOf(PlaylistKey.Favorites, PlaylistKey.RecentlyAdded, PlaylistKey.MostPlayed, PlaylistKey.RecentlyPlayed),
+            listOf(
+                PlaylistKey.AllSongs,
+                PlaylistKey.Favorites,
+                PlaylistKey.RecentlyAdded,
+                PlaylistKey.MostPlayed,
+                PlaylistKey.RecentlyPlayed,
+            ),
             builtIns.map { it.key },
         )
-        assertEquals(listOf(1, 2, 0, 0), builtIns.map { it.songCount })
+        assertEquals(listOf(2, 1, 2, 0, 0), builtIns.map { it.songCount })
+    }
+
+    @Test fun allSongsHoldsTheWholeLibraryUncapped() = runTest {
+        songDao.applySync((1L..(AUTO_PLAYLIST_LIMIT + 5L)).map { songEntity(it) }, emptyList())
+        assertEquals(AUTO_PLAYLIST_LIMIT + 5, repo.songs(PlaylistKey.AllSongs).first().size)
+        val summary = repo.summary(PlaylistKey.AllSongs).first()!!
+        assertEquals(AUTO_PLAYLIST_LIMIT + 5, summary.songCount)
+        assertNull(summary.name)
+    }
+
+    @Test(expected = IllegalArgumentException::class) fun addToAllSongsThrows() = runTest {
+        insertSongs(1)
+        repo.add(PlaylistKey.AllSongs, listOf(1))
+    }
+
+    @Test(expected = IllegalArgumentException::class) fun removeFromAllSongsThrows() = runTest {
+        insertSongs(1)
+        repo.remove(PlaylistKey.AllSongs, listOf(1))
     }
 
     @Test fun recentlyAddedIsCappedAtLimit() = runTest {

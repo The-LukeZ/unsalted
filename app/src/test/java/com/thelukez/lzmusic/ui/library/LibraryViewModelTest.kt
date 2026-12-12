@@ -75,16 +75,6 @@ class LibraryViewModelTest {
         assertEquals("Music", vm.uiState.value.rootFolders.single().name)
     }
 
-    @Test fun tappingSongQueuesWholeList() = runTest(main.dispatcher) {
-        val repo = FakeLibraryRepository().apply { songsFlow.value = listOf(song(1), song(2), song(3)) }
-        val conn = FakePlayerConnection()
-        val vm = viewModel(repo, conn, FakeFavoritesRepository())
-        backgroundScope.launch { vm.uiState.collect {} }
-        advanceUntilIdle()
-        vm.playSong(song(2))
-        assertEquals(listOf(1L, 2L, 3L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
-    }
-
     @Test fun rootFolderSongQueuesOnlyRootSongs() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply {
             songsFlow.value = listOf(song(1, relativePath = "Music/"), song(2, relativePath = ""), song(3, relativePath = ""))
@@ -95,20 +85,6 @@ class LibraryViewModelTest {
         advanceUntilIdle()
         vm.playRootFolderSong(song(3, relativePath = ""))
         assertEquals(listOf(2L, 3L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
-    }
-
-    @Test fun tappedSongIsFoundInTheListAsItIsWhenTheTapArrives() = runTest(main.dispatcher) {
-        val repo = FakeLibraryRepository().apply { songsFlow.value = listOf(song(1), song(2), song(3)) }
-        val conn = FakePlayerConnection()
-        val vm = viewModel(repo, conn, FakeFavoritesRepository())
-        backgroundScope.launch { vm.uiState.collect {} }
-        advanceUntilIdle()
-        val tapped = vm.uiState.value.songs[2]
-        // A new song appears in front before the tap is handled: index 2 is now another song.
-        repo.songsFlow.value = listOf(song(0), song(1), song(2), song(3))
-        advanceUntilIdle()
-        vm.playSong(tapped)
-        assertEquals(listOf(0L, 1L, 2L, 3L) to 3, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
     }
 
     @Test fun tappedRootSongIsFoundInTheListAsItIsWhenTheTapArrives() = runTest(main.dispatcher) {
@@ -124,19 +100,6 @@ class LibraryViewModelTest {
         advanceUntilIdle()
         vm.playRootFolderSong(tapped)
         assertEquals(listOf(0L, 1L, 2L) to 2, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
-    }
-
-    @Test fun tappingASongThatLeftTheListPlaysNothing() = runTest(main.dispatcher) {
-        val repo = FakeLibraryRepository().apply { songsFlow.value = listOf(song(1), song(2)) }
-        val conn = FakePlayerConnection()
-        val vm = viewModel(repo, conn, FakeFavoritesRepository())
-        backgroundScope.launch { vm.uiState.collect {} }
-        advanceUntilIdle()
-        val tapped = vm.uiState.value.songs[1]
-        repo.songsFlow.value = listOf(song(1))
-        advanceUntilIdle()
-        vm.playSong(tapped)
-        assertEquals(null, conn.lastPlay)
     }
 
     @Test fun addToQueueSendsSingleSong() {
@@ -160,17 +123,24 @@ class LibraryViewModelTest {
         assertEquals(setOf(5L), vm.uiState.value.favoriteIds)
     }
 
-    @Test fun songsFollowStoredSort() = runTest(main.dispatcher) {
+    /** The Folders tab's root songs use the stored song sort, the one the All songs playlist sets. */
+    @Test fun rootSongsFollowTheStoredSongSort() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply {
-            songsFlow.value = listOf(song(1, durationMs = 100), song(2, durationMs = 300), song(3, durationMs = 200))
+            songsFlow.value = listOf(
+                song(1, durationMs = 100, relativePath = ""),
+                song(2, durationMs = 300, relativePath = ""),
+                song(3, durationMs = 200, relativePath = ""),
+            )
         }
         val settings = SettingsRepository(InMemoryPreferencesDataStore())
         settings.setSongSort(SortOrder(SongSortField.Duration, descending = true))
         val vm = viewModel(repo, FakePlayerConnection(), FakeFavoritesRepository(), settings)
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
-        assertEquals(listOf(2L, 3L, 1L), vm.uiState.value.songs.map(Song::id))
-        assertEquals(SortOrder(SongSortField.Duration, descending = true), vm.uiState.value.songSort)
+        assertEquals(listOf(2L, 3L, 1L), vm.uiState.value.rootSongs.map(Song::id))
+        settings.setSongSort(SortOrder(SongSortField.Duration))
+        advanceUntilIdle()
+        assertEquals(listOf(1L, 3L, 2L), vm.uiState.value.rootSongs.map(Song::id))
     }
 
     @Test fun changingSortReordersAndRemembersIt() = runTest(main.dispatcher) {
@@ -193,43 +163,6 @@ class LibraryViewModelTest {
         assertEquals(SortOrder(AlbumSortField.Year), settings.albumSort.first())
     }
 
-    @Test fun tappingSongQueuesTheSortedList() = runTest(main.dispatcher) {
-        val repo = FakeLibraryRepository().apply {
-            songsFlow.value = listOf(song(1, durationMs = 100), song(2, durationMs = 300), song(3, durationMs = 200))
-        }
-        val conn = FakePlayerConnection()
-        val vm = viewModel(repo, conn, FakeFavoritesRepository())
-        backgroundScope.launch { vm.uiState.collect {} }
-        vm.setSongSort(SortOrder(SongSortField.Duration))
-        advanceUntilIdle()
-        vm.playSong(song(3))
-        assertEquals(listOf(1L, 3L, 2L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
-    }
-
-    @Test fun playSongsStartsAtTheFirstSongInTheOrderGiven() {
-        val conn = FakePlayerConnection()
-        val vm = viewModel(FakeLibraryRepository(), conn, FakeFavoritesRepository())
-        vm.playSongs(listOf(song(3), song(1)))
-        assertEquals(listOf(3L, 1L), conn.lastPlay!!.songs.map(Song::id))
-        assertEquals(0, conn.lastPlay!!.startIndex)
-    }
-
-    @Test fun addToQueueSendsTheWholeListInOrder() {
-        val conn = FakePlayerConnection()
-        val vm = viewModel(FakeLibraryRepository(), conn, FakeFavoritesRepository())
-        vm.addToQueue(listOf(song(3), song(1)))
-        assertEquals(listOf(3L, 1L), conn.lastAddToQueue!!.map(Song::id))
-    }
-
-    @Test fun emptyListsPlayAndQueueNothing() {
-        val conn = FakePlayerConnection()
-        val vm = viewModel(FakeLibraryRepository(), conn, FakeFavoritesRepository())
-        vm.playSongs(emptyList())
-        vm.addToQueue(emptyList())
-        assertEquals(null, conn.lastPlay)
-        assertEquals(null, conn.lastAddToQueue)
-    }
-
     @Test fun playlistsTabBuiltInsFirstThenSortedUsers() = runTest(main.dispatcher) {
         val playlists = FakePlaylistRepository()
         playlists.create("b")
@@ -239,7 +172,13 @@ class LibraryViewModelTest {
         advanceUntilIdle()
         val state = vm.uiState.value
         assertEquals(
-            listOf(PlaylistKey.Favorites, PlaylistKey.RecentlyAdded, PlaylistKey.MostPlayed, PlaylistKey.RecentlyPlayed),
+            listOf(
+                PlaylistKey.AllSongs,
+                PlaylistKey.Favorites,
+                PlaylistKey.RecentlyAdded,
+                PlaylistKey.MostPlayed,
+                PlaylistKey.RecentlyPlayed,
+            ),
             state.builtInPlaylists.map { it.key },
         )
         assertEquals(listOf("A", "b"), state.userPlaylists.map { it.name })
@@ -271,7 +210,7 @@ class LibraryViewModelTest {
         advanceUntilIdle()
         assertEquals(LibraryTabOrder.Default, vm.tabOrder.value)
 
-        val order = listOf(LibraryTab.Artists, LibraryTab.Playlists, LibraryTab.Songs, LibraryTab.Albums, LibraryTab.Folders)
+        val order = listOf(LibraryTab.Artists, LibraryTab.Playlists, LibraryTab.Albums, LibraryTab.Folders)
         vm.setTabOrder(order)
         advanceUntilIdle()
         assertEquals(order, vm.tabOrder.value)

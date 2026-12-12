@@ -1,4 +1,4 @@
-package com.thelukez.lzmusic.ui.library
+package com.thelukez.lzmusic.ui.playlist
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,8 +21,12 @@ import com.thelukez.lzmusic.ui.components.SongRow
 import com.thelukez.lzmusic.ui.components.SongSelection
 import kotlinx.coroutines.launch
 
+/**
+ * The All songs playlist's list (the former Songs tab): [header], then the songs in [sort] order, with the
+ * A-Z fast scroller on name sorts. Rows swipe to queue, long-press for options and join [selection].
+ */
 @Composable
-fun SongsTab(
+fun AllSongsList(
     songs: List<Song>,
     sort: SortOrder<SongSortField>,
     onPlay: (Song) -> Unit,
@@ -31,6 +35,7 @@ fun SongsTab(
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
     selection: SongSelection,
+    header: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -41,6 +46,7 @@ fun SongsTab(
     }
     Row(modifier) {
         LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = listState) {
+            item(key = "header", contentType = "header") { header() }
             items(songs, key = { it.id }, contentType = { "song" }) { song ->
                 SongRow(
                     song = song,
@@ -61,7 +67,8 @@ fun SongsTab(
         if (showAlphabet) {
             AlphabetScroller(
                 sections = sections,
-                onJump = { index -> scope.launch { listState.scrollToItem(index) } },
+                // Section indices count songs; the header sits in front of them.
+                onJump = { index -> scope.launch { listState.scrollToItem(index + HEADER_ITEMS) } },
                 visible = listState.canScrollForward || listState.canScrollBackward,
             )
         }

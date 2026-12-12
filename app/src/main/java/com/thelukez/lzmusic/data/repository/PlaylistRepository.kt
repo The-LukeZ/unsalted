@@ -16,7 +16,7 @@ sealed interface CreateResult {
 }
 
 interface PlaylistRepository {
-    /** Favorites, RecentlyAdded, MostPlayed, RecentlyPlayed, in that order. */
+    /** AllSongs, Favorites, RecentlyAdded, MostPlayed, RecentlyPlayed, in that order. */
     val builtIns: Flow<List<PlaylistSummary>>
 
     /** In no particular order; the UI sorts. */
@@ -33,10 +33,10 @@ interface PlaylistRepository {
 
     suspend fun delete(id: Long)
 
-    /** Favorites adds hearts. Throws [IllegalArgumentException] when `!key.canAdd`. */
+    /** Favorites adds hearts. Throws [IllegalArgumentException] when `!key.canAdd` (AllSongs and automatic playlists). */
     suspend fun add(key: PlaylistKey, songIds: List<Long>): AddResult
 
-    /** Favorites removes hearts. Throws [IllegalArgumentException] when `!key.canRemove`. */
+    /** Favorites removes hearts. Throws [IllegalArgumentException] when `!key.canRemove` (AllSongs and automatic playlists). */
     suspend fun remove(key: PlaylistKey, songIds: List<Long>)
 
     /** Moves the song at visible index [from] to index [to]. */

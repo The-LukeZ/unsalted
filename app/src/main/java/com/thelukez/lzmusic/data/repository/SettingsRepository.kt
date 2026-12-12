@@ -82,7 +82,7 @@ class SettingsRepository @Inject constructor(
         val SORT_ARTISTS = stringPreferencesKey("sort_artists")
         val SORT_PLAYLISTS = stringPreferencesKey("sort_playlists")
 
-        /** Comma-separated [LibraryTab] names, for example "Playlists,Songs,Albums,Artists,Folders". */
+        /** Comma-separated [LibraryTab] names, for example "Playlists,Albums,Artists,Folders". */
         val LIBRARY_TAB_ORDER = stringPreferencesKey("library_tab_order")
 
         /**

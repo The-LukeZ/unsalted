@@ -2,9 +2,10 @@ package com.thelukez.lzmusic.domain
 
 /**
  * The Library screen's tabs. Declaration order is the default order. The names are stored as the
- * user's tab order, so never rename one.
+ * user's tab order, so never rename one. A former `Songs` tab (now the All songs playlist) may still
+ * be stored; [LibraryTabOrder.sanitize] drops it like any unknown name.
  */
-enum class LibraryTab { Playlists, Songs, Albums, Artists, Folders }
+enum class LibraryTab { Playlists, Albums, Artists, Folders }
 
 /** Reading and writing the user's tab order. Every result holds each tab exactly once. */
 object LibraryTabOrder {

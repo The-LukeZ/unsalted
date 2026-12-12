@@ -8,6 +8,9 @@ const val AUTO_PLAYLIST_LIMIT = 100
 /** Identifies one playlist: a built-in one or a user playlist. Serializable, so it can be a navigation argument. */
 @Serializable
 sealed interface PlaylistKey {
+    /** The whole library, sorted by the stored song sort. Permanent and read-only. */
+    @Serializable data object AllSongs : PlaylistKey
+
     @Serializable data object Favorites : PlaylistKey
 
     @Serializable data object RecentlyAdded : PlaylistKey

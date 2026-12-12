@@ -20,6 +20,7 @@ fun albumArtistLabel(album: Album): String =
 /** The user's name for a user playlist, a string for the built-in ones. */
 @Composable
 fun playlistLabel(playlist: PlaylistSummary): String = playlist.name ?: when (playlist.key) {
+    PlaylistKey.AllSongs -> stringResource(R.string.playlist_all_songs)
     PlaylistKey.Favorites -> stringResource(R.string.playlist_favorites)
     PlaylistKey.RecentlyAdded -> stringResource(R.string.playlist_recently_added)
     PlaylistKey.MostPlayed -> stringResource(R.string.playlist_most_played)
