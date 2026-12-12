@@ -1,0 +1,223 @@
+package com.thelukez.lzmusic.ui.playlist
+
+import com.thelukez.lzmusic.data.repository.CreateResult
+import com.thelukez.lzmusic.domain.PlaylistNameError
+import com.thelukez.lzmusic.domain.model.PlaylistKey
+import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.testing.FakeFavoritesRepository
+import com.thelukez.lzmusic.testing.FakePlayerConnection
+import com.thelukez.lzmusic.testing.FakePlaylistRepository
+import com.thelukez.lzmusic.testing.MainDispatcherRule
+import com.thelukez.lzmusic.testing.song
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PlaylistDetailViewModelTest {
+    @get:Rule val main = MainDispatcherRule()
+
+    private val repo = FakePlaylistRepository(MutableStateFlow(listOf(song(1, durationMs = 1_000), song(2, durationMs = 2_500), song(3))))
+    private val player = FakePlayerConnection()
+
+    private fun TestScope.vm(key: PlaylistKey): PlaylistDetailViewModel {
+        val vm = PlaylistDetailViewModel(key, repo, player, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        settle()
+        return vm
+    }
+
+    /** Runs viewModelScope work and the background collectors, which `advanceUntilIdle` alone skips. */
+    private fun TestScope.settle() {
+        advanceUntilIdle()
+        runCurrent()
+    }
+
+    private suspend fun createPlaylist(name: String, songIds: List<Long> = emptyList()): PlaylistKey.User {
+        val key = (repo.create(name) as CreateResult.Created).key
+        repo.add(key, songIds)
+        return key
+    }
+
+    @Test fun automaticPlaylistIsReadOnly() = runTest(main.dispatcher) {
+        val s = vm(PlaylistKey.MostPlayed).uiState.first { it.summary != null }
+        assertFalse(s.canRemove)
+        assertFalse(s.canReorder)
+        assertFalse(s.isUser)
+    }
+
+    @Test fun favoritesCanRemoveButNotReorder() = runTest(main.dispatcher) {
+        val s = vm(PlaylistKey.Favorites).uiState.first { it.summary != null }
+        assertTrue(s.canRemove)
+        assertFalse(s.canReorder)
+        assertFalse(s.isUser)
+    }
+
+    @Test fun userPlaylistCanRemoveAndReorder() = runTest(main.dispatcher) {
+        val s = vm(createPlaylist("Mix")).uiState.first { it.summary != null }
+        assertTrue(s.canRemove)
+        assertTrue(s.canReorder)
+        assertTrue(s.isUser)
+    }
+
+    @Test fun removeOnFavoritesUnhearts() = runTest(main.dispatcher) {
+        repo.favoriteIds.value = listOf(1, 2)
+        val vm = vm(PlaylistKey.Favorites)
+        assertEquals(listOf(1L, 2L), vm.uiState.value.songs.map(Song::id))
+        vm.remove(listOf(1))
+        settle()
+        assertEquals(listOf(2L), vm.uiState.value.songs.map(Song::id))
+        assertEquals(listOf(2L), repo.favoriteIds.value)
+    }
+
+    @Test fun removeOnAutomaticPlaylistDoesNothing() = runTest(main.dispatcher) {
+        repo.mostPlayedIds.value = listOf(1, 2)
+        val vm = vm(PlaylistKey.MostPlayed)
+        vm.remove(listOf(1))
+        settle()
+        assertEquals(listOf(1L, 2L), vm.uiState.value.songs.map(Song::id))
+    }
+
+    @Test fun removeOnUserPlaylistKeepsOtherSongs() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
+        vm.remove(listOf(2))
+        settle()
+        assertEquals(listOf(1L, 3L), vm.uiState.value.songs.map(Song::id))
+    }
+
+    @Test fun moveReordersAUserPlaylist() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
+        vm.move(0, 2)
+        settle()
+        assertEquals(listOf(2L, 3L, 1L), vm.uiState.value.songs.map(Song::id))
+    }
+
+    @Test fun moveOnFavoritesDoesNothing() = runTest(main.dispatcher) {
+        repo.favoriteIds.value = listOf(1, 2)
+        val vm = vm(PlaylistKey.Favorites)
+        vm.move(0, 1)
+        settle()
+        assertEquals(listOf(1L, 2L), vm.uiState.value.songs.map(Song::id))
+    }
+
+    @Test fun deleteEmitsClosed() = runTest(main.dispatcher) {
+        val key = createPlaylist("Mix", listOf(1))
+        val vm = vm(key)
+        var closedCount = 0
+        backgroundScope.launch { vm.closed.collect { closedCount++ } }
+        settle()
+        assertEquals(0, closedCount)
+        vm.delete()
+        settle()
+        assertEquals(1, closedCount)
+        assertFalse(key.id in repo.names.value)
+    }
+
+    @Test fun playlistDeletedElsewhereEmitsClosed() = runTest(main.dispatcher) {
+        val key = createPlaylist("Mix")
+        val vm = vm(key)
+        var closedCount = 0
+        backgroundScope.launch { vm.closed.collect { closedCount++ } }
+        settle()
+        repo.delete(key.id)
+        settle()
+        assertEquals(1, closedCount)
+    }
+
+    @Test fun closedEventIsKeptUntilSomeoneCollects() = runTest(main.dispatcher) {
+        val key = createPlaylist("Mix")
+        val vm = vm(key)
+        vm.delete()
+        settle()
+        assertEquals(Unit, vm.closed.first())
+    }
+
+    @Test fun builtInPlaylistNeverCloses() = runTest(main.dispatcher) {
+        val vm = vm(PlaylistKey.Favorites)
+        var closedCount = 0
+        backgroundScope.launch { vm.closed.collect { closedCount++ } }
+        settle()
+        assertEquals(0, closedCount)
+    }
+
+    @Test fun totalDurationSumsVisibleSongs() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2)))
+        assertEquals(3_500L, vm.uiState.value.totalDurationMs)
+    }
+
+    @Test fun totalDurationIgnoresSongsMissingFromTheLibrary() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2)))
+        repo.library.value = repo.library.value.filter { it.id != 2L }
+        settle()
+        assertEquals(1_000L, vm.uiState.value.totalDurationMs)
+    }
+
+    @Test fun renameReportsErrorsAndKeepsTheName() = runTest(main.dispatcher) {
+        createPlaylist("Taken")
+        val key = createPlaylist("Mix")
+        val vm = vm(key)
+        assertEquals(PlaylistNameError.Duplicate, vm.rename(" taken "))
+        assertEquals(PlaylistNameError.Blank, vm.rename("  "))
+        assertNull(vm.rename("Mix 2"))
+        settle()
+        assertEquals("Mix 2", vm.uiState.value.summary?.name)
+    }
+
+    @Test fun renameToOwnNameIsAllowed() = runTest(main.dispatcher) {
+        assertNull(vm(createPlaylist("Mix")).rename("mix"))
+    }
+
+    @Test fun existingNamesListsEveryUserPlaylist() = runTest(main.dispatcher) {
+        val key = createPlaylist("Mix")
+        createPlaylist("Other")
+        val vm = vm(key)
+        assertEquals(mapOf(key.id to "Mix", 2L to "Other"), vm.uiState.value.existingNames)
+    }
+
+    @Test fun tappingASongQueuesTheWholePlaylistAndStartsThere() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(3, 1, 2)))
+        vm.playSong(song(1))
+        assertEquals(listOf(3L, 1L, 2L) to 1, player.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun tappingASongThatLeftThePlaylistPlaysNothing() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1)))
+        vm.playSong(song(2))
+        assertNull(player.lastPlay)
+    }
+
+    @Test fun playAndShuffleUseTheWholePlaylist() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(2, 1)))
+        vm.play()
+        assertEquals(listOf(2L, 1L) to 0, player.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+        vm.shuffle()
+        assertEquals(listOf(2L, 1L), player.lastShuffle!!.map(Song::id))
+    }
+
+    @Test fun selectionActionsUseTheListGiven() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2)))
+        vm.playSongs(listOf(song(2), song(1)))
+        assertEquals(listOf(2L, 1L), player.lastPlay!!.songs.map(Song::id))
+        vm.addToQueue(listOf(song(1)))
+        assertEquals(listOf(1L), player.lastAddToQueue!!.map(Song::id))
+    }
+
+    @Test fun emptySelectionPlaysAndQueuesNothing() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix"))
+        vm.playSongs(emptyList())
+        vm.addToQueue(emptyList())
+        assertNull(player.lastPlay)
+        assertNull(player.lastAddToQueue)
+    }
+}

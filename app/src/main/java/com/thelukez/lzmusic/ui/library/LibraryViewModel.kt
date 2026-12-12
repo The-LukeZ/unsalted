@@ -3,16 +3,20 @@ package com.thelukez.lzmusic.ui.library
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
+import com.thelukez.lzmusic.data.repository.CreateResult
 import com.thelukez.lzmusic.data.repository.LibraryRepository
+import com.thelukez.lzmusic.data.repository.PlaylistRepository
 import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.di.DefaultDispatcher
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
+import com.thelukez.lzmusic.domain.model.PlaylistSummary
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.model.indexOfSong
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
+import com.thelukez.lzmusic.domain.sort.PlaylistSortField
 import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.domain.sort.SortOrder
 import com.thelukez.lzmusic.domain.sort.applySort
@@ -38,6 +42,11 @@ data class LibraryUiState(
     val songSort: SortOrder<SongSortField> = SortOrder(SongSortField.Title),
     val albumSort: SortOrder<AlbumSortField> = SortOrder(AlbumSortField.Title),
     val artistSort: SortOrder<ArtistSortField> = SortOrder(ArtistSortField.Name),
+    /** Favorites, Recently added, Most played, Recently played, in that order. */
+    val builtInPlaylists: List<PlaylistSummary> = emptyList(),
+    /** Sorted by [playlistSort]. */
+    val userPlaylists: List<PlaylistSummary> = emptyList(),
+    val playlistSort: SortOrder<PlaylistSortField> = SortOrder(PlaylistSortField.Name),
 ) {
     val showEmpty: Boolean get() = isLoaded && !isSyncing && songs.isEmpty()
 
@@ -45,11 +54,18 @@ data class LibraryUiState(
     val rootSongs: List<Song> = songs.filter { it.relativePath == "" }
 }
 
+private data class PlaylistLists(
+    val builtIns: List<PlaylistSummary>,
+    val users: List<PlaylistSummary>,
+    val sort: SortOrder<PlaylistSortField>,
+)
+
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     repo: LibraryRepository,
     private val player: PlayerConnection,
     favorites: FavoritesRepository,
+    private val playlists: PlaylistRepository,
     private val settings: SettingsRepository,
     @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -65,6 +81,9 @@ class LibraryViewModel @Inject constructor(
     private val artists = combine(repo.artists, settings.artistSort) { list, order -> list.applySort(order) to order }
         .flowOn(defaultDispatcher)
 
+    private val userPlaylists = combine(playlists.userPlaylists, settings.playlistSort) { list, order -> list.applySort(order) to order }
+        .flowOn(defaultDispatcher)
+
     private val lists = combine(songs, albums, artists, repo.folderChildren("")) { songs, albums, artists, rootFolders ->
         LibraryUiState(
             songs = songs.first,
@@ -78,9 +97,19 @@ class LibraryViewModel @Inject constructor(
         )
     }
 
+    private val playlistLists = combine(playlists.builtIns, userPlaylists) { builtIns, users ->
+        PlaylistLists(builtIns, users.first, users.second)
+    }
+
     val uiState: StateFlow<LibraryUiState> =
-        combine(lists, repo.isSyncing, favorites.favoriteIds) { state, syncing, favoriteIds ->
-            state.copy(isSyncing = syncing, favoriteIds = favoriteIds)
+        combine(lists, repo.isSyncing, favorites.favoriteIds, playlistLists) { state, syncing, favoriteIds, playlistState ->
+            state.copy(
+                isSyncing = syncing,
+                favoriteIds = favoriteIds,
+                builtInPlaylists = playlistState.builtIns,
+                userPlaylists = playlistState.users,
+                playlistSort = playlistState.sort,
+            )
         }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState())
 
@@ -119,4 +148,10 @@ class LibraryViewModel @Inject constructor(
     fun setArtistSort(order: SortOrder<ArtistSortField>) {
         viewModelScope.launch { settings.setArtistSort(order) }
     }
+
+    fun setPlaylistSort(order: SortOrder<PlaylistSortField>) {
+        viewModelScope.launch { settings.setPlaylistSort(order) }
+    }
+
+    suspend fun createPlaylist(name: String): CreateResult = playlists.create(name)
 }

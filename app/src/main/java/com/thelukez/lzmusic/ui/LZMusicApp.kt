@@ -27,12 +27,14 @@ import com.thelukez.lzmusic.ui.navigation.AlbumRoute
 import com.thelukez.lzmusic.ui.navigation.ArtistRoute
 import com.thelukez.lzmusic.ui.navigation.FolderRoute
 import com.thelukez.lzmusic.ui.navigation.LibraryRoute
+import com.thelukez.lzmusic.ui.navigation.PlaylistRoute
 import com.thelukez.lzmusic.ui.permission.AudioPermissionState
 import com.thelukez.lzmusic.ui.permission.PermissionScreen
 import com.thelukez.lzmusic.ui.permission.rememberAudioPermission
 import com.thelukez.lzmusic.ui.player.PlayerLayer
 import com.thelukez.lzmusic.ui.player.PlayerViewModel
 import com.thelukez.lzmusic.ui.player.miniPlayerDockHeight
+import com.thelukez.lzmusic.ui.playlist.PlaylistDetailScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -86,6 +88,7 @@ private fun LibraryNavHost() {
                         onOpenAlbum = { backStack.add(AlbumRoute(it)) },
                         onOpenArtist = { backStack.add(ArtistRoute(it)) },
                         onOpenFolder = { backStack.add(FolderRoute(it)) },
+                        onOpenPlaylist = { backStack.add(PlaylistRoute(it)) },
                     )
                 }
                 entry<AlbumRoute> { route ->
@@ -100,6 +103,14 @@ private fun LibraryNavHost() {
                         artistKey = route.artistKey,
                         onBack = { backStack.removeLastOrNull() },
                         onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                    )
+                }
+                entry<PlaylistRoute> { route ->
+                    PlaylistDetailScreen(
+                        key = route.key,
+                        onBack = { backStack.removeLastOrNull() },
+                        onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                        onOpenArtist = { backStack.add(ArtistRoute(it)) },
                     )
                 }
                 entry<FolderRoute> { route ->

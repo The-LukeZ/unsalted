@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.stateDescription
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
+import com.thelukez.lzmusic.domain.sort.PlaylistSortField
 import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.domain.sort.SortOrder
 
@@ -51,6 +52,12 @@ fun ArtistSortField.label(): Int = when (this) {
     ArtistSortField.Name -> R.string.sort_name
     ArtistSortField.SongCount -> R.string.sort_song_count
     ArtistSortField.AlbumCount -> R.string.sort_album_count
+}
+
+@StringRes
+fun PlaylistSortField.label(): Int = when (this) {
+    PlaylistSortField.Name -> R.string.sort_name
+    PlaylistSortField.DateCreated -> R.string.sort_date_created
 }
 
 /**

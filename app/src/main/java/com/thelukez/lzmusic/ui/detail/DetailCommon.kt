@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.ui.detail
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Spacer
@@ -28,10 +29,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 
-/** Top app bar with a back arrow, shared by the detail screens. */
+/** Top app bar with a back arrow, shared by the detail screens. [actions] go at the end. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun DetailTopBar(title: String, onBack: () -> Unit) {
+internal fun DetailTopBar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
     TopAppBar(
         title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
@@ -42,6 +43,7 @@ internal fun DetailTopBar(title: String, onBack: () -> Unit) {
                 )
             }
         },
+        actions = actions,
     )
 }
 

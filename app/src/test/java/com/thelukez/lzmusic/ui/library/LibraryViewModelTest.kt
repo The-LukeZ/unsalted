@@ -1,16 +1,21 @@
 package com.thelukez.lzmusic.ui.library
 
+import com.thelukez.lzmusic.data.repository.CreateResult
 import com.thelukez.lzmusic.data.repository.SettingsRepository
+import com.thelukez.lzmusic.domain.PlaylistNameError
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
+import com.thelukez.lzmusic.domain.model.PlaylistKey
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
+import com.thelukez.lzmusic.domain.sort.PlaylistSortField
 import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.domain.sort.SortOrder
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakeLibraryRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
+import com.thelukez.lzmusic.testing.FakePlaylistRepository
 import com.thelukez.lzmusic.testing.InMemoryPreferencesDataStore
 import com.thelukez.lzmusic.testing.MainDispatcherRule
 import com.thelukez.lzmusic.testing.album
@@ -36,7 +41,8 @@ class LibraryViewModelTest {
         player: FakePlayerConnection,
         favorites: FakeFavoritesRepository,
         settings: SettingsRepository = SettingsRepository(InMemoryPreferencesDataStore()),
-    ) = LibraryViewModel(repo, player, favorites, settings, main.dispatcher)
+        playlists: FakePlaylistRepository = FakePlaylistRepository(),
+    ) = LibraryViewModel(repo, player, favorites, playlists, settings, main.dispatcher)
 
     @Test fun requestsSyncOnceOnInit() {
         val repo = FakeLibraryRepository()
@@ -220,5 +226,45 @@ class LibraryViewModelTest {
         vm.addToQueue(emptyList())
         assertEquals(null, conn.lastPlay)
         assertEquals(null, conn.lastAddToQueue)
+    }
+
+    @Test fun playlistsTabBuiltInsFirstThenSortedUsers() = runTest(main.dispatcher) {
+        val playlists = FakePlaylistRepository()
+        playlists.create("b")
+        playlists.create("A")
+        val vm = viewModel(FakeLibraryRepository(), FakePlayerConnection(), FakeFavoritesRepository(), playlists = playlists)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertEquals(
+            listOf(PlaylistKey.Favorites, PlaylistKey.RecentlyAdded, PlaylistKey.MostPlayed, PlaylistKey.RecentlyPlayed),
+            state.builtInPlaylists.map { it.key },
+        )
+        assertEquals(listOf("A", "b"), state.userPlaylists.map { it.name })
+        assertEquals(SortOrder(PlaylistSortField.Name), state.playlistSort)
+    }
+
+    @Test fun playlistSortChangeReordersUsersAndIsRemembered() = runTest(main.dispatcher) {
+        val playlists = FakePlaylistRepository()
+        playlists.create("b")
+        playlists.create("A")
+        val settings = SettingsRepository(InMemoryPreferencesDataStore())
+        val vm = viewModel(FakeLibraryRepository(), FakePlayerConnection(), FakeFavoritesRepository(), settings, playlists)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.setPlaylistSort(SortOrder(PlaylistSortField.DateCreated))
+        advanceUntilIdle()
+        assertEquals(listOf("b", "A"), vm.uiState.value.userPlaylists.map { it.name })
+        assertEquals(SortOrder(PlaylistSortField.DateCreated), settings.playlistSort.first())
+    }
+
+    @Test fun createPlaylistReportsTheResult() = runTest(main.dispatcher) {
+        val playlists = FakePlaylistRepository()
+        val vm = viewModel(FakeLibraryRepository(), FakePlayerConnection(), FakeFavoritesRepository(), playlists = playlists)
+        backgroundScope.launch { vm.uiState.collect {} }
+        assertTrue(vm.createPlaylist("Mix") is CreateResult.Created)
+        assertEquals(CreateResult.Invalid(PlaylistNameError.Duplicate), vm.createPlaylist(" mix "))
+        advanceUntilIdle()
+        assertEquals(listOf("Mix"), vm.uiState.value.userPlaylists.map { it.name })
     }
 }

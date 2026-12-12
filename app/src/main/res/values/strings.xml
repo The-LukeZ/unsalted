@@ -11,6 +11,7 @@
     <string name="tab_albums">Albums</string>
     <string name="tab_artists">Artists</string>
     <string name="tab_folders">Folders</string>
+    <string name="tab_playlists">Playlists</string>
     <string name="library_empty">No music found on this phone</string>
 
     <!-- Sort menu. -->
@@ -22,6 +23,7 @@
     <string name="sort_year">Year</string>
     <string name="sort_date_added">Date added</string>
     <string name="sort_duration">Duration</string>
+    <string name="sort_date_created">Date created</string>
     <string name="sort_song_count">Number of songs</string>
     <string name="sort_album_count">Number of albums</string>
     <string name="sort_descending">Descending</string>
@@ -120,6 +122,16 @@
     <string name="remove_from_playlist">Remove from playlist</string>
     <string name="new_playlist">New playlist</string>
     <string name="playlist_favorites">Favorites</string>
+    <string name="playlist_recently_added">Recently added</string>
+    <string name="playlist_most_played">Most played</string>
+    <string name="playlist_recently_played">Recently played</string>
+    <string name="playlist_empty">No songs here yet</string>
+    <string name="playlist_rename">Rename</string>
+    <string name="playlist_rename_title">Rename playlist</string>
+    <string name="playlist_delete">Delete</string>
+    <!-- %1$s is the playlist name. -->
+    <string name="playlist_delete_confirm">Delete %1$s? Songs stay on the device.</string>
+    <string name="playlist_drag_handle">Move %1$s</string>
     <string name="playlist_name_field">Name</string>
     <string name="playlist_error_blank">Enter a name</string>
     <string name="playlist_error_too_long">At most %d characters</string>
