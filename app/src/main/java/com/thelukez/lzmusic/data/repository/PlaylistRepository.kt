@@ -1,0 +1,44 @@
+package com.thelukez.lzmusic.data.repository
+
+import com.thelukez.lzmusic.domain.PlaylistNameError
+import com.thelukez.lzmusic.domain.model.PlaylistKey
+import com.thelukez.lzmusic.domain.model.PlaylistSummary
+import com.thelukez.lzmusic.domain.model.Song
+import kotlinx.coroutines.flow.Flow
+
+/** Songs that were added ([added]) and songs that were in the playlist already ([alreadyThere]). */
+data class AddResult(val added: Int, val alreadyThere: Int)
+
+sealed interface CreateResult {
+    data class Created(val key: PlaylistKey.User) : CreateResult
+
+    data class Invalid(val error: PlaylistNameError) : CreateResult
+}
+
+interface PlaylistRepository {
+    /** Favorites, RecentlyAdded, MostPlayed, RecentlyPlayed, in that order. */
+    val builtIns: Flow<List<PlaylistSummary>>
+
+    /** In no particular order; the UI sorts. */
+    val userPlaylists: Flow<List<PlaylistSummary>>
+
+    fun summary(key: PlaylistKey): Flow<PlaylistSummary?>
+
+    fun songs(key: PlaylistKey): Flow<List<Song>>
+
+    suspend fun create(name: String): CreateResult
+
+    /** Returns null when the playlist was renamed. */
+    suspend fun rename(id: Long, name: String): PlaylistNameError?
+
+    suspend fun delete(id: Long)
+
+    /** Favorites adds hearts. Throws [IllegalArgumentException] when `!key.canAdd`. */
+    suspend fun add(key: PlaylistKey, songIds: List<Long>): AddResult
+
+    /** Favorites removes hearts. Throws [IllegalArgumentException] when `!key.canRemove`. */
+    suspend fun remove(key: PlaylistKey, songIds: List<Long>)
+
+    /** Moves the song at visible index [from] to index [to]. */
+    suspend fun move(key: PlaylistKey.User, from: Int, to: Int)
+}
