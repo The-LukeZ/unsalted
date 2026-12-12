@@ -14,6 +14,7 @@ import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.model.FolderCount
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.text.normalizeKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -67,19 +68,22 @@ class RoomLibraryRepository @Inject constructor(
 }
 
 internal fun SongEntity.toSong() = Song(
-    id = id, title = title, artist = artist, album = album, albumArtist = albumArtist,
-    albumId = albumId, artistKey = artistKey, durationMs = durationMs, trackNumber = trackNumber,
-    discNumber = discNumber, year = year, genre = genre, relativePath = relativePath,
+    id = id, title = title, titleKey = titleKey, artist = artist, album = album, albumKey = albumKey,
+    albumArtist = albumArtist, albumId = albumId, artistKey = artistKey, durationMs = durationMs,
+    trackNumber = trackNumber, discNumber = discNumber, year = year, genre = genre, relativePath = relativePath,
     displayName = displayName, dateAddedSec = dateAddedSec,
 )
 
 internal fun AlbumRow.toAlbum() = Album(
     id = albumId,
     title = album,
+    titleKey = albumKey,
     artist = albumArtist ?: artist,
+    artistKey = normalizeKey(albumArtist ?: artist ?: ""),
     isVariousArtists = albumArtist == null && artistCount > 1,
     year = year,
     songCount = songCount,
+    latestDateAddedSec = latestDateAddedSec,
 )
 
 internal fun ArtistRow.toArtist() = Artist(key = artistKey, name = artist, albumCount = albumCount, songCount = songCount)

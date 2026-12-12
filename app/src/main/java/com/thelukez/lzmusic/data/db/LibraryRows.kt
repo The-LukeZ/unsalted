@@ -4,11 +4,13 @@ package com.thelukez.lzmusic.data.db
 data class AlbumRow(
     val albumId: Long,
     val album: String?,
+    val albumKey: String,
     val albumArtist: String?,
     val artist: String?,
     val artistCount: Int,
     val year: Int?,
     val songCount: Int,
+    val latestDateAddedSec: Long,
 )
 
 /** One artist, grouped by normalized artist key. An empty key means "Unknown artist". */

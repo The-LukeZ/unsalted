@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.testing
 
 import com.thelukez.lzmusic.data.db.SongEntity
 import com.thelukez.lzmusic.data.mediastore.MediaStoreSong
+import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.text.normalizeKey
 
@@ -81,8 +82,23 @@ fun song(
     displayName: String = "song$id.mp3",
     dateAddedSec: Long = 1_700_000_000,
 ) = Song(
-    id = id, title = title, artist = artist, album = album, albumArtist = albumArtist,
+    id = id, title = title, titleKey = normalizeKey(title), artist = artist,
+    album = album, albumKey = normalizeKey(album ?: ""), albumArtist = albumArtist,
     albumId = albumId, artistKey = normalizeKey(artist ?: ""), durationMs = durationMs,
     trackNumber = trackNumber, discNumber = discNumber, year = year, genre = genre,
     relativePath = relativePath, displayName = displayName, dateAddedSec = dateAddedSec,
+)
+
+fun album(
+    id: Long,
+    title: String? = "Album $id",
+    artist: String? = "Artist",
+    isVariousArtists: Boolean = false,
+    year: Int? = null,
+    songCount: Int = 1,
+    latestDateAddedSec: Long = 1_700_000_000,
+) = Album(
+    id = id, title = title, titleKey = normalizeKey(title ?: ""), artist = artist,
+    artistKey = normalizeKey(artist ?: ""), isVariousArtists = isVariousArtists, year = year,
+    songCount = songCount, latestDateAddedSec = latestDateAddedSec,
 )

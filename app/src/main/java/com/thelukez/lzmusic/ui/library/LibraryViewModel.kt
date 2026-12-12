@@ -4,18 +4,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
+import com.thelukez.lzmusic.data.repository.SettingsRepository
+import com.thelukez.lzmusic.di.DefaultDispatcher
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.model.indexOfSong
+import com.thelukez.lzmusic.domain.sort.AlbumSortField
+import com.thelukez.lzmusic.domain.sort.ArtistSortField
+import com.thelukez.lzmusic.domain.sort.SongSortField
+import com.thelukez.lzmusic.domain.sort.SortOrder
+import com.thelukez.lzmusic.domain.sort.applySort
 import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class LibraryUiState(
     val songs: List<Song> = emptyList(),
@@ -25,6 +35,9 @@ data class LibraryUiState(
     val isLoaded: Boolean = false,
     val isSyncing: Boolean = false,
     val favoriteIds: Set<Long> = emptySet(),
+    val songSort: SortOrder<SongSortField> = SortOrder(SongSortField.Title),
+    val albumSort: SortOrder<AlbumSortField> = SortOrder(AlbumSortField.Title),
+    val artistSort: SortOrder<ArtistSortField> = SortOrder(ArtistSortField.Name),
 ) {
     val showEmpty: Boolean get() = isLoaded && !isSyncing && songs.isEmpty()
 
@@ -37,24 +50,31 @@ class LibraryViewModel @Inject constructor(
     repo: LibraryRepository,
     private val player: PlayerConnection,
     favorites: FavoritesRepository,
+    private val settings: SettingsRepository,
+    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     init {
         repo.requestSync()
     }
 
-    private val lists = combine(
-        repo.songs,
-        repo.albums,
-        repo.artists,
-        repo.folderChildren(""),
-    ) { songs, albums, artists, rootFolders ->
+    private val songs = combine(repo.songs, settings.songSort) { list, order -> list.applySort(order) to order }
+        .flowOn(defaultDispatcher)
+    private val albums = combine(repo.albums, settings.albumSort) { list, order -> list.applySort(order) to order }
+        .flowOn(defaultDispatcher)
+    private val artists = combine(repo.artists, settings.artistSort) { list, order -> list.applySort(order) to order }
+        .flowOn(defaultDispatcher)
+
+    private val lists = combine(songs, albums, artists, repo.folderChildren("")) { songs, albums, artists, rootFolders ->
         LibraryUiState(
-            songs = songs,
-            albums = albums,
-            artists = artists,
+            songs = songs.first,
+            albums = albums.first,
+            artists = artists.first,
             rootFolders = rootFolders,
             isLoaded = true,
+            songSort = songs.second,
+            albumSort = albums.second,
+            artistSort = artists.second,
         )
     }
 
@@ -77,4 +97,16 @@ class LibraryViewModel @Inject constructor(
     }
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
+
+    fun setSongSort(order: SortOrder<SongSortField>) {
+        viewModelScope.launch { settings.setSongSort(order) }
+    }
+
+    fun setAlbumSort(order: SortOrder<AlbumSortField>) {
+        viewModelScope.launch { settings.setAlbumSort(order) }
+    }
+
+    fun setArtistSort(order: SortOrder<ArtistSortField>) {
+        viewModelScope.launch { settings.setArtistSort(order) }
+    }
 }

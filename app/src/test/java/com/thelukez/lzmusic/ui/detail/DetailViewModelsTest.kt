@@ -1,6 +1,6 @@
 package com.thelukez.lzmusic.ui.detail
 
-import com.thelukez.lzmusic.domain.model.Album
+import com.thelukez.lzmusic.testing.album
 import com.thelukez.lzmusic.domain.text.normalizeKey
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
@@ -59,7 +59,7 @@ class DetailViewModelsTest {
 
     @Test fun albumArtistKeyLinksWhenASongHasThatArtist() {
         val state = AlbumDetailUiState(
-            album = Album(1, "A", "The Band", isVariousArtists = false, year = null, songCount = 1),
+            album = album(1, "A", "The Band"),
             songs = listOf(song(1, artist = "the band")),
             isLoaded = true,
         )
@@ -68,7 +68,7 @@ class DetailViewModelsTest {
 
     @Test fun albumArtistKeyNullWhenNoSongHasThatArtist() {
         val state = AlbumDetailUiState(
-            album = Album(1, "A", "Album Artist Tag", isVariousArtists = false, year = null, songCount = 1),
+            album = album(1, "A", "Album Artist Tag"),
             songs = listOf(song(1, artist = "Someone Else")),
             isLoaded = true,
         )
@@ -76,9 +76,9 @@ class DetailViewModelsTest {
     }
 
     @Test fun albumArtistKeyNullForVariousOrUnknown() {
-        val various = Album(1, "A", null, isVariousArtists = true, year = null, songCount = 2)
+        val various = album(1, "A", null, isVariousArtists = true, songCount = 2)
         assertNull(AlbumDetailUiState(various, listOf(song(1, artist = null)), true).artistKey)
-        val unknown = Album(1, "A", null, isVariousArtists = false, year = null, songCount = 1)
+        val unknown = album(1, "A", null)
         assertNull(AlbumDetailUiState(unknown, listOf(song(1, artist = null)), true).artistKey)
     }
 

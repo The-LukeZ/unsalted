@@ -1,7 +1,14 @@
 package com.thelukez.lzmusic.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import com.thelukez.lzmusic.data.mediastore.LibraryFilter
+import com.thelukez.lzmusic.domain.sort.AlbumSortField
+import com.thelukez.lzmusic.domain.sort.ArtistSortField
+import com.thelukez.lzmusic.domain.sort.PlaylistSortField
+import com.thelukez.lzmusic.domain.sort.SongSortField
+import com.thelukez.lzmusic.domain.sort.SortOrder
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -14,10 +21,10 @@ import java.io.File
 class SettingsRepositoryTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun TestScope.repo(): SettingsRepository {
-        val file = File(tmp.root, "t.preferences_pb")
-        return SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
-    }
+    private fun TestScope.repo(): SettingsRepository = SettingsRepository(dataStore())
+
+    private fun TestScope.dataStore() =
+        PreferenceDataStoreFactory.create(scope = backgroundScope) { File(tmp.root, "t.preferences_pb") }
 
     @Test fun defaultsWhenEmpty() = runTest { assertEquals(LibraryFilter(), repo().libraryFilter.first()) }
 
@@ -26,5 +33,47 @@ class SettingsRepositoryTest {
         repo.setMinTrackLengthMs(10_000)
         repo.setExcludedFolders(setOf("Ringtones/"))
         assertEquals(LibraryFilter(10_000, setOf("Ringtones/")), repo.libraryFilter.first())
+    }
+
+    @Test fun sortDefaultsToFirstFieldAscending() = runTest {
+        val repo = repo()
+        assertEquals(SortOrder(SongSortField.Title), repo.songSort.first())
+        assertEquals(SortOrder(AlbumSortField.Title), repo.albumSort.first())
+        assertEquals(SortOrder(ArtistSortField.Name), repo.artistSort.first())
+        assertEquals(SortOrder(PlaylistSortField.Name), repo.playlistSort.first())
+    }
+
+    @Test fun sortRoundTrips() = runTest {
+        val repo = repo()
+        repo.setAlbumSort(SortOrder(AlbumSortField.Year, true))
+        repo.setSongSort(SortOrder(SongSortField.Duration, true))
+        repo.setArtistSort(SortOrder(ArtistSortField.SongCount))
+        repo.setPlaylistSort(SortOrder(PlaylistSortField.DateCreated, true))
+        assertEquals(SortOrder(AlbumSortField.Year, true), repo.albumSort.first())
+        assertEquals(SortOrder(SongSortField.Duration, true), repo.songSort.first())
+        assertEquals(SortOrder(ArtistSortField.SongCount), repo.artistSort.first())
+        assertEquals(SortOrder(PlaylistSortField.DateCreated, true), repo.playlistSort.first())
+    }
+
+    @Test fun sortIsStoredPerTabAsFieldAndDirection() = runTest {
+        val dataStore = dataStore()
+        SettingsRepository(dataStore).setSongSort(SortOrder(SongSortField.DateAdded, true))
+        assertEquals("DateAdded:desc", dataStore.data.first()[stringPreferencesKey("sort_songs")])
+        assertEquals(SortOrder(AlbumSortField.Title), SettingsRepository(dataStore).albumSort.first())
+    }
+
+    @Test fun unknownStoredSortFallsBackToDefault() = runTest {
+        val dataStore = dataStore()
+        val repo = SettingsRepository(dataStore)
+        for (bad in listOf("Bogus:asc", "Duration:sideways", "Duration", "", ":desc")) {
+            dataStore.edit { it[stringPreferencesKey("sort_songs")] = bad }
+            assertEquals(bad, SortOrder(SongSortField.Title), repo.songSort.first())
+        }
+    }
+
+    @Test fun fieldOfAnotherTabIsNotAccepted() = runTest {
+        val dataStore = dataStore()
+        dataStore.edit { it[stringPreferencesKey("sort_albums")] = "Duration:desc" }
+        assertEquals(SortOrder(AlbumSortField.Title), SettingsRepository(dataStore).albumSort.first())
     }
 }

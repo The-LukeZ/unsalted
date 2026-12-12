@@ -28,6 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.domain.sort.AlbumSortField
+import com.thelukez.lzmusic.domain.sort.ArtistSortField
+import com.thelukez.lzmusic.domain.sort.SongSortField
 import kotlinx.coroutines.launch
 
 private enum class LibraryTab(@param:StringRes val label: Int) {
@@ -51,7 +54,34 @@ fun LibraryScreen(
     val scope = rememberCoroutineScope()
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    when (tabs[pagerState.currentPage]) {
+                        LibraryTab.Songs -> SortMenu(
+                            order = state.songSort,
+                            fields = SongSortField.entries,
+                            labelOf = { it.label() },
+                            onChange = viewModel::setSongSort,
+                        )
+                        LibraryTab.Albums -> SortMenu(
+                            order = state.albumSort,
+                            fields = AlbumSortField.entries,
+                            labelOf = { it.label() },
+                            onChange = viewModel::setAlbumSort,
+                        )
+                        LibraryTab.Artists -> SortMenu(
+                            order = state.artistSort,
+                            fields = ArtistSortField.entries,
+                            labelOf = { it.label() },
+                            onChange = viewModel::setArtistSort,
+                        )
+                        LibraryTab.Folders -> Unit
+                    }
+                },
+            )
+        },
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
             PrimaryScrollableTabRow(

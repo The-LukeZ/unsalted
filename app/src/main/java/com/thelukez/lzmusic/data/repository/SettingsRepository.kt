@@ -4,8 +4,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.thelukez.lzmusic.data.mediastore.LibraryFilter
+import com.thelukez.lzmusic.domain.sort.AlbumSortField
+import com.thelukez.lzmusic.domain.sort.ArtistSortField
+import com.thelukez.lzmusic.domain.sort.PlaylistSortField
+import com.thelukez.lzmusic.domain.sort.SongSortField
+import com.thelukez.lzmusic.domain.sort.SortOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -34,8 +40,47 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[EXCLUDED_FOLDERS] = folders }
     }
 
+    val songSort: Flow<SortOrder<SongSortField>> = sortFlow(SORT_SONGS)
+    val albumSort: Flow<SortOrder<AlbumSortField>> = sortFlow(SORT_ALBUMS)
+    val artistSort: Flow<SortOrder<ArtistSortField>> = sortFlow(SORT_ARTISTS)
+    val playlistSort: Flow<SortOrder<PlaylistSortField>> = sortFlow(SORT_PLAYLISTS)
+
+    suspend fun setSongSort(order: SortOrder<SongSortField>) = storeSort(SORT_SONGS, order)
+
+    suspend fun setAlbumSort(order: SortOrder<AlbumSortField>) = storeSort(SORT_ALBUMS, order)
+
+    suspend fun setArtistSort(order: SortOrder<ArtistSortField>) = storeSort(SORT_ARTISTS, order)
+
+    suspend fun setPlaylistSort(order: SortOrder<PlaylistSortField>) = storeSort(SORT_PLAYLISTS, order)
+
+    private inline fun <reified F : Enum<F>> sortFlow(key: Preferences.Key<String>): Flow<SortOrder<F>> =
+        dataStore.data.map { parseSort<F>(it[key]) }.distinctUntilChanged()
+
+    private suspend fun storeSort(key: Preferences.Key<String>, order: SortOrder<*>) {
+        dataStore.edit { it[key] = "${order.field.name}:${if (order.descending) DESC else ASC}" }
+    }
+
     private companion object {
+        const val ASC = "asc"
+        const val DESC = "desc"
+
         val MIN_TRACK_LENGTH_MS = longPreferencesKey("min_track_length_ms")
         val EXCLUDED_FOLDERS = stringSetPreferencesKey("excluded_folders")
+        val SORT_SONGS = stringPreferencesKey("sort_songs")
+        val SORT_ALBUMS = stringPreferencesKey("sort_albums")
+        val SORT_ARTISTS = stringPreferencesKey("sort_artists")
+        val SORT_PLAYLISTS = stringPreferencesKey("sort_playlists")
+
+        /** Reads "<Field>:asc" or "<Field>:desc"; anything else gives the first field, ascending. */
+        inline fun <reified F : Enum<F>> parseSort(stored: String?): SortOrder<F> {
+            val default = SortOrder(enumValues<F>().first())
+            val (name, direction) = stored?.split(':', limit = 2)?.takeIf { it.size == 2 } ?: return default
+            val field = enumValues<F>().firstOrNull { it.name == name } ?: return default
+            return when (direction) {
+                ASC -> SortOrder(field)
+                DESC -> SortOrder(field, descending = true)
+                else -> default
+            }
+        }
     }
 }

@@ -9,11 +9,13 @@ import kotlinx.coroutines.flow.Flow
 private const val ALBUM_COLUMNS = """
     SELECT albumId,
            MAX(album) AS album,
+           MAX(albumKey) AS albumKey,
            MAX(albumArtist) AS albumArtist,
            MIN(artist) AS artist,
            COUNT(DISTINCT NULLIF(artistKey, '')) AS artistCount,
            MAX(year) AS year,
-           COUNT(*) AS songCount
+           COUNT(*) AS songCount,
+           MAX(dateAddedSec) AS latestDateAddedSec
     FROM songs
 """
 
