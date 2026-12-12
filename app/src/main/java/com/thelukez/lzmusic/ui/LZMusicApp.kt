@@ -33,6 +33,8 @@ import com.thelukez.lzmusic.ui.navigation.FolderRoute
 import com.thelukez.lzmusic.ui.navigation.LibraryRoute
 import com.thelukez.lzmusic.ui.navigation.PlaylistRoute
 import com.thelukez.lzmusic.ui.navigation.SearchRoute
+import com.thelukez.lzmusic.ui.navigation.popAboveRoot
+import com.thelukez.lzmusic.ui.navigation.popIfTop
 import com.thelukez.lzmusic.ui.permission.AudioPermissionState
 import com.thelukez.lzmusic.ui.permission.PermissionScreen
 import com.thelukez.lzmusic.ui.permission.rememberAudioPermission
@@ -94,7 +96,8 @@ private fun LibraryNavHost() {
     Box(Modifier.fillMaxSize()) {
         NavDisplay(
             backStack = backStack,
-            onBack = { backStack.removeLastOrNull() },
+            // Never pops the root: with only the Library left, NavDisplay lets the back press leave the app.
+            onBack = { backStack.popAboveRoot() },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
@@ -111,10 +114,12 @@ private fun LibraryNavHost() {
                         onBottomBarHeightChange = { libraryBarHeight = it },
                     )
                 }
+                // Each screen closes only its own entry, so a repeated or late close (the back arrow tapped again
+                // while the screen slides out, a "playlist deleted" event) cannot pop another screen or the root.
                 entry<SearchRoute> {
                     AbovePlayer(bottomInset) {
                         SearchScreen(
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = { backStack.popIfTop(SearchRoute) },
                             onOpenAlbum = { backStack.add(AlbumRoute(it)) },
                             onOpenArtist = { backStack.add(ArtistRoute(it)) },
                         )
@@ -124,7 +129,7 @@ private fun LibraryNavHost() {
                     AbovePlayer(bottomInset) {
                         AlbumDetailScreen(
                             albumId = route.albumId,
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = { backStack.popIfTop(route) },
                             onOpenArtist = { backStack.add(ArtistRoute(it)) },
                         )
                     }
@@ -133,7 +138,7 @@ private fun LibraryNavHost() {
                     AbovePlayer(bottomInset) {
                         ArtistDetailScreen(
                             artistKey = route.artistKey,
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = { backStack.popIfTop(route) },
                             onOpenAlbum = { backStack.add(AlbumRoute(it)) },
                         )
                     }
@@ -142,7 +147,7 @@ private fun LibraryNavHost() {
                     AbovePlayer(bottomInset) {
                         PlaylistDetailScreen(
                             key = route.key,
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = { backStack.popIfTop(route) },
                             onOpenAlbum = { backStack.add(AlbumRoute(it)) },
                             onOpenArtist = { backStack.add(ArtistRoute(it)) },
                         )
@@ -152,7 +157,7 @@ private fun LibraryNavHost() {
                     AbovePlayer(bottomInset) {
                         FolderScreen(
                             path = route.path,
-                            onBack = { backStack.removeLastOrNull() },
+                            onBack = { backStack.popIfTop(route) },
                             onOpenFolder = { backStack.add(FolderRoute(it)) },
                             onOpenAlbum = { backStack.add(AlbumRoute(it)) },
                             onOpenArtist = { backStack.add(ArtistRoute(it)) },
