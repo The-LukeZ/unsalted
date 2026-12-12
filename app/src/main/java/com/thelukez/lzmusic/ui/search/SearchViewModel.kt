@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.di.DefaultDispatcher
 import com.thelukez.lzmusic.domain.model.SearchResults
@@ -32,12 +33,14 @@ private const val QUERY_DEBOUNCE_MS = 150L
 /**
  * [query] is the text as typed. [isBlank] means it has no words, so the screen shows a hint, not results.
  * [isSearching] means [results] still belong to an earlier query, so the screen must not call them final.
+ * [favoriteIds] are the songs that show a heart.
  */
 data class SearchUiState(
     val query: String = "",
     val results: SearchResults = SearchResults.Empty,
     val isBlank: Boolean = true,
     val isSearching: Boolean = false,
+    val favoriteIds: Set<Long> = emptySet(),
 )
 
 /** [results] are the answer to the query with these [words]. */
@@ -47,6 +50,7 @@ private class Found(val words: List<String>, val results: SearchResults)
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     repo: LibraryRepository,
+    favorites: FavoritesRepository,
     private val player: PlayerConnection,
     @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -63,7 +67,11 @@ class SearchViewModel @Inject constructor(
         }
         .flowOn(defaultDispatcher)
 
-    val uiState: StateFlow<SearchUiState> = combine(query, found.onStart { emit(Found(emptyList(), SearchResults.Empty)) }) { text, found ->
+    val uiState: StateFlow<SearchUiState> = combine(
+        query,
+        found.onStart { emit(Found(emptyList(), SearchResults.Empty)) },
+        favorites.favoriteIds,
+    ) { text, found, favoriteIds ->
         val words = searchWords(text)
         val isBlank = words.isEmpty()
         SearchUiState(
@@ -72,6 +80,7 @@ class SearchViewModel @Inject constructor(
             results = if (isBlank) SearchResults.Empty else found.results,
             isBlank = isBlank,
             isSearching = !isBlank && found.words != words,
+            favoriteIds = favoriteIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchUiState())
 

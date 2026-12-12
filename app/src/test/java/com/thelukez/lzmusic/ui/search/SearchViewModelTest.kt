@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.search
 
 import com.thelukez.lzmusic.domain.model.SearchResults
+import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakeLibraryRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.MainDispatcherRule
@@ -25,8 +26,9 @@ class SearchViewModelTest {
 
     private val repo = FakeLibraryRepository()
     private val player = FakePlayerConnection()
+    private val favorites = FakeFavoritesRepository()
 
-    private fun viewModel() = SearchViewModel(repo, player, main.dispatcher)
+    private fun viewModel() = SearchViewModel(repo, favorites, player, main.dispatcher)
 
     private fun resultsOf(vararg ids: Long) = SearchResults.Empty.copy(songs = ids.map { song(it) })
 
@@ -59,6 +61,17 @@ class SearchViewModelTest {
         runCurrent()
         assertFalse(vm.uiState.value.isSearching)
         assertEquals(resultsOf(1), vm.uiState.value.results)
+    }
+
+    @Test fun favoriteIdsReachTheState() = runTest(main.dispatcher) {
+        favorites.ids.value = setOf(2L)
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        runCurrent()
+        assertEquals(setOf(2L), vm.uiState.value.favoriteIds)
+        favorites.toggle(5L)
+        runCurrent()
+        assertEquals(setOf(2L, 5L), vm.uiState.value.favoriteIds)
     }
 
     @Test fun blankQueryShowsHintNotResults() = runTest(main.dispatcher) {

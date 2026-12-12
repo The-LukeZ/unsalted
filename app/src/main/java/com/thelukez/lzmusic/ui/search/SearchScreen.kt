@@ -213,6 +213,7 @@ fun SearchScreen(
                             song = song,
                             onClick = { viewModel.playSong(song) },
                             onAddToQueue = { viewModel.addToQueue(listOf(song)) },
+                            isFavorite = song.id in state.favoriteIds,
                             onOpenAlbum = onOpenAlbum,
                             onOpenArtist = onOpenArtist,
                             selection = if (selection.isActive) {
