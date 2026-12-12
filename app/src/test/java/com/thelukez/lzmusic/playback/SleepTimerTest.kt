@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.playback
 
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
@@ -27,10 +28,14 @@ class SleepTimerTest {
     private fun TestScope.newTimer() = SleepTimer(backgroundScope, { testScheduler.currentTime }, target)
 
     /**
-     * Wall clock (`elapsedRealtime`) that moves on its own, unlike the coroutine delay clock, which stands still
-     * while the CPU sleeps. Moving [now] without advancing test time is the CPU sleeping.
+     * `elapsedRealtime`: follows the coroutine delay clock while the CPU is awake and also counts [slept]
+     * time, during which the delay clock stands still (the CPU asleep).
      */
-    private class WallClock(var now: Long = 0L)
+    private class WallClock(private val scheduler: TestCoroutineScheduler, var slept: Long = 0L) {
+        val now: Long get() = scheduler.currentTime + slept
+    }
+
+    private fun TestScope.wallClock() = WallClock(testScheduler)
 
     @Test fun pausesAfterDurationWithFade() = runTest {
         val timer = newTimer()
@@ -119,13 +124,12 @@ class SleepTimerTest {
     }
 
     @Test fun playbackStartingAfterTheCpuSleptPastTheEndCancelsTheTimer() = runTest {
-        val wall = WallClock()
+        val wall = wallClock()
         val timer = SleepTimer(backgroundScope, { wall.now }, target)
         timer.start(60_000)
         advanceTimeBy(20_000)
-        wall.now += 20_000
         // The phone is paused with the screen off for two hours: elapsedRealtime runs, the delay does not.
-        wall.now += 2 * 60 * 60_000
+        wall.slept += 2 * 60 * 60_000
         timer.onPlaybackStarted()
         assertEquals(SleepTimerState.Off, timer.state.value)
         advanceTimeBy(60 * 60_000)
@@ -134,11 +138,10 @@ class SleepTimerTest {
     }
 
     @Test fun playbackStartingBeforeTheEndKeepsTheTimer() = runTest {
-        val wall = WallClock()
+        val wall = wallClock()
         val timer = SleepTimer(backgroundScope, { wall.now }, target)
         timer.start(60_000)
         advanceTimeBy(20_000)
-        wall.now += 20_000
         timer.onPlaybackStarted()
         assertEquals(SleepTimerState.Until(60_000), timer.state.value)
     }
@@ -149,5 +152,40 @@ class SleepTimerTest {
         timer.onPlaybackStarted()
         assertEquals(SleepTimerState.EndOfTrack, timer.state.value)
         assertTrue(target.pauseAtEndOfMediaItems)
+    }
+
+    @Test fun playbackStartingAfterASleepThatEndedBeforeTheEndFadesAndPausesAtTheEndTime() = runTest {
+        val wall = wallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        timer.start(60_000)
+        advanceTimeBy(20_000)
+        // Paused with the screen off: 30 s of elapsedRealtime pass, the delay still has 30 s to go.
+        wall.slept += 30_000
+        timer.onPlaybackStarted()
+        assertEquals(SleepTimerState.Until(60_000), timer.state.value)
+        advanceTimeBy(5_000)
+        assertTrue(target.volume in 0.4f..0.6f)
+        assertEquals(0, target.pauses)
+        advanceTimeBy(4_900)
+        assertEquals(0, target.pauses)
+        advanceTimeBy(300)
+        assertEquals(1, target.pauses)
+        assertEquals(1f, target.volume)
+        assertEquals(SleepTimerState.Off, timer.state.value)
+    }
+
+    @Test fun playbackStartingWithMuchTimeLeftStillPausesAtTheEndTime() = runTest {
+        val wall = wallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        timer.start(60_000)
+        advanceTimeBy(5_000)
+        wall.slept += 10_000
+        timer.onPlaybackStarted()
+        advanceTimeBy(44_900)
+        assertTrue(target.volume < 0.1f) // the fade ran on schedule
+        assertEquals(0, target.pauses)
+        advanceTimeBy(300)
+        assertEquals(1, target.pauses)
+        assertEquals(SleepTimerState.Off, timer.state.value)
     }
 }

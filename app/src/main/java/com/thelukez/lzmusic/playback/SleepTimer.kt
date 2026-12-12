@@ -30,13 +30,20 @@ class SleepTimer(
     val state: StateFlow<SleepTimerState> = _state
 
     private var job: Job? = null
+    private var fadeMs = FADE_MS
 
     /** Replaces any running timer. */
     fun start(durationMs: Long) {
         reset()
         val endAt = clock() + durationMs
         _state.value = SleepTimerState.Until(endAt)
-        val fadeMs = minOf(FADE_MS, durationMs)
+        countDown(endAt, minOf(FADE_MS, durationMs))
+    }
+
+    /** Runs the countdown to [endAt] (on [clock]) as a new job; the remaining delay is computed from [clock] now. */
+    private fun countDown(endAt: Long, fadeMs: Long) {
+        this.fadeMs = fadeMs
+        job?.cancel()
         job = scope.launch {
             while (true) {
                 val remaining = endAt - clock()
@@ -69,12 +76,14 @@ class SleepTimer(
 
     /**
      * Call when playback starts. The countdown is a coroutine delay, which runs on uptime and stands still
-     * while the CPU sleeps (paused, screen off). A timer whose end time has passed on [clock] meanwhile is
-     * stale: cancel it here instead of letting the delay wake up later and pause the new session.
+     * while the CPU sleeps (paused, screen off), but [clock] keeps running. So a timer whose end time passed
+     * meanwhile is stale and is cancelled, and a timer with time left gets its delay recomputed from [clock],
+     * so the fade and the pause land at the end time and not later by the length of the sleep. While playing
+     * the CPU stays awake (the player holds a wake lock), so no periodic re-check is needed.
      */
     fun onPlaybackStarted() {
-        val current = _state.value
-        if (current is SleepTimerState.Until && clock() >= current.endAtElapsedMs) cancel()
+        val current = _state.value as? SleepTimerState.Until ?: return
+        if (clock() >= current.endAtElapsedMs) cancel() else countDown(current.endAtElapsedMs, fadeMs)
     }
 
     /** Call when the player paused because the media item ended. */
