@@ -12,7 +12,6 @@
     <string name="tab_artists">Artists</string>
     <string name="tab_folders">Folders</string>
     <string name="tab_playlists">Playlists</string>
-    <string name="library_tabs">Library tabs</string>
     <string name="edit_tab_order">Edit tab order</string>
     <string name="tab_order_reset">Reset to default</string>
     <string name="tab_order_done">Done</string>
