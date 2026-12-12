@@ -12,6 +12,12 @@
     <string name="tab_artists">Artists</string>
     <string name="tab_folders">Folders</string>
     <string name="tab_playlists">Playlists</string>
+    <string name="library_tabs">Library tabs</string>
+    <string name="edit_tab_order">Edit tab order</string>
+    <string name="tab_order_reset">Reset to default</string>
+    <string name="tab_order_done">Done</string>
+    <!-- %1$s is a tab name, for example "Songs". -->
+    <string name="tab_drag_handle">Move %1$s</string>
     <string name="library_empty">No music found on this phone</string>
 
     <!-- Sort menu. -->

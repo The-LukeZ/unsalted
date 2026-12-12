@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.thelukez.lzmusic.data.mediastore.LibraryFilter
+import com.thelukez.lzmusic.domain.LibraryTab
+import com.thelukez.lzmusic.domain.LibraryTabOrder
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.PlaylistSortField
@@ -53,6 +55,15 @@ class SettingsRepository @Inject constructor(
 
     suspend fun setPlaylistSort(order: SortOrder<PlaylistSortField>) = storeSort(SORT_PLAYLISTS, order)
 
+    /** The Library tabs in the user's order; always every tab exactly once. */
+    val libraryTabOrder: Flow<List<LibraryTab>> = dataStore.data
+        .map { LibraryTabOrder.decode(it[LIBRARY_TAB_ORDER]) }
+        .distinctUntilChanged()
+
+    suspend fun setLibraryTabOrder(order: List<LibraryTab>) {
+        dataStore.edit { it[LIBRARY_TAB_ORDER] = LibraryTabOrder.encode(order) }
+    }
+
     private inline fun <reified F : Enum<F>> sortFlow(key: Preferences.Key<String>): Flow<SortOrder<F>> =
         dataStore.data.map { parseSort<F>(it[key]) }.distinctUntilChanged()
 
@@ -70,6 +81,9 @@ class SettingsRepository @Inject constructor(
         val SORT_ALBUMS = stringPreferencesKey("sort_albums")
         val SORT_ARTISTS = stringPreferencesKey("sort_artists")
         val SORT_PLAYLISTS = stringPreferencesKey("sort_playlists")
+
+        /** Comma-separated [LibraryTab] names, for example "Playlists,Songs,Albums,Artists,Folders". */
+        val LIBRARY_TAB_ORDER = stringPreferencesKey("library_tab_order")
 
         /**
          * Reads "<Field>:asc" or "<Field>:desc"; anything else gives the first field, ascending. The stored

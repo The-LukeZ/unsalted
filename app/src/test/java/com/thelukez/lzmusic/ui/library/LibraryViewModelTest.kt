@@ -2,6 +2,8 @@ package com.thelukez.lzmusic.ui.library
 
 import com.thelukez.lzmusic.data.repository.CreateResult
 import com.thelukez.lzmusic.data.repository.SettingsRepository
+import com.thelukez.lzmusic.domain.LibraryTab
+import com.thelukez.lzmusic.domain.LibraryTabOrder
 import com.thelukez.lzmusic.domain.PlaylistNameError
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
@@ -260,6 +262,24 @@ class LibraryViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf("b", "A"), vm.uiState.value.userPlaylists.map { it.name })
         assertEquals(SortOrder(PlaylistSortField.DateCreated, descending = false), settings.playlistSort.first())
+    }
+
+    @Test fun tabOrderStartsWithTheDefaultAndRemembersChanges() = runTest(main.dispatcher) {
+        val settings = SettingsRepository(InMemoryPreferencesDataStore())
+        val vm = viewModel(FakeLibraryRepository(), FakePlayerConnection(), FakeFavoritesRepository(), settings)
+        backgroundScope.launch { vm.tabOrder.collect {} }
+        advanceUntilIdle()
+        assertEquals(LibraryTabOrder.Default, vm.tabOrder.value)
+
+        val order = listOf(LibraryTab.Artists, LibraryTab.Playlists, LibraryTab.Songs, LibraryTab.Albums, LibraryTab.Folders)
+        vm.setTabOrder(order)
+        advanceUntilIdle()
+        assertEquals(order, vm.tabOrder.value)
+        assertEquals(order, settings.libraryTabOrder.first())
+
+        vm.setTabOrder(LibraryTabOrder.Default)
+        advanceUntilIdle()
+        assertEquals(LibraryTabOrder.Default, settings.libraryTabOrder.first())
     }
 
     @Test fun createPlaylistReportsTheResult() = runTest(main.dispatcher) {

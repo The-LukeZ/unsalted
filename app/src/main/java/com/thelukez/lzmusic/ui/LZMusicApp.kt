@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +35,7 @@ import com.thelukez.lzmusic.ui.navigation.SearchRoute
 import com.thelukez.lzmusic.ui.permission.AudioPermissionState
 import com.thelukez.lzmusic.ui.permission.PermissionScreen
 import com.thelukez.lzmusic.ui.permission.rememberAudioPermission
+import com.thelukez.lzmusic.ui.player.MiniPlayerHeight
 import com.thelukez.lzmusic.ui.player.PlayerLayer
 import com.thelukez.lzmusic.ui.player.PlayerViewModel
 import com.thelukez.lzmusic.ui.player.miniPlayerDockHeight
@@ -73,11 +77,20 @@ private fun LibraryNavHost() {
         targetValue = if (playerVisible) miniPlayerDockHeight() else 0.dp,
         label = "playerBottomInset",
     )
+    // The Library draws its tab bar at the very bottom and leaves this much room above it for the mini-player.
+    val libraryMiniPlayerSpace by animateDpAsState(
+        targetValue = if (playerVisible) MiniPlayerHeight else 0.dp,
+        label = "libraryMiniPlayerSpace",
+    )
+    // While the Library is on top, the mini-player docks on its tab bar instead of the screen bottom.
+    var libraryBarHeight by remember { mutableStateOf(0.dp) }
+    val libraryOnTop = backStack.lastOrNull() == LibraryRoute
+    val playerBottomBar by animateDpAsState(
+        targetValue = if (libraryOnTop) libraryBarHeight else 0.dp,
+        label = "playerBottomBar",
+    )
     Box(Modifier.fillMaxSize()) {
         NavDisplay(
-            modifier = Modifier
-                .padding(bottom = bottomInset)
-                .consumeWindowInsets(PaddingValues(bottom = bottomInset)),
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },
             entryDecorators = listOf(
@@ -92,51 +105,77 @@ private fun LibraryNavHost() {
                         onOpenFolder = { backStack.add(FolderRoute(it)) },
                         onOpenPlaylist = { backStack.add(PlaylistRoute(it)) },
                         onOpenSearch = { backStack.add(SearchRoute) },
+                        miniPlayerSpace = libraryMiniPlayerSpace,
+                        onBottomBarHeightChange = { libraryBarHeight = it },
                     )
                 }
                 entry<SearchRoute> {
-                    SearchScreen(
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                        onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                    )
+                    AbovePlayer(bottomInset) {
+                        SearchScreen(
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                            onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                        )
+                    }
                 }
                 entry<AlbumRoute> { route ->
-                    AlbumDetailScreen(
-                        albumId = route.albumId,
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                    )
+                    AbovePlayer(bottomInset) {
+                        AlbumDetailScreen(
+                            albumId = route.albumId,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                        )
+                    }
                 }
                 entry<ArtistRoute> { route ->
-                    ArtistDetailScreen(
-                        artistKey = route.artistKey,
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                    )
+                    AbovePlayer(bottomInset) {
+                        ArtistDetailScreen(
+                            artistKey = route.artistKey,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                        )
+                    }
                 }
                 entry<PlaylistRoute> { route ->
-                    PlaylistDetailScreen(
-                        key = route.key,
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                        onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                    )
+                    AbovePlayer(bottomInset) {
+                        PlaylistDetailScreen(
+                            key = route.key,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                            onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                        )
+                    }
                 }
                 entry<FolderRoute> { route ->
-                    FolderScreen(
-                        path = route.path,
-                        onBack = { backStack.removeLastOrNull() },
-                        onOpenFolder = { backStack.add(FolderRoute(it)) },
-                        onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                        onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                    )
+                    AbovePlayer(bottomInset) {
+                        FolderScreen(
+                            path = route.path,
+                            onBack = { backStack.removeLastOrNull() },
+                            onOpenFolder = { backStack.add(FolderRoute(it)) },
+                            onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                            onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                        )
+                    }
                 }
             },
         )
         PlayerLayer(
             onOpenAlbum = { backStack.add(AlbumRoute(it)) },
             onOpenArtist = { backStack.add(ArtistRoute(it)) },
+            bottomBarHeight = playerBottomBar,
         )
+    }
+}
+
+/** A screen whose lists end above the docked mini-player at the very bottom ([bottomInset], 0 without one). */
+@Composable
+private fun AbovePlayer(bottomInset: Dp, content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .padding(bottom = bottomInset)
+            .consumeWindowInsets(PaddingValues(bottom = bottomInset)),
+    ) {
+        content()
     }
 }

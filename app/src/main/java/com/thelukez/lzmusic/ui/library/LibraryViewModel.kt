@@ -8,6 +8,7 @@ import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.data.repository.PlaylistRepository
 import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.di.DefaultDispatcher
+import com.thelukez.lzmusic.domain.LibraryTab
 import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.domain.model.Folder
@@ -151,6 +152,14 @@ class LibraryViewModel @Inject constructor(
 
     fun setPlaylistSort(order: SortOrder<PlaylistSortField>) {
         viewModelScope.launch { settings.setPlaylistSort(order) }
+    }
+
+    /** The tabs in the user's order; null until the stored order has been read. */
+    val tabOrder: StateFlow<List<LibraryTab>?> = settings.libraryTabOrder
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setTabOrder(order: List<LibraryTab>) {
+        viewModelScope.launch { settings.setLibraryTabOrder(order) }
     }
 
     suspend fun createPlaylist(name: String): CreateResult = playlists.create(name)

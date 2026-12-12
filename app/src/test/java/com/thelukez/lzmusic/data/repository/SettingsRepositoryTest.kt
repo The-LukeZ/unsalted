@@ -4,6 +4,8 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.thelukez.lzmusic.data.mediastore.LibraryFilter
+import com.thelukez.lzmusic.domain.LibraryTab
+import com.thelukez.lzmusic.domain.LibraryTabOrder
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.PlaylistSortField
@@ -87,6 +89,27 @@ class SettingsRepositoryTest {
             dataStore.edit { it[stringPreferencesKey("sort_songs")] = bad }
             assertEquals(bad, SortOrder(SongSortField.Title), repo.songSort.first())
         }
+    }
+
+    @Test fun tabOrderDefaultsToPlaylistsFirst() = runTest {
+        assertEquals(LibraryTabOrder.Default, repo().libraryTabOrder.first())
+    }
+
+    @Test fun tabOrderIsStoredByNameAndRoundTrips() = runTest {
+        val dataStore = dataStore()
+        val order = listOf(LibraryTab.Songs, LibraryTab.Folders, LibraryTab.Playlists, LibraryTab.Albums, LibraryTab.Artists)
+        SettingsRepository(dataStore).setLibraryTabOrder(order)
+        assertEquals("Songs,Folders,Playlists,Albums,Artists", dataStore.data.first()[stringPreferencesKey("library_tab_order")])
+        assertEquals(order, SettingsRepository(dataStore).libraryTabOrder.first())
+    }
+
+    @Test fun corruptStoredTabOrderIsRepaired() = runTest {
+        val dataStore = dataStore()
+        dataStore.edit { it[stringPreferencesKey("library_tab_order")] = "Folders,Radio,Folders" }
+        assertEquals(
+            listOf(LibraryTab.Folders, LibraryTab.Playlists, LibraryTab.Songs, LibraryTab.Albums, LibraryTab.Artists),
+            SettingsRepository(dataStore).libraryTabOrder.first(),
+        )
     }
 
     @Test fun fieldOfAnotherTabIsNotAccepted() = runTest {

@@ -19,6 +19,9 @@ import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
@@ -34,11 +37,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
@@ -63,6 +70,9 @@ private val SheetStateSaver = Saver<AnchoredDraggableState<PlayerSheetValue>, Bo
  * navigation bar; swipe it up (or tap it) to expand, swipe down on Now Playing (except the seek bar and title) or
  * press back to collapse. Draws nothing while no song is loaded.
  *
+ * [bottomBarHeight] is the height of a screen bottom bar under the mini-player (the Library tabs,
+ * navigation bar included), 0 for none: collapsed, the mini-player docks on top of it and leaves it visible.
+ *
  * [onOpenAlbum] and [onOpenArtist] serve the Now Playing sheet's Go to album / Go to artist rows.
  */
 @Composable
@@ -70,6 +80,7 @@ fun PlayerLayer(
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
+    bottomBarHeight: Dp = 0.dp,
     viewModel: PlayerViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -105,6 +116,7 @@ fun PlayerLayer(
         onClearUserQueue = viewModel::clearUserQueue,
         onOpenAlbum = onOpenAlbum,
         onOpenArtist = onOpenArtist,
+        bottomBarHeight = bottomBarHeight,
         modifier = modifier,
     )
 }
@@ -137,6 +149,7 @@ private fun PlayerSheet(
     onClearUserQueue: () -> Unit,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
+    bottomBarHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -149,7 +162,10 @@ private fun PlayerSheet(
     var showSleepTimer by rememberSaveable { mutableStateOf(false) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val background by animateColorAsState(Color(uiState.backgroundArgb), label = "playerBackground")
-    val dockHeight = miniPlayerDockHeight()
+    // With a screen bottom bar (the Library tabs) the mini-player docks on top of it; the bar already
+    // covers the navigation bar.
+    val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val dockHeight = MiniPlayerHeight + maxOf(bottomBarHeight, navigationBarHeight)
     val addToPlaylist = rememberAddToPlaylist()
 
     fun collapse() {
@@ -194,41 +210,54 @@ private fun PlayerSheet(
             flingBehavior = AnchoredDraggableDefaults.flingBehavior(sheetState, positionalThreshold = { it * 0.5f }),
         )
 
+        // Collapsed, the sheet's part below the mini-player is cut off so the bottom bar under it shows;
+        // it is uncovered gradually while the sheet expands, so Now Playing still fills the screen.
+        val bottomBarPx = with(density) { bottomBarHeight.toPx() }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .offset { IntOffset(0, (sheetState.offset.takeUnless { it.isNaN() } ?: if (progress() == 1f) 0f else collapsedOffsetPx).roundToInt()) }
-                .background(background),
+                .drawWithContent {
+                    clipRect(bottom = size.height - bottomBarPx * (1f - progress())) {
+                        this@drawWithContent.drawContent()
+                    }
+                },
         ) {
-            if (showMiniPlayer) {
-                MiniPlayer(
-                    state = uiState,
-                    backgroundColor = background,
-                    positionMs = positionMs,
-                    onTogglePlayPause = actions.onTogglePlayPause,
-                    onClick = { scope.launch { sheetState.animateTo(PlayerSheetValue.Expanded) } },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .graphicsLayer { alpha = (1f - 2f * progress()).coerceIn(0f, 1f) }
-                        .then(dragModifier),
-                )
-            }
-            if (showNowPlaying) {
-                NowPlayingScreen(
-                    state = uiState,
-                    backgroundColor = background,
-                    positionMs = positionMs,
-                    sleepRemainingMs = sleepRemainingMs,
-                    actions = actions,
-                    onCollapse = ::collapse,
-                    onOpenQueue = { showQueue = true },
-                    onOpenSheet = { showOptions = true },
-                    onOpenSleepTimer = { showSleepTimer = true },
-                    modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
-                    dragModifier = dragModifier,
-                )
-                if (showQueue) {
-                    QueueScreen(onBack = { showQueue = false })
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .offset { IntOffset(0, (sheetState.offset.takeUnless { it.isNaN() } ?: if (progress() == 1f) 0f else collapsedOffsetPx).roundToInt()) }
+                    .background(background),
+            ) {
+                if (showMiniPlayer) {
+                    MiniPlayer(
+                        state = uiState,
+                        backgroundColor = background,
+                        positionMs = positionMs,
+                        onTogglePlayPause = actions.onTogglePlayPause,
+                        onClick = { scope.launch { sheetState.animateTo(PlayerSheetValue.Expanded) } },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .graphicsLayer { alpha = (1f - 2f * progress()).coerceIn(0f, 1f) }
+                            .then(dragModifier),
+                    )
+                }
+                if (showNowPlaying) {
+                    NowPlayingScreen(
+                        state = uiState,
+                        backgroundColor = background,
+                        positionMs = positionMs,
+                        sleepRemainingMs = sleepRemainingMs,
+                        actions = actions,
+                        onCollapse = ::collapse,
+                        onOpenQueue = { showQueue = true },
+                        onOpenSheet = { showOptions = true },
+                        onOpenSleepTimer = { showSleepTimer = true },
+                        modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
+                        dragModifier = dragModifier,
+                    )
+                    if (showQueue) {
+                        QueueScreen(onBack = { showQueue = false })
+                    }
                 }
             }
         }
