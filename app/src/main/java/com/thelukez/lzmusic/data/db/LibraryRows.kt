@@ -19,6 +19,24 @@ data class ArtistRow(
     val songCount: Int,
 )
 
+/**
+ * One playlist for the list screen. [songCount] and [coverAlbumId] consider visible entries only
+ * (entries whose song is in the library); the cover is the album of the first visible entry.
+ */
+data class PlaylistSummaryRow(
+    val id: Long,
+    val name: String,
+    val createdAtMs: Long,
+    val songCount: Int,
+    val coverAlbumId: Long?,
+)
+
+/** Id and name of a playlist, for duplicate-name checks and "add to playlist" pickers. */
+data class PlaylistNameRow(
+    val id: Long,
+    val name: String,
+)
+
 /** Number of songs directly inside one folder (exact relative path). */
 data class FolderCountRow(
     val relativePath: String,

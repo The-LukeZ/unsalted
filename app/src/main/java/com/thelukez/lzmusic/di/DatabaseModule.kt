@@ -5,6 +5,8 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.thelukez.lzmusic.data.db.FavoriteDao
 import com.thelukez.lzmusic.data.db.LZMusicDatabase
+import com.thelukez.lzmusic.data.db.PlayStatsDao
+import com.thelukez.lzmusic.data.db.PlaylistDao
 import com.thelukez.lzmusic.data.db.SongDao
 import dagger.Module
 import dagger.Provides
@@ -29,4 +31,10 @@ object DatabaseModule {
 
     @Provides
     fun provideFavoriteDao(db: LZMusicDatabase): FavoriteDao = db.favoriteDao()
+
+    @Provides
+    fun providePlaylistDao(db: LZMusicDatabase): PlaylistDao = db.playlistDao()
+
+    @Provides
+    fun providePlayStatsDao(db: LZMusicDatabase): PlayStatsDao = db.playStatsDao()
 }

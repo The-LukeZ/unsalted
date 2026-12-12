@@ -5,12 +5,20 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 
 @Database(
-    entities = [SongEntity::class, FavoriteEntity::class],
-    version = 2,
+    entities = [
+        SongEntity::class,
+        FavoriteEntity::class,
+        PlaylistEntity::class,
+        PlaylistEntryEntity::class,
+        PlayStatsEntity::class,
+    ],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class LZMusicDatabase : RoomDatabase() {
     abstract fun songDao(): SongDao
     abstract fun favoriteDao(): FavoriteDao
+    abstract fun playlistDao(): PlaylistDao
+    abstract fun playStatsDao(): PlayStatsDao
 }

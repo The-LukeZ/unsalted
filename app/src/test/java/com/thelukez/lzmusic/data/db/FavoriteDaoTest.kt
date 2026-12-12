@@ -37,6 +37,38 @@ class FavoriteDaoTest {
         assertFalse(dao.observeIsFavorite(5).first())
     }
 
+    @Test fun addAllCountsOnlyNew() = runTest {
+        dao.toggle(1, 1)
+        assertEquals(1, dao.addAll(listOf(1, 2), nowMs = 2))
+        assertEquals(listOf(1L, 2L), dao.observeIds().first())
+    }
+
+    @Test fun addAllIgnoresRepeatsInInput() = runTest {
+        assertEquals(1, dao.addAll(listOf(3, 3), nowMs = 2))
+    }
+
+    @Test fun addAllKeepsExistingHeartTime() = runTest {
+        songDao.applySync(listOf(songEntity(1), songEntity(2)), emptyList())
+        dao.toggle(1, 1)
+        dao.addAll(listOf(1, 2), nowMs = 9)
+        // Song 1 keeps t=1, so the newer heart (song 2) comes first.
+        assertEquals(listOf(2L, 1L), dao.observeFavoriteSongs().first().map { it.id })
+    }
+
+    @Test fun deleteAllRemovesOnlyGivenIds() = runTest {
+        dao.addAll((1L..1200L).toList(), nowMs = 1)
+        dao.deleteAll((2L..1200L).toList())
+        assertEquals(listOf(1L), dao.observeIds().first())
+    }
+
+    @Test fun favoriteSongsNewestHeartFirst() = runTest {
+        songDao.applySync(listOf(songEntity(1), songEntity(2)), emptyList())
+        dao.toggle(1, 1)
+        dao.toggle(2, 2)
+        dao.toggle(99, 3) // song 99 is not in the library, so it stays hidden
+        assertEquals(listOf(2L, 1L), dao.observeFavoriteSongs().first().map { it.id })
+    }
+
     @Test fun favoriteSurvivesSongDeletion() = runTest {
         songDao.applySync(listOf(songEntity(5)), emptyList())
         dao.toggle(5, 1)

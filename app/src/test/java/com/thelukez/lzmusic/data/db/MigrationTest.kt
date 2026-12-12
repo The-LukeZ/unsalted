@@ -41,8 +41,34 @@ class MigrationTest {
         }
     }
 
-    private fun createV1Database(file: File) {
-        val schema = JSONObject(File("schemas/${LZMusicDatabase::class.java.name}/1.json").readText())
+    @Test fun migrate2To3KeepsSongsAndFavorites() = runTest {
+        dbFile.parentFile?.mkdirs()
+        createDatabaseFromSchema(dbFile, version = 2) { connection ->
+            connection.execSQL(INSERT_SONG_7)
+            connection.execSQL("INSERT INTO favorites (songId, addedAtMs) VALUES (7, 5)")
+        }
+
+        val db = Room.databaseBuilder(context, LZMusicDatabase::class.java, dbFile.absolutePath)
+            .setDriver(AndroidSQLiteDriver())
+            .build()
+        try {
+            assertEquals(listOf(7L), db.songDao().observeSongs().first().map { it.id })
+            assertEquals(listOf(7L), db.favoriteDao().observeIds().first())
+            assertEquals(emptyList<PlaylistNameRow>(), db.playlistDao().names())
+            assertEquals(emptyList<PlaylistSummaryRow>(), db.playlistDao().observeSummaries().first())
+            assertEquals(null, db.playStatsDao().get(7))
+            assertEquals(1, db.playlistDao().insert(PlaylistEntity(name = "A", createdAtMs = 1, updatedAtMs = 1)).toInt())
+            assertEquals(1, db.playlistDao().addSongs(1, listOf(7), nowMs = 2))
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun createV1Database(file: File) =
+        createDatabaseFromSchema(file, version = 1) { it.execSQL(INSERT_SONG_7) }
+
+    private fun createDatabaseFromSchema(file: File, version: Int, seed: (SQLiteConnection) -> Unit) {
+        val schema = JSONObject(File("schemas/${LZMusicDatabase::class.java.name}/$version.json").readText())
             .getJSONObject("database")
         val connection: SQLiteConnection = AndroidSQLiteDriver().open(file.absolutePath)
         try {
@@ -58,14 +84,17 @@ class MigrationTest {
             }
             val setup = schema.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) connection.execSQL(setup.getString(i))
-            connection.execSQL(
-                "INSERT INTO songs (id, title, titleKey, artistKey, albumKey, albumId, durationMs, relativePath, " +
-                    "displayName, sizeBytes, dateAddedSec, dateModifiedSec, generationModified) " +
-                    "VALUES (7, 'Song', 'song', '', '', 0, 1000, 'Music/', 'song.mp3', 10, 1, 1, 1)"
-            )
-            connection.execSQL("PRAGMA user_version = 1")
+            seed(connection)
+            connection.execSQL("PRAGMA user_version = $version")
         } finally {
             connection.close()
         }
+    }
+
+    private companion object {
+        const val INSERT_SONG_7 =
+            "INSERT INTO songs (id, title, titleKey, artistKey, albumKey, albumId, durationMs, relativePath, " +
+                "displayName, sizeBytes, dateAddedSec, dateModifiedSec, generationModified) " +
+                "VALUES (7, 'Song', 'song', '', '', 0, 1000, 'Music/', 'song.mp3', 10, 1, 1, 1)"
     }
 }
