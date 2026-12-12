@@ -95,7 +95,9 @@ fun SongRow(
     onSelect: (() -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
 ) {
-    val openOptions = rememberSongOptions(song, onAddToQueue, onOpenAlbum, onOpenArtist, onSelect, onRemoveFromPlaylist)
+    val openOptions = rememberSongOptions(
+        song, onAddToQueue, onOpenAlbum, onOpenArtist, onSelect, onRemoveFromPlaylist, isFavorite = isFavorite,
+    )
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier, enabled = selection == null) { swipeModifier ->
         Row(
             modifier = swipeModifier

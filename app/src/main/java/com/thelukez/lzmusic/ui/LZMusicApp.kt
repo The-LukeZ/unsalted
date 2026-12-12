@@ -22,6 +22,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.thelukez.lzmusic.ui.components.ProvideFavoriteToggle
 import com.thelukez.lzmusic.ui.detail.AlbumDetailScreen
 import com.thelukez.lzmusic.ui.detail.ArtistDetailScreen
 import com.thelukez.lzmusic.ui.detail.FolderScreen
@@ -49,7 +50,8 @@ import kotlinx.coroutines.flow.map
 fun LZMusicApp() {
     val permission = rememberAudioPermission()
     if (permission.state == AudioPermissionState.Granted) {
-        LibraryNavHost()
+        // One favorites toggle for every song options sheet below.
+        ProvideFavoriteToggle { LibraryNavHost() }
     } else {
         Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
             PermissionScreen(

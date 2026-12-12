@@ -28,6 +28,9 @@ import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
  * [onOpenAlbum] / [onOpenArtist] are null on the screen that already is that album or artist, which hides the
  * row so a song never navigates to where it already is. [onSelect] (starts selection mode with this song) and
  * [onRemoveFromPlaylist] are null where they do not apply, which hides their rows. Every action closes the sheet first.
+ *
+ * The first row adds the song to the favorites, or removes it when [isFavorite]. It flips the song through
+ * [LocalToggleFavorite] and is hidden when the app root did not provide one.
  */
 @Composable
 fun rememberSongOptions(
@@ -37,13 +40,22 @@ fun rememberSongOptions(
     onOpenArtist: ((String) -> Unit)?,
     onSelect: (() -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
+    isFavorite: Boolean = false,
 ): () -> Unit {
     val context = LocalContext.current
     var visible by remember { mutableStateOf(false) }
     val addToPlaylist = rememberAddToPlaylist()
+    val toggleFavorite = LocalToggleFavorite.current
     if (visible) {
         SongOptionsSheet(
             song = song,
+            isFavorite = isFavorite,
+            onToggleFavorite = toggleFavorite?.let { toggle ->
+                {
+                    visible = false
+                    toggle(song.id)
+                }
+            },
             onAddToQueue = {
                 visible = false
                 onAddToQueue()
@@ -92,6 +104,8 @@ fun rememberSongOptions(
 @Composable
 private fun SongOptionsSheet(
     song: Song,
+    isFavorite: Boolean,
+    onToggleFavorite: (() -> Unit)?,
     onAddToQueue: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onSelect: (() -> Unit)?,
@@ -116,6 +130,13 @@ private fun SongOptionsSheet(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+        }
+        if (onToggleFavorite != null) {
+            if (isFavorite) {
+                SheetRow(R.drawable.ic_favorite, R.string.button_remove_from_favorites, onToggleFavorite)
+            } else {
+                SheetRow(R.drawable.ic_favorite_border, R.string.button_add_to_favorites, onToggleFavorite)
+            }
         }
         SheetRow(R.drawable.ic_queue_add, R.string.add_to_queue, onAddToQueue)
         SheetRow(R.drawable.ic_queue_music, R.string.add_to_playlist, onAddToPlaylist)

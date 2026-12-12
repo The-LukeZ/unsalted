@@ -227,6 +227,7 @@ internal fun TrackRow(
         onOpenAlbum = null,
         onOpenArtist = onOpenArtist,
         onSelect = onSelect,
+        isFavorite = isFavorite,
     )
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier, enabled = selection == null) { swipeModifier ->
         Row(
