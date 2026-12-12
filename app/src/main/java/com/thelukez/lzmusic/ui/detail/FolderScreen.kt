@@ -19,6 +19,8 @@ fun FolderScreen(
     path: String,
     onBack: () -> Unit,
     onOpenFolder: (String) -> Unit,
+    onOpenAlbum: (Long) -> Unit,
+    onOpenArtist: (String) -> Unit,
     viewModel: FolderViewModel = hiltViewModel<FolderViewModel, FolderViewModel.Factory> { it.create(path) },
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -37,6 +39,8 @@ fun FolderScreen(
                     onClick = { viewModel.playSongInFolder(song) },
                     onAddToQueue = { viewModel.addToQueue(song) },
                     isFavorite = song.id in state.favoriteIds,
+                    onOpenAlbum = onOpenAlbum,
+                    onOpenArtist = onOpenArtist,
                 )
             }
         }

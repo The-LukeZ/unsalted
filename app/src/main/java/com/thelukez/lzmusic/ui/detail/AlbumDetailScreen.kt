@@ -1,6 +1,8 @@
 package com.thelukez.lzmusic.ui.detail
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -37,13 +38,12 @@ import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.FavoriteMarker
-import com.thelukez.lzmusic.ui.components.SongOptionsMenu
 import com.thelukez.lzmusic.ui.components.SwipeToQueueRow
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.components.formatDuration
-import com.thelukez.lzmusic.ui.components.shareSong
+import com.thelukez.lzmusic.ui.components.rememberSongOptions
 
 @Composable
 fun AlbumDetailScreen(
@@ -75,6 +75,7 @@ fun AlbumDetailScreen(
                     onPlay = { song -> viewModel.play(state.songs.indexOf(song)) },
                     onAddToQueue = viewModel::addToQueue,
                     favoriteIds = state.favoriteIds,
+                    onOpenArtist = onOpenArtist,
                 )
             }
             state.isLoaded -> MissingMessage(
@@ -139,10 +140,17 @@ private fun LazyListScope.trackList(
     onPlay: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     favoriteIds: Set<Long>,
+    onOpenArtist: (String) -> Unit,
 ) {
     if (!showDiscs) {
         items(songs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) }, isFavorite = song.id in favoriteIds)
+            TrackRow(
+                song,
+                { onPlay(song) },
+                { onAddToQueue(song) },
+                isFavorite = song.id in favoriteIds,
+                onOpenArtist = onOpenArtist,
+            )
         }
         return
     }
@@ -158,11 +166,22 @@ private fun LazyListScope.trackList(
             }
         }
         items(discSongs, key = { it.id }, contentType = { "track" }) { song ->
-            TrackRow(song, { onPlay(song) }, { onAddToQueue(song) }, isFavorite = song.id in favoriteIds)
+            TrackRow(
+                song,
+                { onPlay(song) },
+                { onAddToQueue(song) },
+                isFavorite = song.id in favoriteIds,
+                onOpenArtist = onOpenArtist,
+            )
         }
     }
 }
 
+/**
+ * An album track row, with the same gestures as [com.thelukez.lzmusic.ui.components.SongRow]. There is no
+ * "Go to album" row because the album screen is already that album; [onOpenArtist] is null to hide "Go to artist".
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun TrackRow(
     song: Song,
@@ -170,12 +189,19 @@ internal fun TrackRow(
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
     isFavorite: Boolean = false,
+    onOpenArtist: ((String) -> Unit)? = null,
 ) {
+    val openOptions = rememberSongOptions(song, onAddToQueue, onOpenAlbum = null, onOpenArtist = onOpenArtist)
+    val optionsLabel = stringResource(R.string.song_options)
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier) { swipeModifier ->
         Row(
             modifier = swipeModifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .combinedClickable(
+                    onLongClickLabel = optionsLabel,
+                    onLongClick = openOptions,
+                    onClick = onClick,
+                )
                 .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -212,11 +238,7 @@ internal fun TrackRow(
                 text = formatDuration(song.durationMs),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val context = LocalContext.current
-            SongOptionsMenu(
-                onAddToQueue = onAddToQueue,
-                onShare = { shareSong(context, song.id, song.title) },
+                modifier = Modifier.padding(end = 12.dp),
             )
         }
     }

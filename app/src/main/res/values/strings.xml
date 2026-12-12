@@ -38,6 +38,7 @@
     <string name="pause">Pause</string>
     <string name="open_now_playing">Open now playing</string>
     <string name="more_options">More options</string>
+    <string name="song_options">Song options</string>
     <string name="add_to_queue">Add to queue</string>
     <string name="added_to_queue">Added to queue</string>
     <string name="clear_user_queue">Clear queued songs</string>

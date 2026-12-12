@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,13 +16,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.Song
 
+/**
+ * A library song row. Tap plays; long-press opens the options sheet (add to queue, share, go to album / artist);
+ * a start-to-end swipe adds to the queue. [onOpenAlbum] / [onOpenArtist] are null on the screen of that album or
+ * artist, which hides the matching sheet row.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SongRow(
     song: Song,
@@ -29,12 +35,20 @@ fun SongRow(
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
     isFavorite: Boolean = false,
+    onOpenAlbum: ((Long) -> Unit)? = null,
+    onOpenArtist: ((String) -> Unit)? = null,
 ) {
+    val openOptions = rememberSongOptions(song, onAddToQueue, onOpenAlbum, onOpenArtist)
+    val optionsLabel = stringResource(R.string.song_options)
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier) { swipeModifier ->
         Row(
             modifier = swipeModifier
                 .fillMaxWidth()
-                .clickable(onClick = onClick)
+                .combinedClickable(
+                    onLongClickLabel = optionsLabel,
+                    onLongClick = openOptions,
+                    onClick = onClick,
+                )
                 .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -72,11 +86,7 @@ fun SongRow(
                 text = formatDuration(song.durationMs),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            val context = LocalContext.current
-            SongOptionsMenu(
-                onAddToQueue = onAddToQueue,
-                onShare = { shareSong(context, song.id, song.title) },
+                modifier = Modifier.padding(end = 12.dp),
             )
         }
     }

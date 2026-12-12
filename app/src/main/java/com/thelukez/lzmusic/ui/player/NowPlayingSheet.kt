@@ -1,18 +1,10 @@
 package com.thelukez.lzmusic.ui.player
 
-import androidx.compose.foundation.clickable
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.ui.components.SheetRow
 
 /**
  * The "more options" sheet of the Now Playing screen. The caller decides what each row does and
@@ -38,14 +30,4 @@ fun NowPlayingSheet(
         SheetRow(R.drawable.ic_share, R.string.share, onShare)
         if (showClearQueue) SheetRow(R.drawable.ic_playlist_remove, R.string.clear_user_queue, onClearQueue)
     }
-}
-
-@Composable
-private fun SheetRow(icon: Int, label: Int, onClick: () -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(label)) },
-        leadingContent = { Icon(painter = painterResource(icon), contentDescription = null) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        modifier = Modifier.clickable(onClick = onClick),
-    )
 }

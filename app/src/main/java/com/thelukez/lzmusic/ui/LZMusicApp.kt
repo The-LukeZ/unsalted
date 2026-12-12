@@ -107,6 +107,8 @@ private fun LibraryNavHost() {
                         path = route.path,
                         onBack = { backStack.removeLastOrNull() },
                         onOpenFolder = { backStack.add(FolderRoute(it)) },
+                        onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                        onOpenArtist = { backStack.add(ArtistRoute(it)) },
                     )
                 }
             },

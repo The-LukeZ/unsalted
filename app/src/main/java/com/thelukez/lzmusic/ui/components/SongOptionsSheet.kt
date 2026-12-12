@@ -1,0 +1,101 @@
+package com.thelukez.lzmusic.ui.components
+
+import android.widget.Toast
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.domain.model.Song
+
+/**
+ * Options of a song row, opened by a long-press. Returns the function that opens the sheet and emits
+ * the sheet while it is open. The long-press haptic tick comes from `combinedClickable` itself, so it is not
+ * repeated here.
+ *
+ * [onOpenAlbum] / [onOpenArtist] are null on the screen that already is that album or artist, which hides the
+ * row so a song never navigates to where it already is. Every action closes the sheet first.
+ */
+@Composable
+fun rememberSongOptions(
+    song: Song,
+    onAddToQueue: () -> Unit,
+    onOpenAlbum: ((Long) -> Unit)?,
+    onOpenArtist: ((String) -> Unit)?,
+): () -> Unit {
+    val context = LocalContext.current
+    var visible by remember { mutableStateOf(false) }
+    if (visible) {
+        SongOptionsSheet(
+            song = song,
+            onAddToQueue = {
+                visible = false
+                onAddToQueue()
+                Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
+            },
+            onShare = {
+                visible = false
+                shareSong(context, song.id, song.title)
+            },
+            onGoToAlbum = onOpenAlbum?.let { open ->
+                {
+                    visible = false
+                    open(song.albumId)
+                }
+            },
+            onGoToArtist = onOpenArtist?.let { open ->
+                {
+                    visible = false
+                    open(song.artistKey)
+                }
+            },
+            onDismiss = { visible = false },
+        )
+    }
+    return { visible = true }
+}
+
+/** Same look as the Now Playing sheet, with the song's title and artist on top. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SongOptionsSheet(
+    song: Song,
+    onAddToQueue: () -> Unit,
+    onShare: () -> Unit,
+    onGoToAlbum: (() -> Unit)?,
+    onGoToArtist: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(
+                text = song.title,
+                style = MaterialTheme.typography.titleMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = artistLabel(song.artist),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        SheetRow(R.drawable.ic_queue_add, R.string.add_to_queue, onAddToQueue)
+        SheetRow(R.drawable.ic_share, R.string.share, onShare)
+        if (onGoToAlbum != null) SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
+        if (onGoToArtist != null) SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)
+    }
+}
