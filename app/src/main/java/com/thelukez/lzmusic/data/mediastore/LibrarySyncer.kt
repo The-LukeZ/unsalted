@@ -114,7 +114,7 @@ class LibrarySyncer @Inject constructor(
         rejected.mapNotNullTo(deleteIds) { it.id.takeIf(existingById::containsKey) }
         existing.mapNotNullTo(deleteIds) { it.id.takeIf { id -> id !in allIds } }
         dao.applySync(upserts, deleteIds.toList())
-        rescanRenamed(existing, accepted, changedRows)
+        rescanRenamed(existing, upserts, changedRows)
         return successOf(existing, upserts, deleteIds.size, full = false)
     }
 

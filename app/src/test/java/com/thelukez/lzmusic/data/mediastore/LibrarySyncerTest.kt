@@ -33,6 +33,7 @@ class LibrarySyncerTest {
     private lateinit var dao: SongDao
     private val source = FakeMediaStoreSource()
     private val rescanner = FakeMediaRescanner()
+    private lateinit var stateStore: SyncStateStore
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LZMusicDatabase::class.java)
@@ -46,8 +47,9 @@ class LibrarySyncerTest {
     private fun TestScope.syncer(): LibrarySyncer {
         val file = File(tmp.root, "settings.preferences_pb")
         val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        stateStore = SyncStateStore(dataStore)
         return LibrarySyncer(
-            source, dao, SettingsRepository(dataStore), rescanner, SyncStateStore(dataStore),
+            source, dao, SettingsRepository(dataStore), rescanner, stateStore,
             StandardTestDispatcher(testScheduler),
         )
     }
@@ -194,18 +196,24 @@ class LibrarySyncerTest {
         assertEquals(SyncResult.Success(0, 0, 0, full = false), syncer.syncAll())
     }
 
+    private suspend fun storedGeneration(): Long? = stateStore.read()?.volumes?.get("external_primary")?.generation
+
     @Test fun emptyIdQueryFailsWithoutChangesOrNewState() = runTest {
         val syncer = syncer()
         source.songs = listOf(mediaStoreSong(1))
         syncer.syncAll()
+        assertEquals(1L, storedGeneration())
         source.idsOverride = emptySet()
-        source.songs = listOf(mediaStoreSong(1, title = "Renamed", generationModified = 2))
+        // Song 2 carries a higher generation, so a wrongly advanced mark would make the retry miss song 1's change.
+        source.songs = listOf(mediaStoreSong(1, title = "Renamed", generationModified = 2), mediaStoreSong(2, generationModified = 5))
         assertTrue(syncer.syncAll() is SyncResult.Failed)
         assertEquals(listOf("Song 1"), dao.getAll().map { it.title })
+        assertEquals(1L, storedGeneration())
 
         source.idsOverride = null
-        assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
-        assertEquals(listOf("Renamed"), dao.getAll().map { it.title })
+        assertEquals(SyncResult.Success(1, 1, 0, full = false), syncer.syncAll())
+        assertEquals(listOf("Renamed", "Song 2"), dao.getAll().map { it.title }.sorted())
+        assertEquals(5L, storedGeneration())
         assertEquals(1, source.fullQueries)
     }
 
@@ -213,13 +221,29 @@ class LibrarySyncerTest {
         val syncer = syncer()
         source.songs = listOf(mediaStoreSong(1))
         syncer.syncAll()
-        source.songs = listOf(mediaStoreSong(1, title = "Renamed", generationModified = 2))
+        source.songs = listOf(mediaStoreSong(1, title = "Renamed", generationModified = 2), mediaStoreSong(2, generationModified = 5))
         source.error = SecurityException("revoked")
         assertTrue(syncer.syncAll() is SyncResult.Failed)
+        assertEquals(1L, storedGeneration())
 
         source.error = null
-        assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
+        assertEquals(SyncResult.Success(1, 1, 0, full = false), syncer.syncAll())
         assertEquals(1, source.fullQueries)
+    }
+
+    @Test fun fullSyncWithEmptyRowsKeepsRoomAndState() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1))
+        syncer.syncAll()
+        source.songs = emptyList()
+        assertTrue(syncer.syncAll(full = true) is SyncResult.Failed)
+        assertEquals(listOf(1L), dao.getAll().map { it.id })
+        assertEquals(1L, storedGeneration())
+
+        source.version = "v2"
+        assertTrue(syncer.syncAll() is SyncResult.Failed)
+        assertEquals(listOf(1L), dao.getAll().map { it.id })
+        assertEquals("v1", stateStore.read()?.volumes?.get("external_primary")?.version)
     }
 
     @Test fun fullFlagForcesFullSync() = runTest {
