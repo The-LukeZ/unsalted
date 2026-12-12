@@ -7,6 +7,7 @@ import com.thelukez.lzmusic.data.db.LZMusicDatabase
 import com.thelukez.lzmusic.data.db.SongDao
 import com.thelukez.lzmusic.data.mediastore.LibrarySyncer
 import com.thelukez.lzmusic.data.mediastore.MediaStoreWatcher
+import com.thelukez.lzmusic.data.mediastore.SyncStateStore
 import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.testing.FakeMediaRescanner
 import com.thelukez.lzmusic.testing.FakeMediaStoreSource
@@ -46,8 +47,11 @@ class RoomLibraryRepositoryTest {
     private val TestScope.repo: LibraryRepository
         get() {
             val file = File(tmp.root, "settings.preferences_pb")
-            val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
-            val syncer = LibrarySyncer(FakeMediaStoreSource(), dao, settings, FakeMediaRescanner(), StandardTestDispatcher(testScheduler))
+            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+            val syncer = LibrarySyncer(
+                FakeMediaStoreSource(), dao, SettingsRepository(dataStore), FakeMediaRescanner(), SyncStateStore(dataStore),
+                StandardTestDispatcher(testScheduler),
+            )
             val watcher = MediaStoreWatcher(ApplicationProvider.getApplicationContext(), syncer, backgroundScope)
             return RoomLibraryRepository(dao, syncer, watcher, backgroundScope)
         }

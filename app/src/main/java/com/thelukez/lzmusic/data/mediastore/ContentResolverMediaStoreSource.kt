@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.data.mediastore
 
 import android.content.Context
 import android.database.Cursor
+import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -11,9 +12,33 @@ class ContentResolverMediaStoreSource @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : MediaStoreSource {
 
-    override suspend fun queryAllSongs(): List<MediaStoreSong> {
+    override suspend fun queryAllSongs(): List<MediaStoreSong> =
+        querySongs(Media.getContentUri(MediaStore.VOLUME_EXTERNAL), "${Media.IS_MUSIC} != 0", null)
+
+    override suspend fun volumes(): List<VolumeState> =
+        MediaStore.getExternalVolumeNames(context).map {
+            VolumeState(it, MediaStore.getVersion(context, it), MediaStore.getGeneration(context, it))
+        }
+
+    override suspend fun querySongsChangedSince(volume: String, generation: Long): List<MediaStoreSong> =
+        querySongs(
+            Media.getContentUri(volume),
+            "${Media.IS_MUSIC} != 0 AND ${Media.GENERATION_MODIFIED} >= ?",
+            arrayOf(generation.toString()),
+        )
+
+    override suspend fun queryAllIds(): Set<Long> {
         val uri = Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-        val cursor = context.contentResolver.query(uri, PROJECTION, "${Media.IS_MUSIC} != 0", null, null)
+        val cursor = context.contentResolver.query(uri, arrayOf(Media._ID), "${Media.IS_MUSIC} != 0", null, null)
+            ?: error("MediaStore query returned no cursor")
+        return cursor.use { c ->
+            val idCol = c.getColumnIndexOrThrow(Media._ID)
+            buildSet(c.count) { while (c.moveToNext()) add(c.getLong(idCol)) }
+        }
+    }
+
+    private fun querySongs(uri: Uri, selection: String, selectionArgs: Array<String>?): List<MediaStoreSong> {
+        val cursor = context.contentResolver.query(uri, PROJECTION, selection, selectionArgs, null)
             ?: error("MediaStore query returned no cursor")
         return cursor.use { c ->
             val col = PROJECTION.associateWith { c.getColumnIndexOrThrow(it) }

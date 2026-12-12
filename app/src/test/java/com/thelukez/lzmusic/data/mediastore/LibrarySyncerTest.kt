@@ -4,11 +4,13 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.data.db.LZMusicDatabase
+import com.thelukez.lzmusic.data.db.PlaylistEntity
 import com.thelukez.lzmusic.data.db.SongDao
 import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.testing.FakeMediaRescanner
 import com.thelukez.lzmusic.testing.FakeMediaStoreSource
 import com.thelukez.lzmusic.testing.mediaStoreSong
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -43,8 +45,11 @@ class LibrarySyncerTest {
 
     private fun TestScope.syncer(): LibrarySyncer {
         val file = File(tmp.root, "settings.preferences_pb")
-        val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
-        return LibrarySyncer(source, dao, settings, rescanner, StandardTestDispatcher(testScheduler))
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        return LibrarySyncer(
+            source, dao, SettingsRepository(dataStore), rescanner, SyncStateStore(dataStore),
+            StandardTestDispatcher(testScheduler),
+        )
     }
 
     @Test fun renamedExistingSongIsRescannedOnceWithItsPath() = runTest {
@@ -73,7 +78,7 @@ class LibrarySyncerTest {
         syncer.syncAll()
         // MediaStore recomputed the title after the rescan; watcher-driven sync runs again.
         source.songs = listOf(mediaStoreSong(1, displayName = "new.mp3", title = "new", generationModified = 2))
-        assertEquals(SyncResult.Success(0, 1, 0), syncer.syncAll())
+        assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
         syncer.syncAll()
         assertEquals(1, rescanner.paths.size)
         assertEquals("new", dao.getAll().single().title)
@@ -109,7 +114,7 @@ class LibrarySyncerTest {
     @Test fun firstSyncFillsRoomAndAppliesFilter() = runTest {
         val syncer = syncer()
         source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2, durationMs = 5_000))
-        assertEquals(SyncResult.Success(1, 0, 0), syncer.syncAll())
+        assertEquals(SyncResult.Success(1, 0, 0, full = true), syncer.syncAll())
         assertEquals(listOf(1L), dao.getAll().map { it.id })
     }
 
@@ -118,7 +123,7 @@ class LibrarySyncerTest {
         source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2))
         syncer.syncAll()
         source.songs = listOf(mediaStoreSong(1))
-        assertEquals(SyncResult.Success(0, 0, 1), syncer.syncAll())
+        assertEquals(SyncResult.Success(0, 0, 1, full = false), syncer.syncAll())
     }
 
     @Test fun sourceFailureKeepsCache() = runTest {
@@ -140,6 +145,125 @@ class LibrarySyncerTest {
     }
 
     @Test fun emptyMediaStoreOnEmptyCacheSucceeds() = runTest {
-        assertEquals(SyncResult.Success(0, 0, 0), syncer().syncAll())
+        assertEquals(SyncResult.Success(0, 0, 0, full = true), syncer().syncAll())
+    }
+
+    @Test fun secondSyncIsIncrementalAndWritesNothing() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2))
+        syncer.syncAll()
+        val result = syncer.syncAll()
+        assertEquals(SyncResult.Success(0, 0, 0, full = false), result)
+        assertEquals(1, source.fullQueries)
+        assertEquals(1, source.changedQueries)
+    }
+
+    @Test fun incrementalPicksUpChangeAndDeletion() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2))
+        syncer.syncAll()
+        source.songs = listOf(mediaStoreSong(1, title = "Renamed", generationModified = 2))
+        assertEquals(SyncResult.Success(0, 1, 1, full = false), syncer.syncAll())
+        assertEquals(listOf(1L), dao.getAll().map { it.id })
+        assertEquals("Renamed", dao.getAll().single().title)
+    }
+
+    @Test fun incrementalAddsNewSong() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1))
+        syncer.syncAll()
+        source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2, generationModified = 2))
+        assertEquals(SyncResult.Success(1, 0, 0, full = false), syncer.syncAll())
+        assertEquals(listOf(1L, 2L), dao.getAll().map { it.id }.sorted())
+    }
+
+    @Test fun changedRowNowFilteredOutIsDeleted() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2))
+        syncer.syncAll()
+        source.songs = listOf(mediaStoreSong(1, durationMs = 5_000, generationModified = 2), mediaStoreSong(2))
+        assertEquals(SyncResult.Success(0, 0, 1, full = false), syncer.syncAll())
+        assertEquals(listOf(2L), dao.getAll().map { it.id })
+    }
+
+    @Test fun changedRowRejectedAndNotInRoomIsIgnored() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1))
+        syncer.syncAll()
+        source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2, durationMs = 5_000, generationModified = 2))
+        assertEquals(SyncResult.Success(0, 0, 0, full = false), syncer.syncAll())
+    }
+
+    @Test fun emptyIdQueryFailsWithoutChangesOrNewState() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1))
+        syncer.syncAll()
+        source.idsOverride = emptySet()
+        source.songs = listOf(mediaStoreSong(1, title = "Renamed", generationModified = 2))
+        assertTrue(syncer.syncAll() is SyncResult.Failed)
+        assertEquals(listOf("Song 1"), dao.getAll().map { it.title })
+
+        source.idsOverride = null
+        assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
+        assertEquals(listOf("Renamed"), dao.getAll().map { it.title })
+        assertEquals(1, source.fullQueries)
+    }
+
+    @Test fun exceptionKeepsOldGeneration() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1))
+        syncer.syncAll()
+        source.songs = listOf(mediaStoreSong(1, title = "Renamed", generationModified = 2))
+        source.error = SecurityException("revoked")
+        assertTrue(syncer.syncAll() is SyncResult.Failed)
+
+        source.error = null
+        assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
+        assertEquals(1, source.fullQueries)
+    }
+
+    @Test fun fullFlagForcesFullSync() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1))
+        assertEquals(SyncResult.Success(1, 0, 0, full = true), syncer.syncAll(full = true))
+        assertEquals(SyncResult.Success(0, 0, 0, full = true), syncer.syncAll(full = true))
+        assertEquals(2, source.fullQueries)
+        assertEquals(0, source.changedQueries)
+    }
+
+    @Test fun versionChangeForcesFullSync() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1))
+        syncer.syncAll()
+        source.version = "v2"
+        assertEquals(SyncResult.Success(0, 0, 0, full = true), syncer.syncAll())
+        assertEquals(2, source.fullQueries)
+    }
+
+    @Test fun incrementalRescansOnlyRenamedChangedRows() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3"), mediaStoreSong(2))
+        syncer.syncAll()
+        source.songs = listOf(mediaStoreSong(1, displayName = "new.mp3", generationModified = 2), mediaStoreSong(2))
+        syncer.syncAll()
+        assertEquals(listOf("/storage/emulated/0/Music/new.mp3"), rescanner.paths)
+    }
+
+    @Test fun playlistEntriesSurviveDeletion() = runTest {
+        val syncer = syncer()
+        val playlists = db.playlistDao()
+        source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2))
+        syncer.syncAll()
+        val playlistId = playlists.insert(PlaylistEntity(name = "A", createdAtMs = 1, updatedAtMs = 1))
+        playlists.addSongs(playlistId, listOf(1, 2), nowMs = 2)
+
+        source.songs = listOf(mediaStoreSong(2))
+        assertEquals(SyncResult.Success(0, 0, 1, full = false), syncer.syncAll())
+        assertEquals(listOf(2L), playlists.observeSongs(playlistId).first().map { it.id })
+
+        // Song returns with the same id: its entry was kept and shows up in its old slot.
+        source.songs = listOf(mediaStoreSong(1, generationModified = 3), mediaStoreSong(2))
+        syncer.syncAll()
+        assertEquals(listOf(1L, 2L), playlists.observeSongs(playlistId).first().map { it.id })
     }
 }

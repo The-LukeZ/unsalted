@@ -41,8 +41,11 @@ class MediaStoreWatcherTest {
 
     private fun TestScope.watcher(): MediaStoreWatcher {
         val file = File(tmp.root, "settings.preferences_pb")
-        val settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = backgroundScope) { file })
-        val syncer = LibrarySyncer(source, db.songDao(), settings, FakeMediaRescanner(), StandardTestDispatcher(testScheduler))
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val syncer = LibrarySyncer(
+            source, db.songDao(), SettingsRepository(dataStore), FakeMediaRescanner(), SyncStateStore(dataStore),
+            StandardTestDispatcher(testScheduler),
+        )
         return MediaStoreWatcher(context, syncer, backgroundScope)
     }
 
@@ -61,10 +64,10 @@ class MediaStoreWatcherTest {
         repeat(3) { notifyMediaStoreChanged() }
         advanceTimeBy(500)
         runCurrent()
-        assertEquals(0, source.queries)
+        assertEquals(0, source.fullQueries)
         advanceTimeBy(600)
         runCurrent()
-        assertEquals(1, source.queries)
+        assertEquals(1, source.fullQueries)
     }
 
     @Test fun startingTwiceRegistersOnlyOneObserver() = runTest {
@@ -76,6 +79,6 @@ class MediaStoreWatcherTest {
         advanceTimeBy(1_100)
         runCurrent()
         // Two registered observers would each run a sync.
-        assertEquals(1, source.queries)
+        assertEquals(1, source.fullQueries)
     }
 }
