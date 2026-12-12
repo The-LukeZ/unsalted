@@ -1,15 +1,28 @@
 package com.thelukez.lzmusic.ui.library
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.sort.SongSortField
+import com.thelukez.lzmusic.domain.sort.SortOrder
+import com.thelukez.lzmusic.domain.sort.alphabetSections
+import com.thelukez.lzmusic.domain.sort.isNameSort
+import com.thelukez.lzmusic.domain.sort.sortKey
+import com.thelukez.lzmusic.ui.components.AlphabetScroller
 import com.thelukez.lzmusic.ui.components.SongRow
+import kotlinx.coroutines.launch
 
 @Composable
 fun SongsTab(
     songs: List<Song>,
+    sort: SortOrder<SongSortField>,
     onPlay: (Song) -> Unit,
     onAddToQueue: (Song) -> Unit,
     favoriteIds: Set<Long>,
@@ -17,15 +30,30 @@ fun SongsTab(
     onOpenArtist: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(modifier) {
-        items(songs, key = { it.id }, contentType = { "song" }) { song ->
-            SongRow(
-                song = song,
-                onClick = { onPlay(song) },
-                onAddToQueue = { onAddToQueue(song) },
-                isFavorite = song.id in favoriteIds,
-                onOpenAlbum = onOpenAlbum,
-                onOpenArtist = onOpenArtist,
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val showAlphabet = sort.isNameSort()
+    val sections = remember(songs, sort) {
+        if (showAlphabet) alphabetSections(songs.map { it.sortKey(sort.field) }) else emptyList()
+    }
+    Row(modifier) {
+        LazyColumn(Modifier.weight(1f).fillMaxHeight(), state = listState) {
+            items(songs, key = { it.id }, contentType = { "song" }) { song ->
+                SongRow(
+                    song = song,
+                    onClick = { onPlay(song) },
+                    onAddToQueue = { onAddToQueue(song) },
+                    isFavorite = song.id in favoriteIds,
+                    onOpenAlbum = onOpenAlbum,
+                    onOpenArtist = onOpenArtist,
+                )
+            }
+        }
+        if (showAlphabet) {
+            AlphabetScroller(
+                sections = sections,
+                onJump = { index -> scope.launch { listState.scrollToItem(index) } },
+                visible = listState.canScrollForward || listState.canScrollBackward,
             )
         }
     }

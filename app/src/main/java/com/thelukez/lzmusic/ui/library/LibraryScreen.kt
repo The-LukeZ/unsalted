@@ -119,6 +119,7 @@ fun LibraryScreen(
                     when (tabs[page]) {
                         LibraryTab.Songs -> SongsTab(
                             songs = state.songs,
+                            sort = state.songSort,
                             onPlay = viewModel::playSong,
                             onAddToQueue = viewModel::addToQueue,
                             favoriteIds = state.favoriteIds,
@@ -126,8 +127,8 @@ fun LibraryScreen(
                             onOpenArtist = onOpenArtist,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        LibraryTab.Albums -> AlbumsTab(state.albums, onOpenAlbum, Modifier.fillMaxSize())
-                        LibraryTab.Artists -> ArtistsTab(state.artists, onOpenArtist, Modifier.fillMaxSize())
+                        LibraryTab.Albums -> AlbumsTab(state.albums, state.albumSort, onOpenAlbum, Modifier.fillMaxSize())
+                        LibraryTab.Artists -> ArtistsTab(state.artists, state.artistSort, onOpenArtist, Modifier.fillMaxSize())
                         LibraryTab.Folders -> FoldersTab(
                             rootFolders = state.rootFolders,
                             rootSongs = state.rootSongs,

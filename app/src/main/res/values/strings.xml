@@ -103,4 +103,6 @@
     <string name="sleep_indicator_description_end_of_track">Sleep timer on, until the end of this track</string>
     <string name="go_to_album">Go to album</string>
     <string name="go_to_artist">Go to artist</string>
+    <string name="alphabet_jump_to_letter">Jump to %1$s</string>
+    <string name="alphabet_jump_to_other">Jump to numbers and symbols</string>
 </resources>
