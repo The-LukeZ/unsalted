@@ -8,9 +8,33 @@ The following plans are TBD:
 
 1. M1 (done)
 2. M3, M4 and M8 (done)
-3. M5, M6 and the sync part of M7
+3. M5, M6 (the sync part of M7 is done in Plan 3)
 4. Restoring playback state from M7, M9
 5. M10
+
+Plan 3 (search, playlists, incremental sync) is done.
+
+## Plan 3 features
+
+- Search: artists, albums and songs in grouped sections. Accent and case insensitive; every word must match, in any order. "Show all" expands a group.
+- Sorting on each tab, with direction. The sort survives a force-stop. Unknown artist stays last in both directions.
+- Date sorts default to newest first; the toggle reads "Oldest first".
+- A-Z fast scroller on name sorts, with a letter bubble while dragging.
+- Library tabs sit at the bottom, below the mini-player. Default order: Playlists, Albums, Artists, Folders. Reorder them with "Edit tab order" in the overflow menu.
+- Playlists: create, rename (duplicate names are rejected), delete, reorder, add songs, remove songs.
+- Built-in playlists: All songs (permanent, first in the list), Favorites, Recently added, Most played, Recently played.
+- Multi-select on song lists and on album, artist and folder screens: play, add to queue, add to playlist. The toast counts duplicates.
+- Favorites: the song options sheet has Add to or Remove from favorites at the top. The notification heart works too.
+- Play counts: a song counts after half of it or 4 minutes, whichever comes first.
+- Incremental library sync using MediaStore generations. Deleted and added files update without a rescan.
+- Back never pops the root screen.
+
+## Small issues (Plan 3)
+
+None of these block use. Fix if needed later.
+
+- The old Songs screen showed 100 songs; All songs shows 126, and the phone has about 133 music files in MediaStore. Not investigated.
+- Owner once saw All songs take a couple of seconds to open and freeze the UI. It did not reproduce later (only a ~0.5 s frame drop at cold start in a debug build). Watch for it.
 
 ## Known small issues (left over from Plan 2)
 
