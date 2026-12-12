@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.library
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -75,41 +76,44 @@ fun <F : Enum<F>> SortMenu(
     modifier: Modifier = Modifier,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { expanded = true }, modifier = modifier) {
-        Icon(painterResource(R.drawable.ic_sort), contentDescription = stringResource(R.string.sort))
-    }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        fields.forEach { field ->
-            val selected = field == order.field
+    // The Box is the menu's anchor, so it opens under the sort button instead of the whole actions row.
+    Box(modifier) {
+        IconButton(onClick = { expanded = true }) {
+            Icon(painterResource(R.drawable.ic_sort), contentDescription = stringResource(R.string.sort))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            fields.forEach { field ->
+                val selected = field == order.field
+                DropdownMenuItem(
+                    text = { Text(stringResource(labelOf(field))) },
+                    leadingIcon = { RadioButton(selected = selected, onClick = null) },
+                    onClick = {
+                        expanded = false
+                        onChange(order.withField(field))
+                    },
+                    modifier = Modifier.semantics {
+                        role = Role.RadioButton
+                        this.selected = selected
+                    },
+                )
+            }
+            HorizontalDivider()
+            // On a date field the switch reads "Oldest first" (checked = ascending); elsewhere it reads "Descending".
+            val isDate = order.field.isDateField()
+            val reversed = if (isDate) !order.descending else order.descending
+            val directionState = stringResource(if (reversed) R.string.state_on else R.string.state_off)
             DropdownMenuItem(
-                text = { Text(stringResource(labelOf(field))) },
-                leadingIcon = { RadioButton(selected = selected, onClick = null) },
+                text = { Text(stringResource(if (isDate) R.string.sort_oldest_first else R.string.sort_descending)) },
+                trailingIcon = { Switch(checked = reversed, onCheckedChange = null) },
                 onClick = {
                     expanded = false
-                    onChange(order.withField(field))
+                    onChange(order.copy(descending = !order.descending))
                 },
                 modifier = Modifier.semantics {
-                    role = Role.RadioButton
-                    this.selected = selected
+                    role = Role.Switch
+                    stateDescription = directionState
                 },
             )
         }
-        HorizontalDivider()
-        // On a date field the switch reads "Oldest first" (checked = ascending); elsewhere it reads "Descending".
-        val isDate = order.field.isDateField()
-        val reversed = if (isDate) !order.descending else order.descending
-        val directionState = stringResource(if (reversed) R.string.state_on else R.string.state_off)
-        DropdownMenuItem(
-            text = { Text(stringResource(if (isDate) R.string.sort_oldest_first else R.string.sort_descending)) },
-            trailingIcon = { Switch(checked = reversed, onCheckedChange = null) },
-            onClick = {
-                expanded = false
-                onChange(order.copy(descending = !order.descending))
-            },
-            modifier = Modifier.semantics {
-                role = Role.Switch
-                stateDescription = directionState
-            },
-        )
     }
 }

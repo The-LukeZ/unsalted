@@ -279,16 +279,20 @@ fun LibraryScreen(
 @Composable
 private fun LibraryOverflowMenu(onEditTabOrder: () -> Unit, enabled: Boolean) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { expanded = true }, enabled = enabled) {
-        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.more_options))
-    }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.edit_tab_order)) },
-            onClick = {
-                expanded = false
-                onEditTabOrder()
-            },
-        )
+    // The Box is the menu's anchor, so it opens under the 3-dot button instead of the whole actions row.
+    Box {
+        IconButton(onClick = { expanded = true }, enabled = enabled) {
+            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.more_options))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.edit_tab_order)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_drag_handle), contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onEditTabOrder()
+                },
+            )
+        }
     }
 }

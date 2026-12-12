@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.ui.playlist
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -196,24 +197,27 @@ fun PlaylistDetailScreen(
 @Composable
 private fun PlaylistMenu(onRename: () -> Unit, onDelete: () -> Unit) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    IconButton(onClick = { expanded = true }) {
-        Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.more_options))
-    }
-    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.playlist_rename)) },
-            onClick = {
-                expanded = false
-                onRename()
-            },
-        )
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.playlist_delete)) },
-            onClick = {
-                expanded = false
-                onDelete()
-            },
-        )
+    // The Box is the menu's anchor, so it opens under the 3-dot button instead of the whole actions row.
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.more_options))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.playlist_rename)) },
+                onClick = {
+                    expanded = false
+                    onRename()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.playlist_delete)) },
+                onClick = {
+                    expanded = false
+                    onDelete()
+                },
+            )
+        }
     }
 }
 
