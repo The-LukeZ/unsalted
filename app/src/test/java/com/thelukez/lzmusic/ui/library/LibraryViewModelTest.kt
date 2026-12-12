@@ -197,4 +197,28 @@ class LibraryViewModelTest {
         vm.playSong(song(3))
         assertEquals(listOf(1L, 3L, 2L) to 1, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
     }
+
+    @Test fun playSongsStartsAtTheFirstSongInTheOrderGiven() {
+        val conn = FakePlayerConnection()
+        val vm = viewModel(FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.playSongs(listOf(song(3), song(1)))
+        assertEquals(listOf(3L, 1L), conn.lastPlay!!.songs.map(Song::id))
+        assertEquals(0, conn.lastPlay!!.startIndex)
+    }
+
+    @Test fun addToQueueSendsTheWholeListInOrder() {
+        val conn = FakePlayerConnection()
+        val vm = viewModel(FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.addToQueue(listOf(song(3), song(1)))
+        assertEquals(listOf(3L, 1L), conn.lastAddToQueue!!.map(Song::id))
+    }
+
+    @Test fun emptyListsPlayAndQueueNothing() {
+        val conn = FakePlayerConnection()
+        val vm = viewModel(FakeLibraryRepository(), conn, FakeFavoritesRepository())
+        vm.playSongs(emptyList())
+        vm.addToQueue(emptyList())
+        assertEquals(null, conn.lastPlay)
+        assertEquals(null, conn.lastAddToQueue)
+    }
 }

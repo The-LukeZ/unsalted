@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.playback.AudioEffectSession
 import com.thelukez.lzmusic.ui.components.shareSong
+import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -149,6 +150,7 @@ private fun PlayerSheet(
     var showQueue by rememberSaveable { mutableStateOf(false) }
     val background by animateColorAsState(Color(uiState.backgroundArgb), label = "playerBackground")
     val dockHeight = miniPlayerDockHeight()
+    val addToPlaylist = rememberAddToPlaylist()
 
     fun collapse() {
         scope.launch { sheetState.animateTo(PlayerSheetValue.Collapsed) }
@@ -242,6 +244,12 @@ private fun PlayerSheet(
             onSleepTimer = {
                 showOptions = false
                 showSleepTimer = true
+            },
+            onAddToPlaylist = current?.let { item ->
+                {
+                    showOptions = false
+                    addToPlaylist(listOf(item.songId))
+                }
             },
             onGoToAlbum = {
                 showOptions = false

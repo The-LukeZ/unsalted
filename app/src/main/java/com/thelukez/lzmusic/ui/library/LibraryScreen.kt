@@ -1,5 +1,7 @@
 package com.thelukez.lzmusic.ui.library
 
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,6 +34,11 @@ import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.SongSortField
+import com.thelukez.lzmusic.ui.components.SelectionActionBar
+import com.thelukez.lzmusic.ui.components.SelectionTopBar
+import com.thelukez.lzmusic.ui.components.rememberSongSelection
+import com.thelukez.lzmusic.ui.components.selectedInListOrder
+import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 import kotlinx.coroutines.launch
 
 private enum class LibraryTab(@param:StringRes val label: Int) {
@@ -52,35 +60,65 @@ fun LibraryScreen(
     val tabs = LibraryTab.entries
     val pagerState = rememberPagerState { tabs.size }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val selection = rememberSongSelection(state.songs)
+    val addToPlaylist = rememberAddToPlaylist(onAdded = selection::clear)
+    // Back leaves selection mode first.
+    BackHandler(selection.isActive) { selection.clear() }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.app_name)) },
-                actions = {
-                    when (tabs[pagerState.currentPage]) {
-                        LibraryTab.Songs -> SortMenu(
-                            order = state.songSort,
-                            fields = SongSortField.entries,
-                            labelOf = { it.label() },
-                            onChange = viewModel::setSongSort,
-                        )
-                        LibraryTab.Albums -> SortMenu(
-                            order = state.albumSort,
-                            fields = AlbumSortField.entries,
-                            labelOf = { it.label() },
-                            onChange = viewModel::setAlbumSort,
-                        )
-                        LibraryTab.Artists -> SortMenu(
-                            order = state.artistSort,
-                            fields = ArtistSortField.entries,
-                            labelOf = { it.label() },
-                            onChange = viewModel::setArtistSort,
-                        )
-                        LibraryTab.Folders -> Unit
-                    }
-                },
-            )
+            if (selection.isActive) {
+                SelectionTopBar(
+                    count = selection.ids.size,
+                    onSelectAll = { selection.selectAll(state.songs) },
+                    onClose = selection::clear,
+                )
+            } else {
+                TopAppBar(
+                    title = { Text(stringResource(R.string.app_name)) },
+                    actions = {
+                        when (tabs[pagerState.currentPage]) {
+                            LibraryTab.Songs -> SortMenu(
+                                order = state.songSort,
+                                fields = SongSortField.entries,
+                                labelOf = { it.label() },
+                                onChange = viewModel::setSongSort,
+                            )
+                            LibraryTab.Albums -> SortMenu(
+                                order = state.albumSort,
+                                fields = AlbumSortField.entries,
+                                labelOf = { it.label() },
+                                onChange = viewModel::setAlbumSort,
+                            )
+                            LibraryTab.Artists -> SortMenu(
+                                order = state.artistSort,
+                                fields = ArtistSortField.entries,
+                                labelOf = { it.label() },
+                                onChange = viewModel::setArtistSort,
+                            )
+                            LibraryTab.Folders -> Unit
+                        }
+                    },
+                )
+            }
+        },
+        bottomBar = {
+            if (selection.isActive) {
+                SelectionActionBar(
+                    onPlay = {
+                        viewModel.playSongs(selectedInListOrder(state.songs, selection.ids))
+                        selection.clear()
+                    },
+                    onAddToQueue = {
+                        viewModel.addToQueue(selectedInListOrder(state.songs, selection.ids))
+                        Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
+                        selection.clear()
+                    },
+                    onAddToPlaylist = { addToPlaylist(selectedInListOrder(state.songs, selection.ids).map { it.id }) },
+                    onRemove = null,
+                )
+            }
         },
     ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
@@ -91,6 +129,7 @@ fun LibraryScreen(
                 tabs.forEachIndexed { index, tab ->
                     Tab(
                         selected = pagerState.currentPage == index,
+                        enabled = !selection.isActive,
                         onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                         text = { Text(stringResource(tab.label)) },
                         selectedContentColor = MaterialTheme.colorScheme.primary,
@@ -115,6 +154,7 @@ fun LibraryScreen(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     key = { tabs[it].name },
+                    userScrollEnabled = !selection.isActive,
                 ) { page ->
                     when (tabs[page]) {
                         LibraryTab.Songs -> SongsTab(
@@ -125,6 +165,7 @@ fun LibraryScreen(
                             favoriteIds = state.favoriteIds,
                             onOpenAlbum = onOpenAlbum,
                             onOpenArtist = onOpenArtist,
+                            selection = selection,
                             modifier = Modifier.fillMaxSize(),
                         )
                         LibraryTab.Albums -> AlbumsTab(state.albums, state.albumSort, onOpenAlbum, Modifier.fillMaxSize())

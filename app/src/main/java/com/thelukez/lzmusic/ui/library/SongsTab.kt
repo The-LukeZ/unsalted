@@ -16,7 +16,9 @@ import com.thelukez.lzmusic.domain.sort.alphabetSections
 import com.thelukez.lzmusic.domain.sort.isNameSort
 import com.thelukez.lzmusic.domain.sort.sortKey
 import com.thelukez.lzmusic.ui.components.AlphabetScroller
+import com.thelukez.lzmusic.ui.components.RowSelection
 import com.thelukez.lzmusic.ui.components.SongRow
+import com.thelukez.lzmusic.ui.components.SongSelection
 import kotlinx.coroutines.launch
 
 @Composable
@@ -28,6 +30,7 @@ fun SongsTab(
     favoriteIds: Set<Long>,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
+    selection: SongSelection,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
@@ -46,6 +49,12 @@ fun SongsTab(
                     isFavorite = song.id in favoriteIds,
                     onOpenAlbum = onOpenAlbum,
                     onOpenArtist = onOpenArtist,
+                    selection = if (selection.isActive) {
+                        RowSelection(selected = song.id in selection.ids, onToggle = { selection.toggle(song.id) })
+                    } else {
+                        null
+                    },
+                    onSelect = { selection.start(song.id) },
                 )
             }
         }

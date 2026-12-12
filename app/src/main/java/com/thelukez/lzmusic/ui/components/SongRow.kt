@@ -1,7 +1,9 @@
 package com.thelukez.lzmusic.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,23 +11,42 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.Song
 
+/** Selection mode state of one row: whether it is [selected] and what a tap or long-press does ([onToggle]). */
+@Immutable
+data class RowSelection(val selected: Boolean, val onToggle: () -> Unit)
+
 /**
- * A library song row. Tap plays; long-press opens the options sheet (add to queue, share, go to album / artist);
- * a start-to-end swipe adds to the queue. [onOpenAlbum] / [onOpenArtist] are null on the screen of that album or
- * artist, which hides the matching sheet row.
+ * A library song row. Tap plays; long-press opens the options sheet (add to queue, add to playlist, select,
+ * share, go to album / artist); a start-to-end swipe adds to the queue. [onOpenAlbum] / [onOpenArtist] are null
+ * on the screen of that album or artist, which hides the matching sheet row.
+ *
+ * [onSelect] starts selection mode and [onRemoveFromPlaylist] removes the song from the playlist on screen; null
+ * hides the matching sheet row. While [selection] is not null the row is in selection mode: tap and long-press
+ * toggle it, the swipe is off, and the row shows and announces whether it is checked.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -37,26 +58,57 @@ fun SongRow(
     isFavorite: Boolean = false,
     onOpenAlbum: ((Long) -> Unit)? = null,
     onOpenArtist: ((String) -> Unit)? = null,
+    selection: RowSelection? = null,
+    onSelect: (() -> Unit)? = null,
+    onRemoveFromPlaylist: (() -> Unit)? = null,
 ) {
-    val openOptions = rememberSongOptions(song, onAddToQueue, onOpenAlbum, onOpenArtist)
+    val openOptions = rememberSongOptions(song, onAddToQueue, onOpenAlbum, onOpenArtist, onSelect, onRemoveFromPlaylist)
     val optionsLabel = stringResource(R.string.song_options)
-    SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier) { swipeModifier ->
+    val checkedState = selection?.let {
+        stringResource(if (it.selected) R.string.row_selected else R.string.row_not_selected)
+    }
+    SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier, enabled = selection == null) { swipeModifier ->
         Row(
             modifier = swipeModifier
                 .fillMaxWidth()
+                .background(
+                    if (selection?.selected == true) MaterialTheme.colorScheme.secondaryContainer
+                    else Color.Transparent,
+                )
                 .combinedClickable(
-                    onLongClickLabel = optionsLabel,
-                    onLongClick = openOptions,
-                    onClick = onClick,
+                    onLongClickLabel = if (selection == null) optionsLabel else null,
+                    onLongClick = selection?.onToggle ?: openOptions,
+                    onClick = selection?.onToggle ?: onClick,
+                )
+                .then(
+                    if (selection == null) Modifier else Modifier.semantics {
+                        role = Role.Checkbox
+                        toggleableState = ToggleableState(selection.selected)
+                        stateDescription = checkedState.orEmpty()
+                    },
                 )
                 .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ArtworkImage(
-                albumId = song.albumId,
-                contentDescription = null,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
-            )
+            Box(contentAlignment = Alignment.Center) {
+                ArtworkImage(
+                    albumId = song.albumId,
+                    contentDescription = null,
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
+                )
+                if (selection?.selected == true) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_check),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .padding(4.dp),
+                    )
+                }
+            }
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(

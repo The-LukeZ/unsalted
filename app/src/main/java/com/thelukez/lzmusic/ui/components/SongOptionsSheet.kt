@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 
 /**
  * Options of a song row, opened by a long-press. Returns the function that opens the sheet and emits
@@ -25,7 +26,8 @@ import com.thelukez.lzmusic.domain.model.Song
  * repeated here.
  *
  * [onOpenAlbum] / [onOpenArtist] are null on the screen that already is that album or artist, which hides the
- * row so a song never navigates to where it already is. Every action closes the sheet first.
+ * row so a song never navigates to where it already is. [onSelect] (starts selection mode with this song) and
+ * [onRemoveFromPlaylist] are null where they do not apply, which hides their rows. Every action closes the sheet first.
  */
 @Composable
 fun rememberSongOptions(
@@ -33,9 +35,12 @@ fun rememberSongOptions(
     onAddToQueue: () -> Unit,
     onOpenAlbum: ((Long) -> Unit)?,
     onOpenArtist: ((String) -> Unit)?,
+    onSelect: (() -> Unit)? = null,
+    onRemoveFromPlaylist: (() -> Unit)? = null,
 ): () -> Unit {
     val context = LocalContext.current
     var visible by remember { mutableStateOf(false) }
+    val addToPlaylist = rememberAddToPlaylist()
     if (visible) {
         SongOptionsSheet(
             song = song,
@@ -43,6 +48,22 @@ fun rememberSongOptions(
                 visible = false
                 onAddToQueue()
                 Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
+            },
+            onAddToPlaylist = {
+                visible = false
+                addToPlaylist(listOf(song.id))
+            },
+            onSelect = onSelect?.let { select ->
+                {
+                    visible = false
+                    select()
+                }
+            },
+            onRemoveFromPlaylist = onRemoveFromPlaylist?.let { remove ->
+                {
+                    visible = false
+                    remove()
+                }
             },
             onShare = {
                 visible = false
@@ -72,6 +93,9 @@ fun rememberSongOptions(
 private fun SongOptionsSheet(
     song: Song,
     onAddToQueue: () -> Unit,
+    onAddToPlaylist: () -> Unit,
+    onSelect: (() -> Unit)?,
+    onRemoveFromPlaylist: (() -> Unit)?,
     onShare: () -> Unit,
     onGoToAlbum: (() -> Unit)?,
     onGoToArtist: (() -> Unit)?,
@@ -94,6 +118,11 @@ private fun SongOptionsSheet(
             )
         }
         SheetRow(R.drawable.ic_queue_add, R.string.add_to_queue, onAddToQueue)
+        SheetRow(R.drawable.ic_queue_music, R.string.add_to_playlist, onAddToPlaylist)
+        if (onSelect != null) SheetRow(R.drawable.ic_check_circle, R.string.select, onSelect)
+        if (onRemoveFromPlaylist != null) {
+            SheetRow(R.drawable.ic_playlist_remove, R.string.remove_from_playlist, onRemoveFromPlaylist)
+        }
         SheetRow(R.drawable.ic_share, R.string.share, onShare)
         if (onGoToAlbum != null) SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
         if (onGoToArtist != null) SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)

@@ -8,13 +8,15 @@ import com.thelukez.lzmusic.ui.components.SheetRow
 
 /**
  * The "more options" sheet of the Now Playing screen. The caller decides what each row does and
- * when to close the sheet; [onDismiss] runs on swipe-down and tap outside.
+ * when to close the sheet; [onDismiss] runs on swipe-down and tap outside. [onAddToPlaylist] is null when the
+ * current item has no library song, which hides the row.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NowPlayingSheet(
     onEqualizer: () -> Unit,
     onSleepTimer: () -> Unit,
+    onAddToPlaylist: (() -> Unit)?,
     onGoToAlbum: () -> Unit,
     onGoToArtist: () -> Unit,
     onShare: () -> Unit,
@@ -25,6 +27,7 @@ fun NowPlayingSheet(
     ModalBottomSheet(onDismissRequest = onDismiss) {
         SheetRow(R.drawable.ic_equalizer, R.string.sheet_equalizer, onEqualizer)
         SheetRow(R.drawable.ic_timer, R.string.sheet_sleep_timer, onSleepTimer)
+        if (onAddToPlaylist != null) SheetRow(R.drawable.ic_queue_music, R.string.add_to_playlist, onAddToPlaylist)
         SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
         SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)
         SheetRow(R.drawable.ic_share, R.string.share, onShare)

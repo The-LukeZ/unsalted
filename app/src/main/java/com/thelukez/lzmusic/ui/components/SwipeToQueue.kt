@@ -75,12 +75,14 @@ internal fun swipeReachesThreshold(offsetPx: Float, widthPx: Float, velocityPx: 
  *
  * Only start-to-end drags are claimed: an end-to-start drag is left unconsumed, so the library pager still
  * switches tabs. [content] gets a modifier that must go on the row's clickable node, carrying the
- * "Add to queue" custom accessibility action.
+ * "Add to queue" custom accessibility action. While [enabled] is false (selection mode) the swipe and the
+ * accessibility action are off.
  */
 @Composable
 fun SwipeToQueueRow(
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable (rowModifier: Modifier) -> Unit,
 ) {
     val context = LocalContext.current
@@ -102,8 +104,12 @@ fun SwipeToQueueRow(
     }
 
     val addLabel = stringResource(R.string.add_to_queue)
-    val rowModifier = Modifier.semantics {
-        customActions = listOf(CustomAccessibilityAction(addLabel) { commit(); true })
+    val rowModifier = if (enabled) {
+        Modifier.semantics {
+            customActions = listOf(CustomAccessibilityAction(addLabel) { commit(); true })
+        }
+    } else {
+        Modifier
     }
 
     val surface = MaterialTheme.colorScheme.background
@@ -119,7 +125,8 @@ fun SwipeToQueueRow(
     Box(
         modifier = modifier
             .clipToBounds()
-            .pointerInput(Unit) {
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val dir = if (currentRtl) -1f else 1f

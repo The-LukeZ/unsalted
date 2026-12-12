@@ -98,6 +98,16 @@ class LibraryViewModel @Inject constructor(
 
     fun addToQueue(song: Song) = player.addToQueue(listOf(song))
 
+    /** Queues [songs] in the order given. */
+    fun addToQueue(songs: List<Song>) {
+        if (songs.isNotEmpty()) player.addToQueue(songs)
+    }
+
+    /** Plays [songs] from the first one, in the order given. */
+    fun playSongs(songs: List<Song>) {
+        if (songs.isNotEmpty()) player.playSongs(songs, 0)
+    }
+
     fun setSongSort(order: SortOrder<SongSortField>) {
         viewModelScope.launch { settings.setSongSort(order) }
     }
