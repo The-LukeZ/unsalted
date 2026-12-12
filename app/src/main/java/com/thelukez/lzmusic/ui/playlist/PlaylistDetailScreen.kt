@@ -24,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -272,7 +271,7 @@ private fun PlaylistSongs(
     var shown by remember { mutableStateOf(songs) }
     var dragging by remember { mutableStateOf(false) }
     var dragSongId by remember { mutableLongStateOf(0L) }
-    var dragFrom by remember { mutableIntStateOf(-1) }
+    var dragBase by remember { mutableStateOf(emptyList<Long>()) }
     val latestSongs by rememberUpdatedState(songs)
     LaunchedEffect(songs) {
         if (!dragging) shown = songs
@@ -333,14 +332,16 @@ private fun PlaylistSongs(
                                         onDragStarted = {
                                             dragging = true
                                             dragSongId = song.id
-                                            dragFrom = shown.indexOfFirst { it.id == song.id }
+                                            dragBase = shown.map { it.id }
                                         },
                                         onDragStopped = {
                                             dragging = false
-                                            val to = shown.indexOfFirst { it.id == dragSongId }
-                                            if (dragFrom >= 0 && to >= 0 && dragFrom != to) {
-                                                onMove(dragFrom, to)
+                                            val move = dropMove(dragBase, latestSongs.map { it.id }, shown.map { it.id }, dragSongId)
+                                            if (move != null) {
+                                                onMove(move.first, move.second)
                                             } else {
+                                                // Nothing will change in the database, so no new list arrives:
+                                                // snap back to the stored order here.
                                                 shown = latestSongs
                                             }
                                         },
@@ -435,4 +436,17 @@ private fun PlaylistHeader(
         )
         PlayShuffleButtons(onPlay = onPlay, onShuffle = onShuffle, modifier = Modifier.padding(top = 8.dp))
     }
+}
+
+/**
+ * The (from, to) move for a drop of [songId], or null when the drop changes nothing. [base] is the list the
+ * drag started from, [latest] the stored list now and [shown] the list after the drag. When the stored list
+ * changed during the drag (a sync, another write), the indices no longer mean the same songs, so the drop is
+ * ignored and the list snaps back.
+ */
+internal fun dropMove(base: List<Long>, latest: List<Long>, shown: List<Long>, songId: Long): Pair<Int, Int>? {
+    if (base != latest) return null
+    val from = base.indexOf(songId)
+    val to = shown.indexOf(songId)
+    return if (from >= 0 && to >= 0 && from != to) from to to else null
 }
