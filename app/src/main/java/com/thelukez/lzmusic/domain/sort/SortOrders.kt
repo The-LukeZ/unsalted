@@ -92,7 +92,8 @@ fun List<Song>.applySort(order: SortOrder<SongSortField>): List<Song> {
 fun List<Album>.applySort(order: SortOrder<AlbumSortField>): List<Album> {
     val desc = order.descending
     val cmp = when (order.field) {
-        AlbumSortField.Title -> comparator(desc, tieBreak = AlbumTieBreak, value = compareBy { it.titleKey })
+        AlbumSortField.Title ->
+            comparator(desc, { it.titleKey.isEmpty() }, AlbumTieBreak, compareBy { it.titleKey })
         AlbumSortField.Artist ->
             comparator(desc, { it.artistKey.isEmpty() }, AlbumTieBreak, compareBy { it.artistKey })
         AlbumSortField.Year ->

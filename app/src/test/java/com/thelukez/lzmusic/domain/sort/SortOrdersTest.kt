@@ -45,6 +45,18 @@ class SortOrdersTest {
         assertEquals(listOf(3L, 1L, 2L), albums.applySort(SortOrder(AlbumSortField.Year, descending = true)).map { it.id })
     }
 
+    @Test fun unknownAlbumTitleLastBothWays() {
+        val albums = listOf(album(1, title = null), album(2, title = "B"), album(3, title = "A"))
+        val ascending = albums.applySort(SortOrder(AlbumSortField.Title))
+        assertEquals(listOf(3L, 2L, 1L), ascending.map { it.id })
+        assertEquals(listOf(2L, 3L, 1L), albums.applySort(SortOrder(AlbumSortField.Title, descending = true)).map { it.id })
+        // The unknown album's '#' section comes after the letters, not before them.
+        assertEquals(
+            listOf('A' to 0, 'B' to 1, '#' to 2),
+            alphabetSections(ascending.map { it.sortKey(AlbumSortField.Title) }),
+        )
+    }
+
     @Test fun unknownAlbumArtistLastBothWays() {
         val albums = listOf(album(1, artist = null), album(2, artist = "B"), album(3, artist = "A"))
         assertEquals(listOf(3L, 2L, 1L), albums.applySort(SortOrder(AlbumSortField.Artist)).map { it.id })
