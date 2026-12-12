@@ -18,6 +18,7 @@ import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.search.matchRank
 import com.thelukez.lzmusic.domain.search.matchesAllWords
 import com.thelukez.lzmusic.domain.search.searchWords
+import com.thelukez.lzmusic.domain.search.sortedByRank
 import com.thelukez.lzmusic.domain.text.normalizeKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
@@ -80,15 +81,15 @@ class RoomLibraryRepository @Inject constructor(
             SearchResults(
                 artists = artists
                     .filter { matchesAllWords(it.artistKey, words) }
-                    .sortedWith(compareBy({ matchRank(it.artistKey, whole) }, { it.artistKey }))
+                    .sortedByRank({ matchRank(it.artistKey, whole) }, compareBy { it.artistKey })
                     .map(ArtistRow::toArtist),
                 albums = albums
                     .filter { matchesAllWords("${it.albumKey} ${it.songArtistKeys}", words) }
-                    .sortedWith(compareBy({ matchRank(it.albumKey, whole) }, { it.albumKey }, { it.albumId }))
+                    .sortedByRank({ matchRank(it.albumKey, whole) }, compareBy({ it.albumKey }, { it.albumId }))
                     .map { it.toAlbumRow().toAlbum() },
                 songs = songs
                     .filter { matchesAllWords("${it.titleKey} ${it.artistKey} ${it.albumKey}", words) }
-                    .sortedWith(compareBy({ matchRank(it.titleKey, whole) }, { it.titleKey }, { it.id }))
+                    .sortedByRank({ matchRank(it.titleKey, whole) }, compareBy({ it.titleKey }, { it.id }))
                     .map(SongEntity::toSong),
             )
         }

@@ -17,3 +17,15 @@ fun matchRank(nameKey: String, query: String): Int = when {
     nameKey.split(' ').any { it.startsWith(query) } -> 1
     else -> 2
 }
+
+/**
+ * Sorts by [rank], then by [tieBreak]. [rank] runs once per item, not once per comparison, which matters
+ * for [matchRank] since it splits the name.
+ */
+fun <T> List<T>.sortedByRank(rank: (T) -> Int, tieBreak: Comparator<T>): List<T> {
+    val ranks = IntArray(size) { rank(this[it]) }
+    return indices.sortedWith { a, b ->
+        val byRank = ranks[a].compareTo(ranks[b])
+        if (byRank != 0) byRank else tieBreak.compare(this[a], this[b])
+    }.map { this[it] }
+}

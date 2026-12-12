@@ -28,4 +28,12 @@ class SearchQueryTest {
         assertEquals(0, matchRank("the beatles", "the bea"))
         assertEquals(2, matchRank("the beatles", "bea the"))
     }
+
+    @Test fun sortedByRankRanksEachItemOnce() {
+        var calls = 0
+        val items = listOf("b2", "a1", "c0", "a0", "b1")
+        val sorted = items.sortedByRank({ calls++; it.last().digitToInt() }, compareBy { it })
+        assertEquals(listOf("a0", "c0", "a1", "b1", "b2"), sorted)
+        assertEquals(items.size, calls)
+    }
 }
