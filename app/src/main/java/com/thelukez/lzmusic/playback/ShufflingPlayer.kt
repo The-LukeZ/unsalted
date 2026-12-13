@@ -193,14 +193,21 @@ class ShufflingPlayer(
         super.moveMediaItems(fromIndex, toIndex, newIndex)
     }
 
-    override fun replaceMediaItem(index: Int, mediaItem: MediaItem) {
-        armedOrder = null
-        super.replaceMediaItem(index, mediaItem)
-    }
+    override fun replaceMediaItem(index: Int, mediaItem: MediaItem) = replaceMediaItems(index, index + 1, listOf(mediaItem))
 
+    /**
+     * Keeps the play order. ExoPlayer updates items in place when the URI stays the same, but otherwise adds
+     * the new items and removes the old ones, which puts them at random shuffle positions. When the item count
+     * does not change, the order from before is applied again.
+     */
     override fun replaceMediaItems(fromIndex: Int, toIndex: Int, mediaItems: List<MediaItem>) {
         armedOrder = null
+        val order = currentShuffleOrder()
+        val count = mediaItemCount
         super.replaceMediaItems(fromIndex, toIndex, mediaItems)
+        if (exo.shuffleModeEnabled && mediaItemCount == count && order.size == count) {
+            exo.setShuffleOrder(DefaultShuffleOrder(order, random.nextLong()))
+        }
     }
 
     override fun removeMediaItem(index: Int) {

@@ -4,9 +4,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import androidx.lifecycle.LifecycleOwner
+import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import com.thelukez.lzmusic.data.artwork.ArtworkVersions
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.playback.RepeatMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
@@ -31,19 +34,33 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 import kotlin.random.Random
 
 /**
  * [PlayerConnection] over a [MediaController]. The controller exists only between [onStart] and [onStop],
  * so the app holds no binding to the service while in the background. Commands issued while connecting
  * wait for the controller; commands after release are dropped. All access is on the main thread.
+ * [buildController] connects to the service; tests pass one that connects to their own session.
  */
 @Singleton
-class MediaControllerPlayerConnection @Inject constructor(
-    @ApplicationContext private val context: Context,
+class MediaControllerPlayerConnection internal constructor(
+    private val artworkVersions: ArtworkVersions,
+    private val buildController: (MediaController.Listener) -> ListenableFuture<MediaController>,
 ) : PlayerConnection {
+
+    @Inject constructor(
+        @ApplicationContext context: Context,
+        artworkVersions: ArtworkVersions,
+    ) : this(artworkVersions, { listener ->
+        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+        MediaController.Builder(context, token).setListener(listener).buildAsync()
+    })
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -59,6 +76,10 @@ class MediaControllerPlayerConnection @Inject constructor(
     private var connection: CompletableDeferred<MediaController>? = null
     private var connectJob: Job? = null
     private var controller: MediaController? = null
+
+    /** Tag edit refreshes that arrived while disconnected, by song ID, and the hold to resume; see [refreshSongs]. */
+    private val pendingSongs = LinkedHashMap<Long, Song>()
+    private var pendingHold: EditHold? = null
 
     override val state: StateFlow<PlayerState> = _state
     override val queue: StateFlow<List<QueueEntry>> = _queue
@@ -97,10 +118,7 @@ class MediaControllerPlayerConnection @Inject constructor(
         if (connection != null) return
         val deferred = CompletableDeferred<MediaController>()
         connection = deferred
-        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
-        val future = MediaController.Builder(context, token)
-            .setListener(controllerListener)
-            .buildAsync()
+        val future = buildController(controllerListener)
         connectJob = scope.launch {
             val connected = try {
                 future.await()
@@ -119,8 +137,18 @@ class MediaControllerPlayerConnection @Inject constructor(
             _queue.value = connected.queueEntries()
             // A paused player does not change isPlaying, so position collectors would keep the stale value.
             discontinuities.update { it + 1 }
+            applyPendingRefresh(connected)
             deferred.complete(connected)
         }
+    }
+
+    private fun applyPendingRefresh(connected: MediaController) {
+        if (pendingSongs.isEmpty() && pendingHold == null) return
+        val songs = pendingSongs.values.toList()
+        val hold = pendingHold
+        pendingSongs.clear()
+        pendingHold = null
+        connected.refresh(songs, hold)
     }
 
     override fun onStop(owner: LifecycleOwner) {
@@ -159,22 +187,25 @@ class MediaControllerPlayerConnection @Inject constructor(
         return lastPosition
     }
 
+    /** Carries the album's artwork version, so an edited cover is not served from a cache. */
+    private fun Song.toVersionedMediaItem(): MediaItem = toMediaItem(artworkVersions.versionOf(albumId))
+
     override fun playSongs(songs: List<Song>, startIndex: Int) {
         if (songs.isEmpty()) return
-        withController { it.playKeepingUserQueue(songs, startIndex) }
+        withController { it.playKeepingUserQueue(songs, startIndex) { song -> song.toVersionedMediaItem() } }
     }
 
     override fun shuffleSongs(songs: List<Song>) {
         if (songs.isEmpty()) return
         withController {
             it.shuffleModeEnabled = true
-            it.playKeepingUserQueue(songs, Random.nextInt(songs.size))
+            it.playKeepingUserQueue(songs, Random.nextInt(songs.size)) { song -> song.toVersionedMediaItem() }
         }
     }
 
     override fun addToQueue(songs: List<Song>) {
         if (songs.isEmpty()) return
-        withController { it.addToUserQueue(songs) }
+        withController { it.addToUserQueue(songs) { song -> song.toVersionedMediaItem() } }
     }
 
     override fun togglePlayPause() = withController {
@@ -226,8 +257,69 @@ class MediaControllerPlayerConnection @Inject constructor(
         it.sendCustomCommand(SessionCommands.setSleepTimer, args)
     }
 
+    override suspend fun holdForEdit(songId: Long): EditHold? = withContext(Dispatchers.Main.immediate) {
+        val connected = controller ?: return@withContext null
+        if (connected.currentMediaItem?.mediaId != songId.toString()) return@withContext null
+        val hold = EditHold(songId, connected.currentMediaItemIndex, connected.currentPosition, connected.playWhenReady)
+        connected.pause()
+        connected.stop()
+        withTimeoutOrNull(HOLD_TIMEOUT_MS) { connected.awaitIdle() }
+        hold
+    }
+
+    override suspend fun refreshSongs(songs: List<Song>, hold: EditHold?) = withContext(Dispatchers.Main.immediate) {
+        val connected = controller
+        if (connected != null) {
+            connected.refresh(songs, hold)
+        } else {
+            // Also while connecting: the connect job applies these once the controller is there.
+            for (song in songs) pendingSongs[song.id] = song
+            if (hold != null) pendingHold = hold
+        }
+    }
+
+    /**
+     * Replaces the queue items of [songs] in place (the service's [ShufflingPlayer] keeps the play order),
+     * then resumes [hold] if the player is still stopped and the held song is still in the queue.
+     */
+    private fun MediaController.refresh(songs: List<Song>, hold: EditHold?) {
+        if (songs.isNotEmpty()) {
+            val byMediaId = songs.associateBy { it.id.toString() }
+            for (index in 0 until mediaItemCount) {
+                val old = getMediaItemAt(index)
+                val song = byMediaId[old.mediaId] ?: continue
+                val item = song.toVersionedMediaItem()
+                replaceMediaItem(index, if (old.isUserQueueItem) item.asUserQueueItem() else item)
+            }
+        }
+        if (hold == null || playbackState != Player.STATE_IDLE) return
+        val mediaId = hold.songId.toString()
+        val index = hold.index.takeIf { it < mediaItemCount && getMediaItemAt(it).mediaId == mediaId }
+            ?: (0 until mediaItemCount).firstOrNull { getMediaItemAt(it).mediaId == mediaId }
+            ?: return
+        prepare()
+        seekTo(index, hold.positionMs)
+        if (hold.wasPlaying) play()
+    }
+
+    private suspend fun Player.awaitIdle() {
+        if (playbackState == Player.STATE_IDLE) return
+        suspendCancellableCoroutine { continuation ->
+            val listener = object : Player.Listener {
+                override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState != Player.STATE_IDLE) return
+                    removeListener(this)
+                    continuation.resume(Unit)
+                }
+            }
+            addListener(listener)
+            continuation.invokeOnCancellation { removeListener(listener) }
+        }
+    }
+
     private companion object {
         const val POSITION_INTERVAL_MS = 250L
+        const val HOLD_TIMEOUT_MS = 2_000L
     }
 }
 

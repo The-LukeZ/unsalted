@@ -31,6 +31,13 @@ class MediaItemsTest {
         assertEquals(true, m.isPlayable); assertEquals(false, m.isBrowsable)
     }
 
+    @Test fun artworkVersionIsAppendedWhenNonZero() {
+        assertEquals(albumArtUri(3), song(5, albumId = 3).toMediaItem(artworkVersion = 0).mediaMetadata.artworkUri)
+        val versioned = song(5, albumId = 3).toMediaItem(artworkVersion = 2).mediaMetadata.artworkUri!!
+        assertEquals("2", versioned.getQueryParameter("v"))
+        assertEquals(albumArtUri(3).path, versioned.path)
+    }
+
     @Test fun withPlayableUriLeavesNonNumericIdAlone() {
         val item = MediaItem.Builder().setMediaId("root").build()
         assertSame(item, item.withPlayableUri())

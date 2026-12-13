@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.testing
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.playback.RepeatMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
+import com.thelukez.lzmusic.playback.EditHold
 import com.thelukez.lzmusic.playback.PlayerConnection
 import com.thelukez.lzmusic.playback.PlayerState
 import com.thelukez.lzmusic.playback.QueueEntry
@@ -14,6 +15,8 @@ import kotlinx.coroutines.flow.flowOf
 /** Records the song lists the UI hands to the player. */
 class FakePlayerConnection : PlayerConnection {
     data class PlayCall(val songs: List<Song>, val startIndex: Int)
+
+    data class RefreshCall(val songs: List<Song>, val hold: EditHold?)
 
     val stateFlow = MutableStateFlow(PlayerState())
     val queueFlow = MutableStateFlow<List<QueueEntry>>(emptyList())
@@ -33,6 +36,13 @@ class FakePlayerConnection : PlayerConnection {
     var sleepTimerEndOfTrackStarts = 0
     var sleepTimerCancels = 0
     var userQueueClears = 0
+
+    /** Song IDs passed to [holdForEdit], and every [refreshSongs] call, in order. */
+    val holdRequests = mutableListOf<Long>()
+    val refreshes = mutableListOf<RefreshCall>()
+
+    /** The position [holdForEdit] reports for the current song. */
+    var positionMsValue = 0L
 
     /** The clock `startSleepTimer` computes the end time on; tests share it with the ViewModel under test. */
     var clock: () -> Long = { 0L }
@@ -68,6 +78,18 @@ class FakePlayerConnection : PlayerConnection {
         sleepTimerEndOfTrackStarts++
         sleepTimerFlow.value = SleepTimerState.EndOfTrack
     }
+    /** Holds only the current song of a connected player, like the real connection. */
+    override suspend fun holdForEdit(songId: Long): EditHold? {
+        holdRequests += songId
+        val state = stateFlow.value
+        if (!state.isConnected || state.current?.songId != songId) return null
+        return EditHold(songId, state.currentIndex, positionMsValue, state.isPlaying)
+    }
+
+    override suspend fun refreshSongs(songs: List<Song>, hold: EditHold?) {
+        refreshes += RefreshCall(songs, hold)
+    }
+
     override fun cancelSleepTimer() {
         sleepTimerCancels++
         sleepTimerFlow.value = SleepTimerState.Off

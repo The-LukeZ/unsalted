@@ -3,14 +3,17 @@ package com.thelukez.lzmusic.data.tags
 import com.thelukez.lzmusic.domain.tags.ArtworkChange
 import com.thelukez.lzmusic.domain.tags.AudioTags
 import com.thelukez.lzmusic.domain.tags.FieldChange
+import com.thelukez.lzmusic.domain.tags.PICTURE_TYPE_FRONT_COVER
+import com.thelukez.lzmusic.domain.tags.Picture
 import com.thelukez.lzmusic.domain.tags.TagEdit
 import com.thelukez.lzmusic.domain.tags.TagField
 import com.thelukez.lzmusic.domain.tags.TagSnapshot
+import com.thelukez.lzmusic.domain.tags.sha256Hex
 import java.io.File
 
 /**
  * [TagEngine] over a fake file format: a first line `TAGS Title=a|Artist=b` followed by the audio body.
- * Values must not contain `|`, `=` or a line break.
+ * Values must not contain `|`, `=` or a line break. A `COVER=<sha256>` entry stands for an embedded front cover.
  */
 class FakeTagEngine : TagEngine {
     var throwOnWrite = false
@@ -40,7 +43,7 @@ class FakeTagEngine : TagEngine {
         return TagSnapshot(
             format = "fake",
             rawFields = values.map { (field, value) -> field.name to listOf(sha256(value.toByteArray())) }.toMap(),
-            pictures = emptyList(),
+            pictures = cover(file.readBytes())?.let { listOf(Picture(PICTURE_TYPE_FRONT_COVER, it)) }.orEmpty(),
             audioSha256 = "",
         )
     }
@@ -51,9 +54,14 @@ class FakeTagEngine : TagEngine {
     override fun write(file: File, edit: TagEdit) {
         touchedFiles += file.name
         if (throwOnWrite) throw TagEngineException("${file.name}: injected write failure")
-        require(edit.artwork == ArtworkChange.Keep) { "fake engine has no artwork" }
-        val (values, body) = parse(file)
+        val bytes = file.readBytes()
+        val (values, body) = parse(bytes)
         val updated = values.toMutableMap()
+        val cover = when (val artwork = edit.artwork) {
+            ArtworkChange.Keep -> cover(bytes)
+            ArtworkChange.Remove -> null
+            is ArtworkChange.Replace -> artwork.jpeg.sha256Hex()
+        }
         for ((field, change) in edit.fields) {
             when (change) {
                 FieldChange.Keep -> Unit
@@ -62,27 +70,37 @@ class FakeTagEngine : TagEngine {
             }
         }
         corruptField?.let { updated[it] = "corrupted" }
-        file.writeBytes(encode(updated, if (corruptAudio) body + "x".toByteArray() else body))
+        file.writeBytes(encode(updated, if (corruptAudio) body + "x".toByteArray() else body, cover))
     }
 
     companion object {
-        fun encode(values: Map<TagField, String>, body: ByteArray): ByteArray {
-            val header = "TAGS " + values.entries.joinToString("|") { "${it.key.name}=${it.value}" } + "\n"
+        private const val COVER = "COVER"
+
+        fun encode(values: Map<TagField, String>, body: ByteArray, coverSha256: String? = null): ByteArray {
+            val entries = values.entries.map { "${it.key.name}=${it.value}" } + listOfNotNull(coverSha256?.let { "$COVER=$it" })
+            val header = "TAGS " + entries.joinToString("|") + "\n"
             return header.toByteArray() + body
         }
+
+        fun cover(bytes: ByteArray): String? = entries(bytes)[COVER]
 
         fun parse(file: File): Pair<Map<TagField, String>, ByteArray> = parse(file.readBytes())
 
         fun parse(bytes: ByteArray): Pair<Map<TagField, String>, ByteArray> {
-            val end = bytes.indexOf('\n'.code.toByte())
-            if (end < 0) throw TagEngineException("no tag header")
-            val header = String(bytes, 0, end)
-            if (!header.startsWith("TAGS ")) throw TagEngineException("no tag header")
-            val values = header.removePrefix("TAGS ").split('|').filter { it.isNotEmpty() }.associate {
-                val (key, value) = it.split('=', limit = 2)
-                TagField.valueOf(key) to value
-            }
-            return values to bytes.copyOfRange(end + 1, bytes.size)
+            val values = entries(bytes).filterKeys { it != COVER }.mapKeys { TagField.valueOf(it.key) }
+            return values to bytes.copyOfRange(headerEnd(bytes) + 1, bytes.size)
         }
+
+        private fun headerEnd(bytes: ByteArray): Int {
+            val end = bytes.indexOf('\n'.code.toByte())
+            if (end < 0 || !String(bytes, 0, end).startsWith("TAGS ")) throw TagEngineException("no tag header")
+            return end
+        }
+
+        private fun entries(bytes: ByteArray): Map<String, String> =
+            String(bytes, 0, headerEnd(bytes)).removePrefix("TAGS ").split('|').filter { it.isNotEmpty() }.associate {
+                val (key, value) = it.split('=', limit = 2)
+                key to value
+            }
     }
 }

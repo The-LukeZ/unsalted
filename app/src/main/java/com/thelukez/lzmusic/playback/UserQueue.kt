@@ -42,9 +42,13 @@ internal fun Player.userQueueIndices(): List<Int> {
  * right after the new current song, before the rest of [songs]. Always [Player.setMediaItems]: the service
  * builds the shuffle order there.
  */
-internal fun Player.playKeepingUserQueue(songs: List<Song>, startIndex: Int) {
+internal fun Player.playKeepingUserQueue(
+    songs: List<Song>,
+    startIndex: Int,
+    toMediaItem: (Song) -> MediaItem = { it.toMediaItem() },
+) {
     val start = startIndex.coerceIn(songs.indices)
-    val items = songs.map(Song::toMediaItem)
+    val items = songs.map(toMediaItem)
     val queued = userQueueIndices().map(::getMediaItemAt)
     setMediaItems(items.subList(0, start + 1) + queued + items.subList(start + 1, items.size), start, C.TIME_UNSET)
     prepare()
@@ -55,17 +59,17 @@ internal fun Player.playKeepingUserQueue(songs: List<Song>, startIndex: Int) {
  * Appends [songs] behind the last pending queued song. On an empty player the first song starts
  * and the rest become the user queue.
  */
-internal fun Player.addToUserQueue(songs: List<Song>) {
+internal fun Player.addToUserQueue(songs: List<Song>, toMediaItem: (Song) -> MediaItem = { it.toMediaItem() }) {
     if (songs.isEmpty()) return
     if (mediaItemCount == 0) {
-        val items = songs.mapIndexed { i, song -> song.toMediaItem().let { if (i == 0) it else it.asUserQueueItem() } }
+        val items = songs.mapIndexed { i, song -> toMediaItem(song).let { if (i == 0) it else it.asUserQueueItem() } }
         setMediaItems(items, 0, C.TIME_UNSET)
         prepare()
         play()
         return
     }
     val insertIndex = (userQueueIndices().lastOrNull() ?: currentMediaItemIndex) + 1
-    addMediaItems(insertIndex, songs.map { it.toMediaItem().asUserQueueItem() })
+    addMediaItems(insertIndex, songs.map { toMediaItem(it).asUserQueueItem() })
 }
 
 /**

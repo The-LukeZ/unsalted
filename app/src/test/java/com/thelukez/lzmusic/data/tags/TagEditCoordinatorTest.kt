@@ -1,0 +1,322 @@
+package com.thelukez.lzmusic.data.tags
+
+import androidx.room3.Room
+import androidx.test.core.app.ApplicationProvider
+import com.thelukez.lzmusic.data.artwork.ArtworkVersions
+import com.thelukez.lzmusic.data.db.LZMusicDatabase
+import com.thelukez.lzmusic.data.db.SongDao
+import com.thelukez.lzmusic.domain.model.QueueItem
+import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.tags.ArtworkChange
+import com.thelukez.lzmusic.domain.tags.FieldChange
+import com.thelukez.lzmusic.domain.tags.TagEdit
+import com.thelukez.lzmusic.domain.tags.TagField
+import com.thelukez.lzmusic.playback.EditHold
+import com.thelukez.lzmusic.playback.PlayerState
+import com.thelukez.lzmusic.testing.FakeLibraryRepository
+import com.thelukez.lzmusic.testing.FakeMediaRescanner
+import com.thelukez.lzmusic.testing.FakePlayerConnection
+import com.thelukez.lzmusic.testing.song
+import com.thelukez.lzmusic.testing.songEntity
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class TagEditCoordinatorTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private lateinit var db: LZMusicDatabase
+    private lateinit var dao: SongDao
+    private lateinit var files: FakeMediaFileAccess
+    private lateinit var journal: EditJournal
+    private lateinit var writer: SafeTagWriter
+    private lateinit var recovery: EditRecovery
+    private val rescanner = FakeMediaRescanner()
+    private val player = FakePlayerConnection()
+    private val artworkVersions = ArtworkVersions()
+    private val library = FakeLibraryRepository()
+
+    private val probe = AudioProbe { file ->
+        AudioProbeResult(mimeType = "audio/mpeg", durationMs = 180_000L, sampleSha256 = sha256(FakeTagEngine.parse(file).second))
+    }
+
+    private val songs = listOf(song(1, albumId = 10), song(2, albumId = 20), song(3, albumId = 30))
+    private val titleEdit = TagEdit(mapOf(TagField.Title to FieldChange.Set("New")))
+
+    private fun original(id: Long) =
+        FakeTagEngine.encode(mapOf(TagField.Title to "Song $id"), "audio body $id".toByteArray())
+
+    @Before fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LZMusicDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        dao = db.songDao()
+        files = FakeMediaFileAccess()
+        for (song in songs) {
+            files.songs[song.id] = original(song.id)
+            files.displayNames[song.id] = song.displayName
+        }
+        journal = EditJournal(temp.newFolder())
+        writer = SafeTagWriter(FakeTagEngine(), files, probe, journal, temp.newFolder(), temp.newFolder())
+        recovery = EditRecovery(journal, files)
+    }
+
+    @After fun tearDown() = db.close()
+
+    private suspend fun insertSongs() {
+        dao.upsert(songs.map { songEntity(it.id, albumId = it.albumId) })
+    }
+
+    private fun TestScope.coordinator() = TagEditCoordinator(
+        writer = writer,
+        recovery = recovery,
+        songDao = dao,
+        files = files,
+        rescanner = rescanner,
+        player = player,
+        artworkVersions = artworkVersions,
+        library = library,
+        scope = backgroundScope,
+        io = UnconfinedTestDispatcher(testScheduler),
+    )
+
+    private suspend fun TagEditCoordinator.finished(): TagBatchState.Finished =
+        state.first { it is TagBatchState.Finished } as TagBatchState.Finished
+
+    private fun playing(songId: Long, index: Int) {
+        player.stateFlow.value = PlayerState(
+            isConnected = true,
+            current = QueueItem(songId, "Song $songId", "Artist", "Album", 1, "artist", 180_000),
+            currentIndex = index,
+            isPlaying = true,
+        )
+    }
+
+    private fun currentTitle(id: Long): String? = FakeTagEngine.parse(files.songs.getValue(id)).first[TagField.Title]
+
+    @Test fun runsEachSongAndReportsProgress() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+        val states = mutableListOf<TagBatchState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { coordinator.state.toList(states) }
+
+        assertTrue(coordinator.start(songs, titleEdit))
+        val finished = coordinator.finished()
+
+        assertEquals(TagBatchState.Finished(3, emptyList()), finished)
+        val progress = states.filterIsInstance<TagBatchState.Running>()
+        assertTrue(progress.toString(), progress.all { it.total == 3 })
+        assertEquals(listOf(0, 1, 2, 3), progress.map { it.done }.distinct())
+        assertEquals(listOf(1L, 2L, 3L), player.holdRequests)
+        assertEquals(listOf("New", "New", "New"), songs.map { currentTitle(it.id) })
+    }
+
+    @Test fun failureDoesNotStopBatch() = runTest {
+        insertSongs()
+        files.songs[2] = "not a tagged file".toByteArray()
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        val finished = coordinator.finished()
+
+        assertEquals(2, finished.succeeded)
+        assertEquals(listOf("song2.mp3"), finished.problems.map { it.displayName })
+        assertEquals("New", currentTitle(1))
+        assertEquals("New", currentTitle(3))
+        assertEquals("Song 2", dao.getById(2)!!.title)
+    }
+
+    @Test fun successUpdatesRoomAndRescans() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        coordinator.finished()
+
+        val row = dao.getById(1)!!
+        assertEquals("New", row.title)
+        assertEquals("new", row.titleKey)
+        assertEquals(songEntity(1, albumId = 10).copy(title = "New", titleKey = "new"), row)
+        assertEquals(listOf("/storage/emulated/0/Music/song1.mp3"), rescanner.paths)
+        val refresh = player.refreshes.single()
+        assertEquals(listOf("New"), refresh.songs.map(Song::title))
+        assertNull(refresh.hold)
+    }
+
+    @Test fun renameFailureKeepsOldNameAndIsReported() = runTest {
+        insertSongs()
+        files.failAlways(FakeMediaFileAccess.Op.Rename)
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit.copy(fileBaseName = "renamed"))
+        val finished = coordinator.finished()
+
+        // The tags were written, so the song counts as edited; the failed rename is still reported.
+        assertEquals(1, finished.succeeded)
+        assertEquals(listOf("song1.mp3"), finished.problems.map { it.displayName })
+        val row = dao.getById(1)!!
+        assertEquals("New", row.title)
+        assertEquals("song1.mp3", row.displayName)
+    }
+
+    @Test fun adjustedRenameStoresTheActualName() = runTest {
+        insertSongs()
+        files.adjustedName = "renamed (1).mp3"
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit.copy(fileBaseName = "renamed"))
+        val finished = coordinator.finished()
+
+        assertEquals(1, finished.succeeded)
+        assertEquals(1, finished.problems.size)
+        assertEquals("renamed (1).mp3", dao.getById(1)!!.displayName)
+        assertEquals(listOf("/storage/emulated/0/Music/renamed (1).mp3"), rescanner.paths)
+    }
+
+    @Test fun playingSongIsHeldAndResumed() = runTest {
+        insertSongs()
+        playing(songId = 2, index = 1)
+        player.positionMsValue = 5_000
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        coordinator.finished()
+
+        val hold = EditHold(songId = 2, index = 1, positionMs = 5_000, wasPlaying = true)
+        assertEquals(listOf(null, hold, null), player.refreshes.map { it.hold })
+        assertEquals(listOf(listOf(1L), listOf(2L), listOf(3L)), player.refreshes.map { call -> call.songs.map(Song::id) })
+        assertEquals("New", player.refreshes[1].songs.single().title)
+    }
+
+    @Test fun failedPlayingSongIsResumed() = runTest {
+        insertSongs()
+        files.songs[2] = "not a tagged file".toByteArray()
+        playing(songId = 2, index = 1)
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        coordinator.finished()
+
+        val resume = player.refreshes.single { it.hold != null }
+        assertEquals(EditHold(2, 1, 0, true), resume.hold)
+        assertEquals(emptyList<Song>(), resume.songs)
+    }
+
+    @Test fun keptBackupIsNamedInProblem() = runTest {
+        insertSongs()
+        // The write-back stores wrong bytes and the restore after it fails: the backup is kept.
+        files.corruptNextWriteBack = "garbage".toByteArray()
+        files.failOnce(FakeMediaFileAccess.Op.WriteBack, skip = 1)
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        val problem = coordinator.finished().problems.single()
+
+        assertEquals("song1.mp3", problem.displayName)
+        val backup = journal.pending().single().backup
+        assertTrue(problem.message, backup.path in problem.message)
+    }
+
+    @Test fun coverEditBumpsArtworkVersion() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(2), TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+        assertEquals(2, coordinator.finished().succeeded)
+
+        assertEquals(1, artworkVersions.versionOf(10))
+        assertEquals(1, artworkVersions.versionOf(20))
+        assertEquals(0, artworkVersions.versionOf(30))
+    }
+
+    @Test fun tagOnlyEditKeepsArtworkVersion() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        coordinator.finished()
+
+        assertEquals(0, artworkVersions.versionOf(10))
+    }
+
+    @Test fun syncRequestedAfterBatch() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        coordinator.finished()
+
+        assertEquals(1, library.syncRequests)
+    }
+
+    @Test fun recoveryRunsBeforeBatch() = runTest {
+        insertSongs()
+        // A killed process left song 1 half written, with its backup and journal entry.
+        val backup = File(temp.newFolder(), "1-backup.mp3").apply { writeBytes(original(1)) }
+        journal.open(1, backup, sha256(original(1)))
+        files.songs[1] = "half written".toByteArray()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        val finished = coordinator.finished()
+
+        assertEquals(TagBatchState.Finished(1, emptyList()), finished)
+        assertEquals("New", currentTitle(1))
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    @Test fun recoveryFailureIsReported() = runTest {
+        insertSongs()
+        journal.open(1, File(temp.root, "missing-backup.mp3"), "0".repeat(64))
+        val coordinator = coordinator()
+
+        coordinator.start(songs.drop(1), titleEdit)
+        val finished = coordinator.finished()
+
+        assertEquals(2, finished.succeeded)
+        val problem = finished.problems.single()
+        assertEquals("song1.mp3", problem.displayName)
+        assertTrue(problem.message, "missing-backup.mp3" in problem.message)
+    }
+
+    @Test fun secondStartWhileRunningIsRejected() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+
+        assertTrue(coordinator.start(songs, titleEdit))
+        assertFalse(coordinator.start(songs, titleEdit))
+        coordinator.finished()
+
+        assertTrue(coordinator.start(songs, titleEdit))
+        coordinator.finished()
+    }
+
+    @Test fun dismissReturnsToIdle() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+        coordinator.start(songs, titleEdit)
+        coordinator.finished()
+
+        coordinator.dismissSummary()
+
+        assertEquals(TagBatchState.Idle, coordinator.state.value)
+    }
+}

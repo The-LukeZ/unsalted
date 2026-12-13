@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.data.db
 import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Transaction
+import androidx.room3.Update
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -117,6 +118,16 @@ interface SongDao {
     /** Callers chunk [ids] at 500 to stay under SQLite's variable limit. */
     @Query("SELECT * FROM songs WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<SongEntity>
+
+    @Query("SELECT * FROM songs WHERE id = :id")
+    suspend fun getById(id: Long): SongEntity?
+
+    /** Display names of the songs directly in [relativePath], for checking a new file name against them. */
+    @Query("SELECT displayName FROM songs WHERE relativePath = :relativePath")
+    suspend fun displayNamesIn(relativePath: String): List<String>
+
+    @Update
+    suspend fun update(song: SongEntity)
 
     @Upsert
     suspend fun upsert(songs: List<SongEntity>)

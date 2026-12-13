@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.playback
 
 import android.content.Context
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.test.utils.FakeMediaSourceFactory
@@ -350,5 +351,35 @@ class ShufflingPlayerTest {
         assertEquals(listOf(3, 0, 2, 1), p.fullOrder())
         assertEquals(1, p.currentMediaItemIndex)
         p.release()
+    }
+
+    private fun replaceKeepsOrder(keepsCurrent: Boolean, replacement: (MediaItem) -> MediaItem) {
+        for (seed in 0 until 10) {
+            for (index in listOf(4, 0, 7, 9)) {
+                val p = shufflingPlayer(Random(seed))
+                p.shuffleModeEnabled = true
+                p.setMediaItems(items, 4, 0)
+                val before = p.fullOrder()
+                val item = replacement(items[index])
+                p.replaceMediaItem(index, item)
+                ShadowLooper.idleMainLooper()
+                assertEquals("seed $seed index $index", before, p.fullOrder())
+                assertEquals("seed $seed index $index", item, p.getMediaItemAt(index))
+                if (keepsCurrent || index != 4) assertEquals("seed $seed index $index", 4, p.currentMediaItemIndex)
+                p.release()
+            }
+        }
+    }
+
+    @Test fun replaceKeepsShuffleOrderWithSameUri() = replaceKeepsOrder(keepsCurrent = true) { old ->
+        old.buildUpon().setMediaMetadata(MediaMetadata.Builder().setTitle("edited").build()).build()
+    }
+
+    /**
+     * ExoPlayer adds the new item and removes the old one here, which alone would give it a random position.
+     * Replacing the current item that way moves playback on to the next item (ExoPlayer's removal rule).
+     */
+    @Test fun replaceKeepsShuffleOrderWithDifferentUri() = replaceKeepsOrder(keepsCurrent = false) { old ->
+        MediaItem.fromUri("${old.localConfiguration!!.uri}-replaced")
     }
 }

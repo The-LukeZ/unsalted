@@ -39,6 +39,26 @@ class SongDaoTest {
         assertEquals(LibrarySummaryRow(songCount = 3, coverAlbumId = 20), dao.observeLibrarySummary().first())
     }
 
+    @Test fun getByIdAndUpdate() = runTest {
+        dao.applySync(listOf(songEntity(1), songEntity(2)), emptyList())
+        dao.update(songEntity(1, title = "Edited"))
+        assertEquals("Edited", dao.getById(1)?.title)
+        assertEquals("Song 2", dao.getById(2)?.title)
+        assertEquals(null, dao.getById(3))
+    }
+
+    @Test fun displayNamesInListsOnlyThatFolder() = runTest {
+        dao.applySync(
+            listOf(
+                songEntity(1, relativePath = "Music/", displayName = "a.mp3"),
+                songEntity(2, relativePath = "Music/", displayName = "b.mp3"),
+                songEntity(3, relativePath = "Music/Sub/", displayName = "c.mp3"),
+            ),
+            emptyList(),
+        )
+        assertEquals(listOf("a.mp3", "b.mp3"), dao.displayNamesIn("Music/").sorted())
+    }
+
     @Test fun songCountFollowsTheLibrary() = runTest {
         assertEquals(0, dao.observeSongCount().first())
         dao.applySync(listOf(songEntity(1), songEntity(2)), emptyList())

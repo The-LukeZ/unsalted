@@ -52,6 +52,8 @@ class AlbumArtFetcher(
     }
 }
 
-class AlbumArtKeyer : Keyer<AlbumArt> {
-    override fun key(data: AlbumArt, options: Options): String = "album-art:${data.albumId}"
+/** The version makes an edited cover a cache miss instead of the old bitmap. */
+class AlbumArtKeyer(private val versions: ArtworkVersions) : Keyer<AlbumArt> {
+    override fun key(data: AlbumArt, options: Options): String =
+        "album-art:${data.albumId}:${versions.versionOf(data.albumId)}"
 }

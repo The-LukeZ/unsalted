@@ -31,6 +31,10 @@ The following plans are TBD:
 - Incremental library sync using MediaStore generations. Deleted and added files update without a rescan.
 - Back never pops the root screen.
 
+## Tag editing notes (Plan 4)
+
+- MediaStore keeps one cover per album. After a cover edit, the other songs of that album show whatever MediaStore returns after the rescan, which may still be the old cover or the new one.
+
 ## Small issues (Plan 3)
 
 None of these block use. Fix if needed later.

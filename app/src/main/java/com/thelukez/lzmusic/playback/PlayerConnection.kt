@@ -18,6 +18,12 @@ data class PlayerState(
     val playMode: PlayMode = PlayMode(),
 )
 
+/**
+ * The current song as it was when [PlayerConnection.holdForEdit] stopped the player: [index] is its player
+ * index, [wasPlaying] whether playback should resume after the edit.
+ */
+data class EditHold(val songId: Long, val index: Int, val positionMs: Long, val wasPlaying: Boolean)
+
 /** [index] is the media item index in the player. [userQueued]: added with "Add to queue", not from the playing context. */
 data class QueueEntry(val index: Int, val item: QueueItem, val userQueued: Boolean = false)
 
@@ -69,4 +75,21 @@ interface PlayerConnection : DefaultLifecycleObserver {
     fun startSleepTimer(durationMs: Long)
     fun startSleepTimerEndOfTrack()
     fun cancelSleepTimer()
+
+    /**
+     * Before a tag write: if connected and [songId] is the current song, remembers where it was, pauses and
+     * stops the player (which closes the file) and waits until it is idle, at most 2 s, then returns the hold
+     * even if it is not idle yet. Returns null at once when disconnected or when another song is current;
+     * it never waits for a connection. Only the current item is held: a prefetched next item keeps its file
+     * open, which at worst gives a read error and the error-skip.
+     */
+    suspend fun holdForEdit(songId: Long): EditHold?
+
+    /**
+     * After a tag write: replaces every queue item of [songs] with its updated metadata, keeping the
+     * user-queue flag and the play order, then resumes [hold] (prepare, seek to its index and position,
+     * play if it was playing). Pass an empty [songs] to only resume. While disconnected both are kept and
+     * applied on the next successful connect, so a held song does not stay stopped.
+     */
+    suspend fun refreshSongs(songs: List<Song>, hold: EditHold?)
 }

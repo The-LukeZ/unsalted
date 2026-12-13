@@ -15,10 +15,16 @@ const val KEY_ARTIST_KEY = "com.thelukez.lzmusic.ARTIST_KEY"
 fun songUri(songId: Long): Uri =
     ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
 
-fun albumArtUri(albumId: Long): Uri =
-    ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId)
+/**
+ * The album's cover in MediaStore. A non-zero [version] (see [com.thelukez.lzmusic.data.artwork.ArtworkVersions])
+ * is appended as `?v=` so artwork caches keyed by URI load an edited cover; [AlbumArtBitmapLoader] ignores it.
+ */
+fun albumArtUri(albumId: Long, version: Int = 0): Uri {
+    val uri = ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, albumId)
+    return if (version == 0) uri else uri.buildUpon().appendQueryParameter("v", version.toString()).build()
+}
 
-fun Song.toMediaItem(): MediaItem {
+fun Song.toMediaItem(artworkVersion: Int = 0): MediaItem {
     val metadata = MediaMetadata.Builder()
         .setTitle(title)
         .setArtist(artist)
@@ -29,7 +35,7 @@ fun Song.toMediaItem(): MediaItem {
         .setRecordingYear(year)
         .setGenre(genre)
         .setDurationMs(durationMs)
-        .setArtworkUri(albumArtUri(albumId))
+        .setArtworkUri(albumArtUri(albumId, artworkVersion))
         .setIsPlayable(true)
         .setIsBrowsable(false)
         .setExtras(Bundle().apply {
