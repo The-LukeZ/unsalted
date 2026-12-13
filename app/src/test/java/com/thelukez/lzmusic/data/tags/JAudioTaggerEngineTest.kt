@@ -71,6 +71,10 @@ class JAudioTaggerEngineTest {
         assertFalse(engine.supports(File("x.opus")))
     }
 
+    @Test fun oggIsNotSupported() {
+        assertFalse(engine.supports(File("x.ogg")))
+    }
+
     @Test fun supportedExtensionIsTrue() {
         assertTrue(engine.supports(wavFile("song.wav", infoTitle = "Original")))
     }

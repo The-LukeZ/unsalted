@@ -22,7 +22,6 @@ import org.jaudiotagger.tag.id3.ID3v11Tag
 import org.jaudiotagger.tag.images.AndroidArtwork
 import org.jaudiotagger.tag.images.Artwork
 import org.jaudiotagger.tag.mp4.Mp4Tag
-import org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag
 import org.jaudiotagger.tag.wav.WavTag
 import java.io.File
 import java.io.RandomAccessFile
@@ -39,13 +38,7 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         configureJAudioTagger()
     }
 
-    override fun supports(file: File): Boolean {
-        val extension = file.extension.lowercase()
-        if (extension !in SUPPORTED_EXTENSIONS) return false
-        if (extension != "ogg") return true
-        // JAudioTagger reads only Vorbis in OGG; Opus-in-OGG fails to open.
-        return runCatching { AudioFileIO.read(file).tag is VorbisCommentTag }.getOrDefault(false)
-    }
+    override fun supports(file: File): Boolean = file.extension.lowercase() in SUPPORTED_EXTENSIONS
 
     override fun read(file: File): AudioTags = guard(file) {
         val tag = AudioFileIO.read(file).tag ?: return@guard AudioTags(emptyMap(), null, null)
@@ -160,7 +153,6 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
             ).joinToString("+").ifEmpty { "none" }
             is FlacTag -> if (flacHasVorbisComment(file)) "flac:vorbis" else "flac:none"
             is Mp4Tag -> if (mp4HasIlst(file)) "mp4:ilst" else "mp4:none"
-            is VorbisCommentTag -> "ogg:vorbis"
             null -> "none"
             else -> tag.javaClass.simpleName
         }
@@ -237,7 +229,8 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         }
 
     private companion object {
-        val SUPPORTED_EXTENSIONS = setOf("mp3", "flac", "m4a", "wav", "ogg")
+        // OGG is excluded on purpose: edits threw UnsupportedOperationException on the device spike.
+        val SUPPORTED_EXTENSIONS = setOf("mp3", "flac", "m4a", "wav")
 
         val FIELD_KEYS = mapOf(
             TagField.Title to FieldKey.TITLE,
