@@ -23,6 +23,7 @@ import kotlin.random.Random
  * After a context starts (or shuffle is switched on) the order is checked again on every timeline change until
  * the player leaves the item it started on: whatever else touches the order in between (an asynchronous
  * timeline update, a late command), the current item stays first.
+ * A restore arms a saved order with [useOrderOnNextSet]; the next [setMediaItems] takes it instead of reshuffling.
  */
 class ShufflingPlayer(
     private val exo: ExoPlayer,
@@ -31,6 +32,9 @@ class ShufflingPlayer(
 
     /** True from a reshuffle until the current item changes; see [keepCurrentFirst]. */
     private var orderGuardActive = false
+
+    /** Media IDs and play order armed by [useOrderOnNextSet]; null when nothing is armed. */
+    private var armedOrder: Pair<List<String>, IntArray>? = null
 
     init {
         exo.addListener(object : Player.Listener {
@@ -43,18 +47,21 @@ class ShufflingPlayer(
     }
 
     override fun setMediaItems(mediaItems: List<MediaItem>) {
+        val armed = takeArmedOrder(mediaItems)
         super.setMediaItems(mediaItems)
-        reshuffleFromCurrent()
+        if (armed != null) useOrder(armed) else reshuffleFromCurrent()
     }
 
     override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
+        val armed = takeArmedOrder(mediaItems)
         super.setMediaItems(mediaItems, resetPosition)
-        reshuffleFromCurrent()
+        if (armed != null) useOrder(armed) else reshuffleFromCurrent()
     }
 
     override fun setMediaItems(mediaItems: List<MediaItem>, startIndex: Int, startPositionMs: Long) {
+        val armed = takeArmedOrder(mediaItems)
         super.setMediaItems(mediaItems, startIndex, startPositionMs)
-        reshuffleFromCurrent()
+        if (armed != null) useOrder(armed) else reshuffleFromCurrent()
     }
 
     /**
@@ -118,6 +125,7 @@ class ShufflingPlayer(
     }
 
     override fun setShuffleModeEnabled(shuffleModeEnabled: Boolean) {
+        armedOrder = null
         val wasEnabled = exo.shuffleModeEnabled
         super.setShuffleModeEnabled(shuffleModeEnabled)
         if (shuffleModeEnabled && !wasEnabled) reshuffleFromCurrent()
@@ -130,6 +138,7 @@ class ShufflingPlayer(
     override fun addMediaItems(mediaItems: List<MediaItem>) = addMediaItems(mediaItemCount, mediaItems)
 
     override fun addMediaItems(index: Int, mediaItems: List<MediaItem>) {
+        armedOrder = null
         if (!exo.shuffleModeEnabled || mediaItems.isEmpty()) {
             super.addMediaItems(index, mediaItems)
             return
@@ -157,6 +166,83 @@ class ShufflingPlayer(
         exo.setShuffleOrder(DefaultShuffleOrder(order, random.nextLong()))
     }
 
+    // Any other change to the item list drops an armed order, so it can never hit an unrelated list.
+
+    override fun setMediaItem(mediaItem: MediaItem) {
+        armedOrder = null
+        super.setMediaItem(mediaItem)
+    }
+
+    override fun setMediaItem(mediaItem: MediaItem, startPositionMs: Long) {
+        armedOrder = null
+        super.setMediaItem(mediaItem, startPositionMs)
+    }
+
+    override fun setMediaItem(mediaItem: MediaItem, resetPosition: Boolean) {
+        armedOrder = null
+        super.setMediaItem(mediaItem, resetPosition)
+    }
+
+    override fun moveMediaItem(currentIndex: Int, newIndex: Int) {
+        armedOrder = null
+        super.moveMediaItem(currentIndex, newIndex)
+    }
+
+    override fun moveMediaItems(fromIndex: Int, toIndex: Int, newIndex: Int) {
+        armedOrder = null
+        super.moveMediaItems(fromIndex, toIndex, newIndex)
+    }
+
+    override fun replaceMediaItem(index: Int, mediaItem: MediaItem) {
+        armedOrder = null
+        super.replaceMediaItem(index, mediaItem)
+    }
+
+    override fun replaceMediaItems(fromIndex: Int, toIndex: Int, mediaItems: List<MediaItem>) {
+        armedOrder = null
+        super.replaceMediaItems(fromIndex, toIndex, mediaItems)
+    }
+
+    override fun removeMediaItem(index: Int) {
+        armedOrder = null
+        super.removeMediaItem(index)
+    }
+
+    override fun removeMediaItems(fromIndex: Int, toIndex: Int) {
+        armedOrder = null
+        super.removeMediaItems(fromIndex, toIndex)
+    }
+
+    override fun clearMediaItems() {
+        armedOrder = null
+        super.clearMediaItems()
+    }
+
+    /**
+     * Arms a saved play order for the next [setMediaItems] (any overload), once: that call applies [order]
+     * instead of reshuffling, but only if its items' media IDs equal [mediaIds] and [order] is a permutation of
+     * their indices; otherwise it reshuffles as usual. Any other change to the item list, or to shuffle mode,
+     * drops the armed order. Arm it after setting shuffle mode.
+     */
+    fun useOrderOnNextSet(mediaIds: List<String>, order: IntArray) {
+        armedOrder = mediaIds.toList() to order.copyOf()
+    }
+
+    /** Clears the armed order and returns it if it fits [mediaItems]. */
+    private fun takeArmedOrder(mediaItems: List<MediaItem>): IntArray? {
+        val (ids, order) = armedOrder ?: return null
+        armedOrder = null
+        if (mediaItems.size != ids.size || mediaItems.indices.any { mediaItems[it].mediaId != ids[it] }) return null
+        if (order.sorted() != mediaItems.indices.toList()) return null
+        return order
+    }
+
+    /** The order is the saved one, not "current first", so the guard is switched off before it is set. */
+    private fun useOrder(order: IntArray) {
+        orderGuardActive = false
+        exo.setShuffleOrder(DefaultShuffleOrder(order, random.nextLong()))
+    }
+
     /**
      * Moves the entry at [fromPosition] to [toPosition] in the shuffle order (0 is the first item, played items
      * included), so the play order becomes the dragged list. The item list, the current item and its position
@@ -165,6 +251,7 @@ class ShufflingPlayer(
      * the current item, and a pending guard check must not reshuffle it.
      */
     fun moveInPlayOrder(fromPosition: Int, toPosition: Int) {
+        armedOrder = null
         if (!exo.shuffleModeEnabled) return
         val order = currentShuffleOrder()
         if (fromPosition !in order.indices || toPosition !in order.indices || fromPosition == toPosition) return

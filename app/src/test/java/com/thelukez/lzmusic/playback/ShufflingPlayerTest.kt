@@ -16,6 +16,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadows.ShadowLooper
 import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
@@ -294,5 +295,60 @@ class ShufflingPlayerTest {
         player.moveInPlayOrder(1, player.fullOrder().size - 1)
         // Play order is now 101 first, 100 last; both are still ahead of the current song.
         assertEquals(queued.reversed(), player.userQueueIndices())
+    }
+
+    private val idItems = (0 until 4).map { MediaItem.Builder().setMediaId("s$it").setUri("file:///m/s$it").build() }
+    private val idItemIds = idItems.map { it.mediaId }
+
+    @Test fun armedOrderIsUsedBySetMediaItems() {
+        player.shuffleModeEnabled = true
+        player.useOrderOnNextSet(idItemIds, intArrayOf(3, 0, 2, 1))
+        player.setMediaItems(idItems, 3, 0)
+        assertEquals(listOf(3, 0, 2, 1), player.fullOrder())
+        assertEquals(3, player.currentMediaItemIndex)
+    }
+
+    @Test fun armedOrderIgnoredWhenIdsDiffer() {
+        for (seed in 0 until 10) {
+            val p = shufflingPlayer(Random(seed))
+            p.shuffleModeEnabled = true
+            p.useOrderOnNextSet(listOf("a", "b", "c", "d"), intArrayOf(3, 0, 2, 1))
+            p.setMediaItems(idItems, 2, 0)
+            val order = p.playOrderFromCurrent()
+            assertEquals("seed $seed", 2, order.first())
+            assertEquals("seed $seed", (0 until 4).toList(), order.sorted())
+            p.release()
+        }
+    }
+
+    @Test fun armedOrderUsedOnlyOnce() {
+        player.shuffleModeEnabled = true
+        player.useOrderOnNextSet(idItemIds, intArrayOf(3, 0, 2, 1))
+        player.setMediaItems(idItems, 1, 0)
+        assertEquals(listOf(3, 0, 2, 1), player.fullOrder())
+        player.setMediaItems(idItems, 1, 0)
+        assertEquals(1, player.fullOrder().first())
+    }
+
+    @Test fun armedOrderClearedByAddMediaItems() {
+        player.shuffleModeEnabled = true
+        player.setMediaItems(items, 0, 0)
+        player.useOrderOnNextSet(idItemIds, intArrayOf(3, 0, 2, 1))
+        player.addMediaItems(listOf(extra))
+        player.setMediaItems(idItems, 1, 0)
+        assertEquals(1, player.fullOrder().first())
+    }
+
+    @Test fun armedOrderSurvivesShuffleSwitchedOnJustBefore() {
+        val exo = TestExoPlayerBuilder(context).setMediaSourceFactory(FakeMediaSourceFactory()).build()
+        val p = ShufflingPlayer(exo, Random(3))
+        p.shuffleModeEnabled = true
+        p.useOrderOnNextSet(idItemIds, intArrayOf(3, 0, 2, 1))
+        p.setMediaItems(idItems, 1, 0)
+        ShadowLooper.idleMainLooper()
+        // The current item is not first: the order guard must not "correct" the restored order.
+        assertEquals(listOf(3, 0, 2, 1), p.fullOrder())
+        assertEquals(1, p.currentMediaItemIndex)
+        p.release()
     }
 }

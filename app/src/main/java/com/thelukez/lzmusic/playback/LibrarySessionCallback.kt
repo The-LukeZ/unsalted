@@ -25,12 +25,15 @@ import kotlinx.coroutines.launch
  * The notification buttons arrive as custom commands: the play-mode cycle is applied to the session's player
  * (the [ShufflingPlayer]), and the heart is toggled on [scope]. The service redraws the buttons.
  * The sleep-timer commands are for our own UI only and drive [sleepTimer]; so is the shuffled queue reorder.
+ * Playback resumption (Bluetooth play on an empty player, the system resume card) is answered by [onResumption].
  */
 class LibrarySessionCallback(
     private val favorites: FavoritesRepository,
     private val scope: CoroutineScope,
     private val ownPackage: String,
     private val sleepTimer: SleepTimer,
+    private val onResumption: (isForPlayback: Boolean) -> ListenableFuture<MediaSession.MediaItemsWithStartPosition> =
+        { Futures.immediateFailedFuture(UnsupportedOperationException()) },
 ) : MediaLibrarySession.Callback {
 
     private fun MediaSession.allowsCustomCommands(controller: MediaSession.ControllerInfo) =
@@ -151,6 +154,12 @@ class LibrarySessionCallback(
         mediaItems: List<MediaItem>,
     ): ListenableFuture<List<MediaItem>> =
         Futures.immediateFuture(mediaItems.map { it.withPlayableUri() })
+
+    override fun onPlaybackResumption(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean,
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = onResumption(isForPlayback)
 
     private companion object {
         const val ROOT_ID = "root"

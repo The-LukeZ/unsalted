@@ -21,8 +21,11 @@ import com.thelukez.lzmusic.MainActivity
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.PlayStatsRepository
+import com.thelukez.lzmusic.data.repository.PlaybackStateRepository
+import com.thelukez.lzmusic.di.ApplicationScope
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -49,6 +52,11 @@ class PlaybackService : MediaLibraryService() {
 
     @Inject lateinit var playStats: PlayStatsRepository
 
+    @Inject lateinit var playbackState: PlaybackStateRepository
+
+    /** Queue writes run here so they outlive the service. */
+    @Inject @ApplicationScope lateinit var appScope: CoroutineScope
+
     /** Library song ID of the current item; null when idle or the item is not a library song. */
     private val currentSongId = MutableStateFlow<Long?>(null)
     private var currentIsFavorite = false
@@ -59,6 +67,7 @@ class PlaybackService : MediaLibraryService() {
     private var librarySession: MediaLibrarySession? = null
     private var sleepTimer: SleepTimer? = null
     private var playCountTracker: PlayCountTracker? = null
+    private var queuePersister: QueuePersister? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate() {
@@ -85,6 +94,10 @@ class PlaybackService : MediaLibraryService() {
         sleepTimer = timer
         exo.addListener(SleepTimerListener(timer))
         playCountTracker = PlayCountTracker(exo, playStats, serviceScope)
+        val shufflingPlayer = ShufflingPlayer(exo)
+        val persister = QueuePersister(exo, playbackState, serviceScope, appScope)
+        queuePersister = persister
+        val restorer = PlaybackRestorer(playbackState, serviceScope)
 
         val bitmapLoader = CacheBitmapLoader(
             AlbumArtBitmapLoader(contentResolver, DataSourceBitmapLoader.Builder(this).build(), bitmapExecutor),
@@ -97,8 +110,10 @@ class PlaybackService : MediaLibraryService() {
         )
         librarySession = MediaLibrarySession.Builder(
             this,
-            ShufflingPlayer(exo),
-            LibrarySessionCallback(favorites, serviceScope, packageName, timer),
+            shufflingPlayer,
+            LibrarySessionCallback(favorites, serviceScope, packageName, timer) { isForPlayback ->
+                restorer.resumption(shufflingPlayer, isForPlayback)
+            },
         )
             .setBitmapLoader(bitmapLoader)
             .setSessionActivity(sessionActivity)
@@ -106,6 +121,17 @@ class PlaybackService : MediaLibraryService() {
             .build()
         exo.addListener(ButtonsListener(exo))
         refreshButtons(exo)
+        // The persister starts only after the restore, so the empty player at start never overwrites the save.
+        serviceScope.launch {
+            try {
+                restorer.restoreInto(shufflingPlayer)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Log.w(TAG, "Could not restore the saved queue", e)
+            } finally {
+                persister.start()
+            }
+        }
         serviceScope.launch {
             timer.state.collect { publishSessionExtras() }
         }
@@ -149,6 +175,9 @@ class PlaybackService : MediaLibraryService() {
         sleepTimer = null
         playCountTracker?.release()
         playCountTracker = null
+        // Before the player is released: the final position write reads it.
+        queuePersister?.release()
+        queuePersister = null
         sendAudioEffectBroadcast(AudioEffectSession.closeIntent(packageName, audioSessionId))
         librarySession?.release()
         librarySession = null
