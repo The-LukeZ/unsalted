@@ -1,0 +1,355 @@
+package com.thelukez.lzmusic.data.tags
+
+import com.thelukez.lzmusic.domain.tags.FieldChange
+import com.thelukez.lzmusic.domain.tags.TagEdit
+import com.thelukez.lzmusic.domain.tags.TagField
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class SafeTagWriterTest {
+    @get:Rule val temp = TemporaryFolder()
+
+    private lateinit var files: FakeMediaFileAccess
+    private lateinit var engine: FakeTagEngine
+    private lateinit var journal: EditJournal
+    private lateinit var workDir: File
+    private lateinit var backupDir: File
+    private lateinit var writer: SafeTagWriter
+
+    // What the fake probe reports for the edit copy; the backup always probes as an unchanged mp3.
+    private var editMime: String? = "audio/mpeg"
+    private var editDurationDeltaMs = 0L
+    private var editProbesNull = false
+
+    private val probe = AudioProbe { file ->
+        val isEdit = file.name.contains("-edit")
+        if (isEdit && editProbesNull) return@AudioProbe null
+        AudioProbeResult(
+            mimeType = if (isEdit) editMime else "audio/mpeg",
+            durationMs = 180_000L + if (isEdit) editDurationDeltaMs else 0L,
+            sampleSha256 = sha256(FakeTagEngine.parse(file).second),
+        )
+    }
+
+    private val original = FakeTagEngine.encode(
+        mapOf(TagField.Title to "Old", TagField.Artist to "Someone"),
+        "audio body bytes".toByteArray(),
+    )
+    private val target = TagTarget(songId = ID, displayName = "song.mp3")
+    private val titleEdit = TagEdit(mapOf(TagField.Title to FieldChange.Set("New")))
+
+    @Before fun setUp() {
+        files = FakeMediaFileAccess()
+        files.songs[ID] = original
+        files.displayNames[ID] = "song.mp3"
+        engine = FakeTagEngine()
+        journal = EditJournal(temp.newFolder())
+        workDir = temp.newFolder()
+        backupDir = temp.newFolder()
+        writer = SafeTagWriter(engine, files, probe, journal, workDir, backupDir)
+    }
+
+    private fun currentTitle(): String? = FakeTagEngine.parse(files.songs.getValue(ID)).first[TagField.Title]
+
+    private fun assertOriginalUntouched() = assertArrayEquals(original, files.songs.getValue(ID))
+
+    private fun assertNoTempFiles() {
+        assertEquals(emptyList<String>(), workDir.list()!!.toList())
+        assertEquals(emptyList<String>(), backupDir.list()!!.toList())
+    }
+
+    @Test fun successWritesEditedBytesAndCleansUp() {
+        val result = writer.write(target, titleEdit)
+
+        assertTrue(result.toString(), result is TagWriteResult.Success)
+        result as TagWriteResult.Success
+        assertEquals("New", result.tags.values[TagField.Title])
+        assertEquals("Someone", result.tags.values[TagField.Artist])
+        assertEquals("song.mp3", result.displayName)
+        assertEquals("New", currentTitle())
+        assertNoTempFiles()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    @Test fun copyFailureLeavesOriginal() {
+        files.failOnce(FakeMediaFileAccess.Op.CopyTo)
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.Copy)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
+    @Test fun engineWriteFailureLeavesOriginal() {
+        engine.throwOnWrite = true
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.Edit)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
+    @Test fun unsupportedFormatLeavesOriginal() {
+        val result = writer.write(TagTarget(ID, "song.ogg"), titleEdit)
+
+        assertFailed(result, TagWriteStep.Edit)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
+    @Test fun otherFieldChangeIsRejected() {
+        engine.corruptField = TagField.Artist
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.VerifyTags)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
+    @Test fun durationChangeOver250msIsRejected() {
+        editDurationDeltaMs = 251
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.VerifyAudio)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
+    @Test fun durationChangeWithinToleranceIsAccepted() {
+        editDurationDeltaMs = -250
+
+        assertTrue(writer.write(target, titleEdit) is TagWriteResult.Success)
+    }
+
+    @Test fun mimeChangeIsRejected() {
+        editMime = "audio/mp4"
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.VerifyAudio)
+        assertOriginalUntouched()
+    }
+
+    @Test fun unreadableEditCopyIsRejected() {
+        editProbesNull = true
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.VerifyAudio)
+        assertOriginalUntouched()
+    }
+
+    @Test fun audioSampleChangeIsRejected() {
+        engine.corruptAudio = true
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.VerifyAudio)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
+    @Test fun writeBackFailureRestoresBackup() {
+        files.failOnce(FakeMediaFileAccess.Op.WriteBack)
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.WriteBack)
+        assertEquals(null, (result as TagWriteResult.Failed).backupKeptAt)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    @Test fun hashMismatchRestoresBackup() {
+        files.corruptNextWriteBack = "half written".toByteArray()
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.VerifyWritten)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    @Test fun restoreFailureKeepsBackupInBackupDir() {
+        // Fails the edit write-back and the restore.
+        files.failAlways(FakeMediaFileAccess.Op.WriteBack)
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.Restore)
+        val kept = (result as TagWriteResult.Failed).backupKeptAt
+        assertNotNull(kept)
+        assertEquals(backupDir, kept!!.parentFile)
+        assertArrayEquals(original, kept.readBytes())
+        assertEquals(emptyList<String>(), workDir.list()!!.toList())
+        assertEquals(listOf(JournalEntry(ID, kept, sha256(original))), journal.pending())
+    }
+
+    @Test fun keptBackupIsNeverOverwritten() {
+        files.failAlways(FakeMediaFileAccess.Op.WriteBack)
+        val kept = (writer.write(target, titleEdit) as TagWriteResult.Failed).backupKeptAt!!
+        files.songs[ID] = "damaged".toByteArray()
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.Copy)
+        assertArrayEquals(original, kept.readBytes())
+    }
+
+    @Test fun renameFailureKeepsTags() {
+        files.failOnce(FakeMediaFileAccess.Op.Rename)
+
+        val result = writer.write(target, titleEdit.copy(fileBaseName = "renamed"))
+
+        assertTrue(result.toString(), result is TagWriteResult.RenameFailed)
+        assertEquals("New", (result as TagWriteResult.RenameFailed).tags.values[TagField.Title])
+        assertEquals("New", currentTitle())
+        assertNoTempFiles()
+    }
+
+    @Test fun renameUsesOriginalExtension() {
+        val result = writer.write(target, titleEdit.copy(fileBaseName = "renamed"))
+
+        assertEquals("renamed.mp3", (result as TagWriteResult.Success).displayName)
+        assertEquals("renamed.mp3", files.displayNames[ID])
+    }
+
+    @Test fun unchangedBaseNameIsNotRenamed() {
+        files.failAlways(FakeMediaFileAccess.Op.Rename)
+
+        val result = writer.write(target, titleEdit.copy(fileBaseName = "song"))
+
+        assertEquals("song.mp3", (result as TagWriteResult.Success).displayName)
+    }
+
+    @Test fun adjustedRenameIsReported() {
+        files.adjustedName = "x (1).mp3"
+
+        val result = writer.write(target, titleEdit.copy(fileBaseName = "x"))
+
+        assertTrue(result.toString(), result is TagWriteResult.RenameFailed)
+        assertTrue((result as TagWriteResult.RenameFailed).message, result.message.contains("x (1).mp3"))
+        assertEquals("New", result.tags.values[TagField.Title])
+        assertEquals("New", currentTitle())
+    }
+
+    @Test fun tempFilesKeepExtension() {
+        val seenWriteBack = mutableListOf<String>()
+        files.onWriteBack = { source, _ -> seenWriteBack += source.name }
+
+        writer.write(TagTarget(ID, "song.FLAC"), titleEdit)
+
+        assertTrue(engine.touchedFiles.isNotEmpty())
+        assertTrue(engine.touchedFiles.toString(), engine.touchedFiles.all { it.endsWith(".FLAC") })
+        assertEquals(listOf("$ID-edit.FLAC"), seenWriteBack)
+    }
+
+    @Test fun journalOpenBeforeWriteBackAndClosedAfter() {
+        val pendingDuringWriteBack = mutableListOf<List<JournalEntry>>()
+        files.onWriteBack = { _, _ -> pendingDuringWriteBack += journal.pending() }
+
+        writer.write(target, titleEdit)
+
+        assertEquals(1, pendingDuringWriteBack.size)
+        val entry = pendingDuringWriteBack.single().single()
+        assertEquals(ID, entry.songId)
+        assertEquals(File(backupDir, "$ID-backup.mp3"), entry.backup)
+        assertEquals(sha256(original), entry.expectedSha256)
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    @Test fun recoveryRestoresHalfWrittenOriginal() {
+        val backup = File(backupDir, "$ID-backup.mp3").apply { writeBytes(original) }
+        journal.open(ID, backup, sha256(original))
+        files.songs[ID] = "half written".toByteArray()
+
+        val results = EditRecovery(journal, files).recover()
+
+        assertEquals(listOf<RecoveryResult>(RecoveryResult.Restored(ID)), results)
+        assertOriginalUntouched()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+        assertFalse(backup.exists())
+    }
+
+    @Test fun recoveryClosesEntryWhenOriginalAlreadyMatches() {
+        val backup = File(backupDir, "$ID-backup.mp3").apply { writeBytes(original) }
+        journal.open(ID, backup, sha256(original))
+        files.failAlways(FakeMediaFileAccess.Op.WriteBack)
+
+        val results = EditRecovery(journal, files).recover()
+
+        assertEquals(listOf<RecoveryResult>(RecoveryResult.AlreadyIntact(ID)), results)
+        assertOriginalUntouched()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+        assertFalse(backup.exists())
+    }
+
+    @Test fun failedRecoveryKeepsBackupAndEntry() {
+        val backup = File(backupDir, "$ID-backup.mp3").apply { writeBytes(original) }
+        journal.open(ID, backup, sha256(original))
+        files.songs[ID] = "half written".toByteArray()
+        files.failAlways(FakeMediaFileAccess.Op.WriteBack)
+
+        val result = EditRecovery(journal, files).recover().single()
+
+        assertTrue(result.toString(), result is RecoveryResult.Failed)
+        assertEquals(backup, (result as RecoveryResult.Failed).backupKeptAt)
+        assertTrue(backup.exists())
+        assertEquals(1, journal.pending().size)
+    }
+
+    @Test fun noTempFilesLeftAfterAnyOutcome() {
+        val scenarios: List<Pair<String, () -> Unit>> = listOf(
+            "success" to {},
+            "copy" to { files.failOnce(FakeMediaFileAccess.Op.CopyTo) },
+            "engine write" to { engine.throwOnWrite = true },
+            "other field" to { engine.corruptField = TagField.Artist },
+            "audio" to { engine.corruptAudio = true },
+            "duration" to { editDurationDeltaMs = 1_000 },
+            "mime" to { editMime = "audio/flac" },
+            "probe null" to { editProbesNull = true },
+            "write back" to { files.failOnce(FakeMediaFileAccess.Op.WriteBack) },
+            "hash check" to { files.failOnce(FakeMediaFileAccess.Op.Sha256Of) },
+            "hash mismatch" to { files.corruptNextWriteBack = "bad".toByteArray() },
+            "restore" to { files.failAlways(FakeMediaFileAccess.Op.WriteBack) },
+            "rename" to { files.failOnce(FakeMediaFileAccess.Op.Rename) },
+        )
+        for ((name, inject) in scenarios) {
+            setUp()
+            editMime = "audio/mpeg"
+            editDurationDeltaMs = 0
+            editProbesNull = false
+            inject()
+
+            val result = writer.write(target, titleEdit.copy(fileBaseName = "renamed"))
+
+            assertEquals(name, emptyList<String>(), workDir.list()!!.toList())
+            val kept = (result as? TagWriteResult.Failed)?.backupKeptAt
+            assertEquals(name, listOfNotNull(kept?.name), backupDir.list()!!.toList())
+            assertEquals(name, name == "restore", kept != null)
+        }
+    }
+
+    private fun assertFailed(result: TagWriteResult, step: TagWriteStep) {
+        assertTrue(result.toString(), result is TagWriteResult.Failed)
+        assertEquals(result.toString(), step, (result as TagWriteResult.Failed).step)
+    }
+
+    private companion object {
+        const val ID = 42L
+    }
+}

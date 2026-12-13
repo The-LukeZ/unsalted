@@ -1,15 +1,69 @@
 package com.thelukez.lzmusic.di
 
+import android.content.Context
+import com.thelukez.lzmusic.data.tags.AudioProbe
+import com.thelukez.lzmusic.data.tags.ContentResolverMediaFileAccess
+import com.thelukez.lzmusic.data.tags.EditJournal
+import com.thelukez.lzmusic.data.tags.EditRecovery
 import com.thelukez.lzmusic.data.tags.JAudioTaggerEngine
+import com.thelukez.lzmusic.data.tags.MediaFileAccess
+import com.thelukez.lzmusic.data.tags.RetrieverAudioProbe
+import com.thelukez.lzmusic.data.tags.SafeTagWriter
 import com.thelukez.lzmusic.data.tags.TagEngine
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.io.File
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class TagsModule {
     @Binds
     abstract fun bindTagEngine(impl: JAudioTaggerEngine): TagEngine
+
+    companion object {
+        /** The largest duration change seen on the device spike was 0 ms; the rule is that plus 50 ms. */
+        private const val DURATION_TOLERANCE_MS = 50L
+
+        @Provides
+        @Singleton
+        fun provideMediaFileAccess(@ApplicationContext context: Context): MediaFileAccess =
+            ContentResolverMediaFileAccess(context.contentResolver)
+
+        @Provides
+        @Singleton
+        fun provideAudioProbe(): AudioProbe = RetrieverAudioProbe()
+
+        @Provides
+        @Singleton
+        fun provideEditJournal(@ApplicationContext context: Context): EditJournal =
+            EditJournal(File(context.filesDir, "tag-journal"))
+
+        @Provides
+        @Singleton
+        fun provideEditRecovery(journal: EditJournal, files: MediaFileAccess): EditRecovery =
+            EditRecovery(journal, files)
+
+        @Provides
+        @Singleton
+        fun provideSafeTagWriter(
+            @ApplicationContext context: Context,
+            engine: TagEngine,
+            files: MediaFileAccess,
+            probe: AudioProbe,
+            journal: EditJournal,
+        ): SafeTagWriter = SafeTagWriter(
+            engine = engine,
+            files = files,
+            probe = probe,
+            journal = journal,
+            workDir = File(context.cacheDir, "tag-edit"),
+            backupDir = File(context.filesDir, "tag-backups"),
+            durationToleranceMs = DURATION_TOLERANCE_MS,
+        )
+    }
 }

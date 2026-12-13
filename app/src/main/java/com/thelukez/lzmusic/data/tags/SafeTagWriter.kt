@@ -1,0 +1,197 @@
+package com.thelukez.lzmusic.data.tags
+
+import com.thelukez.lzmusic.domain.tags.AudioTags
+import com.thelukez.lzmusic.domain.tags.TagEdit
+import com.thelukez.lzmusic.domain.tags.TagSnapshot
+import com.thelukez.lzmusic.domain.tags.VerifyProblem
+import com.thelukez.lzmusic.domain.tags.verifyEdit
+import java.io.File
+import java.io.IOException
+import kotlin.math.abs
+
+data class TagTarget(val songId: Long, val displayName: String)
+
+enum class TagWriteStep { Copy, Edit, VerifyTags, VerifyAudio, WriteBack, VerifyWritten, Restore }
+
+sealed interface TagWriteResult {
+    /** The tags were written and verified; [displayName] is the song's name afterwards. */
+    data class Success(val tags: AudioTags, val displayName: String) : TagWriteResult
+
+    /** The tags were written and verified, but the file did not get the requested name. */
+    data class RenameFailed(val tags: AudioTags, val message: String) : TagWriteResult
+
+    /**
+     * Nothing changed, or the original was restored, unless [backupKeptAt] is set: then restoring failed,
+     * the original may be damaged and [backupKeptAt] holds its bytes from before the write.
+     */
+    data class Failed(val step: TagWriteStep, val message: String, val backupKeptAt: File?) : TagWriteResult
+}
+
+/**
+ * The only path that writes tags to an original file. Edits a copy, verifies it, writes it back, verifies
+ * the written bytes, and restores the backup when that fails. Every temp file keeps the original's
+ * extension because [TagEngine] picks its reader by extension. Blocking; call on an IO thread.
+ */
+class SafeTagWriter(
+    private val engine: TagEngine,
+    private val files: MediaFileAccess,
+    private val probe: AudioProbe,
+    private val journal: EditJournal,
+    private val workDir: File,
+    private val backupDir: File,
+    private val durationToleranceMs: Long = 250,
+) {
+    private class StepFailure(val step: TagWriteStep, message: String) : Exception(message)
+
+    fun write(target: TagTarget, edit: TagEdit): TagWriteResult = synchronized(journal) {
+        val id = target.songId
+        val extension = target.displayName.substringAfterLast('.', "")
+        val suffix = if (extension.isEmpty()) "" else ".$extension"
+        val backup = File(backupDir, "$id-backup$suffix")
+        val editCopy = File(workDir, "$id-edit$suffix")
+
+        // A kept backup may be the only good copy of a damaged original: never overwrite it.
+        journal.pending().firstOrNull { it.songId == id }?.let { entry ->
+            return TagWriteResult.Failed(TagWriteStep.Copy, "an earlier backup of song $id is still kept", entry.backup)
+        }
+
+        val tags = try {
+            prepare(id, backup, editCopy, edit)
+        } catch (e: StepFailure) {
+            deleteQuietly(backup, editCopy)
+            return TagWriteResult.Failed(e.step, e.message.orEmpty(), null)
+        }
+
+        val stored = storeEdit(id, backup, editCopy)
+        if (stored != null) return stored
+
+        if (edit.fileBaseName == null) return TagWriteResult.Success(tags, target.displayName)
+        val baseName = target.displayName.substringBeforeLast('.')
+        if (edit.fileBaseName == baseName) return TagWriteResult.Success(tags, target.displayName)
+        val requested = edit.fileBaseName + suffix
+        return try {
+            val actual = files.rename(id, requested)
+            if (actual == requested) {
+                TagWriteResult.Success(tags, actual)
+            } else {
+                TagWriteResult.RenameFailed(tags, "renamed to \"$actual\" instead of \"$requested\"")
+            }
+        } catch (e: Exception) {
+            TagWriteResult.RenameFailed(tags, "rename to \"$requested\" failed: ${describe(e)}")
+        }
+    }
+
+    /** Steps 1 to 4: backup, edit copy, verify tags and audio. Returns the edited tags. */
+    private fun prepare(id: Long, backup: File, editCopy: File, edit: TagEdit): AudioTags {
+        step(TagWriteStep.Copy) {
+            mkdirs(backupDir)
+            mkdirs(workDir)
+            files.copyTo(id, backup)
+            backup.copyTo(editCopy, overwrite = true)
+        }
+
+        val (beforeTags, beforeSnapshot, afterTags, afterSnapshot, rawIds) = step(TagWriteStep.Edit) {
+            if (!engine.supports(editCopy)) throw StepFailure(TagWriteStep.Edit, "format not supported: ${editCopy.extension}")
+            val beforeTags = engine.read(backup)
+            val beforeSnapshot = engine.snapshot(backup)
+            engine.write(editCopy, edit)
+            EditReads(beforeTags, beforeSnapshot, engine.read(editCopy), engine.snapshot(editCopy), engine.editedRawIds(backup, editCopy, edit))
+        }
+
+        val before = step(TagWriteStep.VerifyAudio) { probe.probe(backup) }
+            ?: throw StepFailure(TagWriteStep.VerifyAudio, "original audio could not be read")
+        val after = step(TagWriteStep.VerifyAudio) { probe.probe(editCopy) }
+            ?: throw StepFailure(TagWriteStep.VerifyAudio, "edited copy could not be read as audio")
+
+        val problems = verifyEdit(
+            before = beforeSnapshot.copy(audioSha256 = before.sampleSha256),
+            after = afterSnapshot.copy(audioSha256 = after.sampleSha256),
+            beforeTags = beforeTags,
+            afterTags = afterTags,
+            edit = edit,
+            editedRawIds = rawIds,
+        )
+        val tagProblems = problems.filter { it != VerifyProblem.AudioChanged }
+        if (tagProblems.isNotEmpty()) throw StepFailure(TagWriteStep.VerifyTags, tagProblems.joinToString("; "))
+        if (VerifyProblem.AudioChanged in problems) throw StepFailure(TagWriteStep.VerifyAudio, "audio samples changed")
+        if (before.mimeType != after.mimeType) {
+            throw StepFailure(TagWriteStep.VerifyAudio, "type changed from ${before.mimeType} to ${after.mimeType}")
+        }
+        val delta = abs(after.durationMs - before.durationMs)
+        if (delta > durationToleranceMs) {
+            throw StepFailure(TagWriteStep.VerifyAudio, "duration changed by $delta ms")
+        }
+        return afterTags
+    }
+
+    /**
+     * Steps 5 to 7: journal, write back, verify, restore on failure, clean up. Returns null when the edit is
+     * in place, or the failure.
+     */
+    private fun storeEdit(id: Long, backup: File, editCopy: File): TagWriteResult.Failed? {
+        val backupSha = try {
+            sha256(backup).also { journal.open(id, backup, it) }
+        } catch (e: Exception) {
+            deleteQuietly(backup, editCopy)
+            return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be written: ${describe(e)}", null)
+        }
+
+        val failure: StepFailure? = try {
+            step(TagWriteStep.WriteBack) { files.writeBack(editCopy, id) }
+            val written = step(TagWriteStep.VerifyWritten) { files.sha256Of(id) }
+            if (written == sha256(editCopy)) null else StepFailure(TagWriteStep.VerifyWritten, "written bytes do not match the edited copy")
+        } catch (e: StepFailure) {
+            e
+        }
+
+        if (failure != null) {
+            val restored = try {
+                files.writeBack(backup, id)
+                files.sha256Of(id) == backupSha
+            } catch (_: Exception) {
+                false
+            }
+            if (!restored) {
+                deleteQuietly(editCopy)
+                return TagWriteResult.Failed(TagWriteStep.Restore, "${failure.message}; restoring the original failed", backup)
+            }
+        }
+
+        try {
+            journal.close(id)
+        } catch (e: Exception) {
+            // The entry outlives this call, so the backup must too: recovery uses it on the next start.
+            deleteQuietly(editCopy)
+            return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be closed: ${describe(e)}", backup)
+        }
+        deleteQuietly(backup, editCopy)
+        return failure?.let { TagWriteResult.Failed(it.step, "${it.message}; original restored", null) }
+    }
+
+    private data class EditReads(
+        val beforeTags: AudioTags,
+        val beforeSnapshot: TagSnapshot,
+        val afterTags: AudioTags,
+        val afterSnapshot: TagSnapshot,
+        val rawIds: Set<String>,
+    )
+
+    private inline fun <T> step(step: TagWriteStep, block: () -> T): T =
+        try {
+            block()
+        } catch (e: StepFailure) {
+            throw e
+        } catch (e: Exception) {
+            throw StepFailure(step, describe(e))
+        }
+
+    private fun mkdirs(dir: File) {
+        if (!dir.isDirectory && !dir.mkdirs()) throw IOException("cannot create ${dir.path}")
+    }
+
+    private fun deleteQuietly(vararg files: File) {
+        for (file in files) file.delete()
+    }
+
+    private fun describe(e: Exception): String = e.message ?: e.javaClass.simpleName
+}
