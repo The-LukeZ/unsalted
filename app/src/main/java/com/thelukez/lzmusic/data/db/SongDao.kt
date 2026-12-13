@@ -114,6 +114,10 @@ interface SongDao {
     @Query("SELECT * FROM songs")
     suspend fun getAll(): List<SongEntity>
 
+    /** Callers chunk [ids] at 500 to stay under SQLite's variable limit. */
+    @Query("SELECT * FROM songs WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<SongEntity>
+
     @Upsert
     suspend fun upsert(songs: List<SongEntity>)
 
