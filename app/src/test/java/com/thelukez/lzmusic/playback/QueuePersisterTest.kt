@@ -19,6 +19,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -387,7 +388,32 @@ class QueuePersisterTest {
 
         advance(25_000)
 
+        // The two writes differ because currentPosition moves between ticks; an unchanged position is deduped.
         assertEquals(2, repo.positions.size)
+        assertNotEquals(repo.positions[0], repo.positions[1])
+    }
+
+    @Test fun noPositionIsWrittenWhileAQueueSaveIsPending() {
+        player.setMediaItems(listOf(lib(10), lib(11), lib(12)), 0, 0)
+        startPlayback()
+        startPersister()
+        advance()
+        assertEquals(1, repo.saved.size)
+
+        // A different queue whose new current index (1) is also valid in the old one.
+        player.setMediaItems(listOf(lib(20), lib(21), lib(22), lib(23)), 1, 3_000)
+        drainPlayer()
+        advance(500)
+
+        assertEquals(0, repo.positions.size)
+        assertEquals(1, repo.saved.size)
+
+        advance(500)
+
+        assertEquals(0, repo.positions.size)
+        assertEquals(2, repo.saved.size)
+        assertEquals(listOf(20L, 21L, 22L, 23L), repo.saved.last().items.map { it.songId })
+        assertEquals(1, repo.saved.last().currentIndex)
     }
 
     @Test fun pausedDoesNoPeriodicWrites() {

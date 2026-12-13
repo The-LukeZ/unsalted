@@ -197,7 +197,9 @@ class QueuePersister(
         lastPositionWrite = null
     }
 
+    /** Skipped while a queue write is pending: the database may still hold the old queue, and that write carries the position. */
     private fun writePosition() {
+        if (queueJob?.isActive == true) return
         val index = player.currentLibraryIndex() ?: return
         val positionMs = player.currentPosition.coerceAtLeast(0)
         if (lastPositionWrite == index to positionMs) return
