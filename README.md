@@ -12,7 +12,9 @@ The following plans are TBD:
 4. Restoring playback state from M7, M9
 5. M10
 
-Plan 3 (search, playlists, incremental sync) is done.
+## TODO
+
+- The minimized player at the bottom (the one that can be swiped up for the full "Now Playing" view) should horizontally scroll title and artist when they are too long, with a fade-out on the right (opacity-fade-out)
 
 ## Plan 3 features
 
