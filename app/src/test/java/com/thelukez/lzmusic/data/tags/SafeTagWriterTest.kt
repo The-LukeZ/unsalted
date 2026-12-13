@@ -89,6 +89,19 @@ class SafeTagWriterTest {
         assertNoTempFiles()
     }
 
+    @Test fun shortBackupCopyIsRejected() {
+        files.truncateNextCopy = true
+        val writeBacks = mutableListOf<String>()
+        files.onWriteBack = { source, _ -> writeBacks += source.name }
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.Copy)
+        assertEquals(emptyList<String>(), writeBacks)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
     @Test fun engineWriteFailureLeavesOriginal() {
         engine.throwOnWrite = true
 
@@ -173,6 +186,22 @@ class SafeTagWriterTest {
         assertEquals(emptyList<JournalEntry>(), journal.pending())
     }
 
+    @Test fun writeBackThatWroteNothingSkipsRestore() {
+        // Like a missing write grant: every write-back throws before writing.
+        files.failAlways(FakeMediaFileAccess.Op.WriteBack)
+        val writeBacks = mutableListOf<String>()
+        files.onWriteBack = { source, _ -> writeBacks += source.name }
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.WriteBack)
+        assertEquals(null, (result as TagWriteResult.Failed).backupKeptAt)
+        assertEquals(listOf("$ID-edit.mp3"), writeBacks)
+        assertOriginalUntouched()
+        assertNoTempFiles()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
     @Test fun hashMismatchRestoresBackup() {
         files.corruptNextWriteBack = "half written".toByteArray()
 
@@ -185,8 +214,9 @@ class SafeTagWriterTest {
     }
 
     @Test fun restoreFailureKeepsBackupInBackupDir() {
-        // Fails the edit write-back and the restore.
-        files.failAlways(FakeMediaFileAccess.Op.WriteBack)
+        // The edit write-back leaves wrong bytes, then the restore throws.
+        files.corruptNextWriteBack = "half written".toByteArray()
+        files.failOnce(FakeMediaFileAccess.Op.WriteBack, skip = 1)
 
         val result = writer.write(target, titleEdit)
 
@@ -200,7 +230,8 @@ class SafeTagWriterTest {
     }
 
     @Test fun keptBackupIsNeverOverwritten() {
-        files.failAlways(FakeMediaFileAccess.Op.WriteBack)
+        files.corruptNextWriteBack = "half written".toByteArray()
+        files.failOnce(FakeMediaFileAccess.Op.WriteBack, skip = 1)
         val kept = (writer.write(target, titleEdit) as TagWriteResult.Failed).backupKeptAt!!
         files.songs[ID] = "damaged".toByteArray()
 
@@ -217,6 +248,7 @@ class SafeTagWriterTest {
 
         assertTrue(result.toString(), result is TagWriteResult.RenameFailed)
         assertEquals("New", (result as TagWriteResult.RenameFailed).tags.values[TagField.Title])
+        assertEquals(null, result.actualName)
         assertEquals("New", currentTitle())
         assertNoTempFiles()
     }
@@ -242,7 +274,8 @@ class SafeTagWriterTest {
         val result = writer.write(target, titleEdit.copy(fileBaseName = "x"))
 
         assertTrue(result.toString(), result is TagWriteResult.RenameFailed)
-        assertTrue((result as TagWriteResult.RenameFailed).message, result.message.contains("x (1).mp3"))
+        assertEquals("x (1).mp3", (result as TagWriteResult.RenameFailed).actualName)
+        assertTrue(result.message, result.message.contains("x (1).mp3"))
         assertEquals("New", result.tags.values[TagField.Title])
         assertEquals("New", currentTitle())
     }
@@ -316,6 +349,7 @@ class SafeTagWriterTest {
         val scenarios: List<Pair<String, () -> Unit>> = listOf(
             "success" to {},
             "copy" to { files.failOnce(FakeMediaFileAccess.Op.CopyTo) },
+            "short copy" to { files.truncateNextCopy = true },
             "engine write" to { engine.throwOnWrite = true },
             "other field" to { engine.corruptField = TagField.Artist },
             "audio" to { engine.corruptAudio = true },
@@ -323,9 +357,14 @@ class SafeTagWriterTest {
             "mime" to { editMime = "audio/flac" },
             "probe null" to { editProbesNull = true },
             "write back" to { files.failOnce(FakeMediaFileAccess.Op.WriteBack) },
-            "hash check" to { files.failOnce(FakeMediaFileAccess.Op.Sha256Of) },
+            "write back never writes" to { files.failAlways(FakeMediaFileAccess.Op.WriteBack) },
+            // The first hash read checks the backup; the second verifies the written bytes.
+            "hash check" to { files.failOnce(FakeMediaFileAccess.Op.Sha256Of, skip = 1) },
             "hash mismatch" to { files.corruptNextWriteBack = "bad".toByteArray() },
-            "restore" to { files.failAlways(FakeMediaFileAccess.Op.WriteBack) },
+            "restore" to {
+                files.corruptNextWriteBack = "bad".toByteArray()
+                files.failOnce(FakeMediaFileAccess.Op.WriteBack, skip = 1)
+            },
             "rename" to { files.failOnce(FakeMediaFileAccess.Op.Rename) },
         )
         for ((name, inject) in scenarios) {

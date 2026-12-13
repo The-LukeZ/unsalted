@@ -29,7 +29,8 @@ class LZMusicApplication : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        // Finish tag write-backs that a killed process left open before anything reads those files.
+        // Fire-and-forget: finish tag write-backs that a killed process left open. It does not run before
+        // other reads; the recovery at the start of every edit batch (TagEditCoordinator) covers edits.
         appScope.launch(io) {
             for (result in editRecovery.recover()) {
                 if (result is RecoveryResult.Failed) {

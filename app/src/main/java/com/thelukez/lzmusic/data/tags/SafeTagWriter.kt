@@ -17,8 +17,11 @@ sealed interface TagWriteResult {
     /** The tags were written and verified; [displayName] is the song's name afterwards. */
     data class Success(val tags: AudioTags, val displayName: String) : TagWriteResult
 
-    /** The tags were written and verified, but the file did not get the requested name. */
-    data class RenameFailed(val tags: AudioTags, val message: String) : TagWriteResult
+    /**
+     * The tags were written and verified, but the file did not get the requested name. [actualName] is the
+     * name MediaStore reports when it adjusted the requested one; null when the rename threw.
+     */
+    data class RenameFailed(val tags: AudioTags, val message: String, val actualName: String?) : TagWriteResult
 
     /**
      * Nothing changed, or the original was restored, unless [backupKeptAt] is set: then restoring failed,
@@ -74,10 +77,10 @@ class SafeTagWriter(
             if (actual == requested) {
                 TagWriteResult.Success(tags, actual)
             } else {
-                TagWriteResult.RenameFailed(tags, "renamed to \"$actual\" instead of \"$requested\"")
+                TagWriteResult.RenameFailed(tags, "renamed to \"$actual\" instead of \"$requested\"", actual)
             }
         } catch (e: Exception) {
-            TagWriteResult.RenameFailed(tags, "rename to \"$requested\" failed: ${describe(e)}")
+            TagWriteResult.RenameFailed(tags, "rename to \"$requested\" failed: ${describe(e)}", null)
         }
     }
 
@@ -87,6 +90,10 @@ class SafeTagWriter(
             mkdirs(backupDir)
             mkdirs(workDir)
             files.copyTo(id, backup)
+            // Every later check is relative to the backup, so it must equal the original byte for byte.
+            if (files.sha256Of(id) != sha256(backup)) {
+                throw StepFailure(TagWriteStep.Copy, "backup does not match the original")
+            }
             backup.copyTo(editCopy, overwrite = true)
         }
 
@@ -144,7 +151,14 @@ class SafeTagWriter(
             e
         }
 
-        if (failure != null) {
+        // A write-back that failed before writing anything (no write grant, for example) needs no restore.
+        val untouched = failure != null && try {
+            files.sha256Of(id) == backupSha
+        } catch (_: Exception) {
+            false
+        }
+
+        if (failure != null && !untouched) {
             val restored = try {
                 files.writeBack(backup, id)
                 files.sha256Of(id) == backupSha
@@ -165,7 +179,10 @@ class SafeTagWriter(
             return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be closed: ${describe(e)}", backup)
         }
         deleteQuietly(backup, editCopy)
-        return failure?.let { TagWriteResult.Failed(it.step, "${it.message}; original restored", null) }
+        return failure?.let {
+            val outcome = if (untouched) "original unchanged" else "original restored"
+            TagWriteResult.Failed(it.step, "${it.message}; $outcome", null)
+        }
     }
 
     private data class EditReads(

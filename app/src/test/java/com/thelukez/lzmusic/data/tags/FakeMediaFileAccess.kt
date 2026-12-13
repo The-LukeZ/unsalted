@@ -10,8 +10,12 @@ class FakeMediaFileAccess : MediaFileAccess {
     val songs = mutableMapOf<Long, ByteArray>()
     val displayNames = mutableMapOf<Long, String>()
 
-    private val failOnce = mutableSetOf<Op>()
+    /** Per operation: how many calls still succeed before the one that fails once. */
+    private val failOnce = mutableMapOf<Op, Int>()
     private val failAlways = mutableSetOf<Op>()
+
+    /** When true, the next [copyTo] writes only the first half of the song. */
+    var truncateNextCopy = false
 
     /** When set, the next [writeBack] stores these bytes instead of the source's. */
     var corruptNextWriteBack: ByteArray? = null
@@ -22,8 +26,9 @@ class FakeMediaFileAccess : MediaFileAccess {
     /** Called at the start of every [writeBack], before anything is written. */
     var onWriteBack: (source: File, songId: Long) -> Unit = { _, _ -> }
 
-    fun failOnce(op: Op) {
-        failOnce += op
+    /** Fails the call to [op] that follows [skip] successful ones, then succeeds again. */
+    fun failOnce(op: Op, skip: Int = 0) {
+        failOnce[op] = skip
     }
 
     fun failAlways(op: Op) {
@@ -31,14 +36,23 @@ class FakeMediaFileAccess : MediaFileAccess {
     }
 
     private fun check(op: Op) {
-        if (op in failAlways || failOnce.remove(op)) throw IOException("injected $op failure")
+        if (op in failAlways) throw IOException("injected $op failure")
+        val skip = failOnce[op] ?: return
+        if (skip > 0) {
+            failOnce[op] = skip - 1
+        } else {
+            failOnce.remove(op)
+            throw IOException("injected $op failure")
+        }
     }
 
     private fun bytes(songId: Long): ByteArray = songs[songId] ?: throw IOException("no song $songId")
 
     override fun copyTo(songId: Long, target: File) {
         check(Op.CopyTo)
-        target.writeBytes(bytes(songId))
+        val bytes = bytes(songId)
+        target.writeBytes(if (truncateNextCopy) bytes.copyOf(bytes.size / 2) else bytes)
+        truncateNextCopy = false
     }
 
     override fun writeBack(source: File, songId: Long) {
