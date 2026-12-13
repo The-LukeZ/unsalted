@@ -109,7 +109,8 @@ class TagEngineSpike {
         var direct = "direct=n/a"
         try {
             return spikeCopies(candidate, backup, edited, jpeg) { direct = it }
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Throwable, not Exception: a LinkageError (e.g. missing java.awt class) must fail one file, not the run.
             return Result("FAIL", "exception: ${e.message ?: e.javaClass.simpleName}", "?", "?", "?", direct)
         } finally {
             backup.delete()
