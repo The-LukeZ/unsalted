@@ -64,6 +64,28 @@ class MigrationTest {
         }
     }
 
+    @Test fun migrate3To4KeepsPlaylistsAndFavorites() = runTest {
+        dbFile.parentFile?.mkdirs()
+        createDatabaseFromSchema(dbFile, version = 3) { connection ->
+            connection.execSQL(INSERT_SONG_7)
+            connection.execSQL("INSERT INTO favorites (songId, addedAtMs) VALUES (7, 5)")
+            connection.execSQL("INSERT INTO playlists (id, name, createdAtMs, updatedAtMs) VALUES (1, 'A', 1, 1)")
+            connection.execSQL("INSERT INTO playlist_entries (playlistId, songId, position, addedAtMs) VALUES (1, 7, 0, 1)")
+        }
+
+        val db = Room.databaseBuilder(context, LZMusicDatabase::class.java, dbFile.absolutePath)
+            .setDriver(AndroidSQLiteDriver())
+            .build()
+        try {
+            assertEquals(listOf(7L), db.favoriteDao().observeIds().first())
+            assertEquals(1, db.playlistDao().observeSummaries().first().size)
+            assertEquals(emptyList<SavedQueueItemEntity>(), db.savedQueueDao().items())
+            assertEquals(null, db.savedQueueDao().playback())
+        } finally {
+            db.close()
+        }
+    }
+
     private fun createV1Database(file: File) =
         createDatabaseFromSchema(file, version = 1) { it.execSQL(INSERT_SONG_7) }
 

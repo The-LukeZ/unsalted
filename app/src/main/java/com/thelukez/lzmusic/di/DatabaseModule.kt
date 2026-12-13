@@ -7,6 +7,7 @@ import com.thelukez.lzmusic.data.db.FavoriteDao
 import com.thelukez.lzmusic.data.db.LZMusicDatabase
 import com.thelukez.lzmusic.data.db.PlayStatsDao
 import com.thelukez.lzmusic.data.db.PlaylistDao
+import com.thelukez.lzmusic.data.db.SavedQueueDao
 import com.thelukez.lzmusic.data.db.SongDao
 import dagger.Module
 import dagger.Provides
@@ -37,4 +38,7 @@ object DatabaseModule {
 
     @Provides
     fun providePlayStatsDao(db: LZMusicDatabase): PlayStatsDao = db.playStatsDao()
+
+    @Provides
+    fun provideSavedQueueDao(db: LZMusicDatabase): SavedQueueDao = db.savedQueueDao()
 }
