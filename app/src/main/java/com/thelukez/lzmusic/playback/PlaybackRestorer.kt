@@ -28,17 +28,15 @@ class PlaybackRestorer(
     private val repo: PlaybackStateRepository,
     private val scope: CoroutineScope,
 ) {
-    /** The saved queue, or null when nothing is saved or the load failed. Loaded once, on first use. */
-    val loaded: Deferred<RestorableQueue?> = scope.async(start = CoroutineStart.LAZY) {
-        try {
-            repo.loadRestorable()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Could not load the saved queue", e)
-            null
-        }
-    }
+    /**
+     * The saved queue at service start, or null when nothing is saved or the load failed. Loaded once, on first
+     * use, and shared by [restoreInto] and the first [resumption]. A later resumption loads afresh: by then the
+     * persister has saved over (or cleared) what was there at start.
+     */
+    val loaded: Deferred<RestorableQueue?> = scope.async(start = CoroutineStart.LAZY) { loadOrNull() }
+
+    /** True once [restoreInto] or a [resumption] has used [loaded]. Main thread only. */
+    private var startLoadTaken = false
 
     /** True once a for-playback resumption was answered: Media3 sets the items itself, maybe after a restore ran. */
     private var resumedForPlayback = false
@@ -50,6 +48,7 @@ class PlaybackRestorer(
      * use up the armed order). A failed load counts as nothing saved, so this never throws for it.
      */
     suspend fun restoreInto(player: ShufflingPlayer) {
+        startLoadTaken = true
         val restorable = loaded.await() ?: return
         if (player.mediaItemCount > 0 || resumedForPlayback) return
         player.applySavedPlayMode(restorable)
@@ -61,23 +60,45 @@ class PlaybackRestorer(
      * is saved. With [isForPlayback] false (the system resume card at boot) it holds only the current item and
      * leaves the player alone. With [isForPlayback] true it holds the whole queue, and the player gets the saved
      * repeat and shuffle modes and the saved order armed for the `setMediaItems` Media3 calls next.
+     * Only the first use shares the start load ([loaded]); every later call reads what is saved now.
      */
     fun resumption(
         player: ShufflingPlayer,
         isForPlayback: Boolean,
-    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> = scope.future {
-        val restorable = loaded.await() ?: throw UnsupportedOperationException("Nothing saved to resume")
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val useStartLoad = !startLoadTaken
+        startLoadTaken = true
+        return scope.future { answerResumption(player, isForPlayback, useStartLoad) }
+    }
+
+    private suspend fun answerResumption(
+        player: ShufflingPlayer,
+        isForPlayback: Boolean,
+        useStartLoad: Boolean,
+    ): MediaSession.MediaItemsWithStartPosition {
+        val restorable = (if (useStartLoad) loaded.await() else loadOrNull())
+            ?: throw UnsupportedOperationException("Nothing saved to resume")
         val items = restorable.toMediaItems()
         val currentIndex = restorable.queue.currentIndex
         val positionMs = restorable.startPositionMs()
         if (isForPlayback) {
             player.applySavedPlayMode(restorable)
             resumedForPlayback = true
-            MediaSession.MediaItemsWithStartPosition(items, currentIndex, positionMs)
-        } else {
-            MediaSession.MediaItemsWithStartPosition(listOf(items[currentIndex]), 0, positionMs)
+            return MediaSession.MediaItemsWithStartPosition(items, currentIndex, positionMs)
         }
+        return MediaSession.MediaItemsWithStartPosition(listOf(items[currentIndex]), 0, positionMs)
     }
+
+    /** A failed load is logged and counts as nothing saved. */
+    private suspend fun loadOrNull(): RestorableQueue? =
+        try {
+            repo.loadRestorable()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not load the saved queue", e)
+            null
+        }
 
     /** Repeat, then shuffle, then the order: switching shuffle drops an armed order. */
     private fun ShufflingPlayer.applySavedPlayMode(restorable: RestorableQueue) {

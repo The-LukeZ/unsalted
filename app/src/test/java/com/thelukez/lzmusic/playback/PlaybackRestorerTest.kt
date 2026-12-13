@@ -161,6 +161,52 @@ class PlaybackRestorerTest {
         ShadowLooper.idleMainLooper()
         assertEquals(6, player.mediaItemCount)
         assertEquals(savedOrder, fullOrder())
+        assertEquals(1, repo.loads)
+    }
+
+    @Test fun laterResumptionAfterClearFails() {
+        repo.loadResult = saved
+        restore()
+        // The user removed every item; the persister cleared the save.
+        player.clearMediaItems()
+        repo.loadResult = null
+        val error = assertThrows(ExecutionException::class.java) { restorer.resumption(player, isForPlayback = true).get() }
+        assertTrue(error.cause is UnsupportedOperationException)
+        assertEquals(0, player.mediaItemCount)
+        assertEquals(2, repo.loads)
+    }
+
+    @Test fun laterResumptionReturnsTheQueueSavedNow() {
+        repo.loadResult = saved
+        restore()
+        player.clearMediaItems()
+        val newSongs = (20L until 23L).map { song(it) }
+        repo.loadResult = RestorableQueue(
+            queue = SavedQueue(
+                items = newSongs.map { SavedQueueItem(it.id, userQueued = false) },
+                shuffleOrder = emptyList(),
+                currentIndex = 2,
+                positionMs = 5_000,
+                playMode = PlayMode(shuffle = false, repeat = RepeatMode.One),
+            ),
+            songs = newSongs,
+        )
+        val result = applyResumption(isForPlayback = true)
+        assertEquals(listOf("20", "21", "22"), result.mediaItems.map { it.mediaId })
+        assertEquals(2, result.startIndex)
+        assertEquals(5_000L, result.startPositionMs)
+        assertFalse(player.shuffleModeEnabled)
+        assertEquals(Player.REPEAT_MODE_ONE, player.repeatMode)
+        assertEquals(2, player.currentMediaItemIndex)
+    }
+
+    @Test fun laterResumptionWithFailedLoadFails() {
+        repo.loadResult = saved
+        restore()
+        player.clearMediaItems()
+        repo.loadError = IllegalStateException("database broken")
+        val error = assertThrows(ExecutionException::class.java) { restorer.resumption(player, isForPlayback = true).get() }
+        assertTrue(error.cause is UnsupportedOperationException)
     }
 
     @Test fun restoreSkippedWhileAnsweredResumptionIsNotAppliedYet() {

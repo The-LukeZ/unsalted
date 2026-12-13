@@ -7,6 +7,8 @@ import com.thelukez.lzmusic.domain.playback.SavedQueue
 /** Records what was saved; [loadResult] is what [loadRestorable] returns, unless [loadError] is set: then it throws that. */
 class FakePlaybackStateRepository(var loadResult: RestorableQueue? = null) : PlaybackStateRepository {
     var loadError: Exception? = null
+    var loads = 0
+        private set
     val saved = mutableListOf<SavedQueue>()
     val positions = mutableListOf<Pair<Int, Long>>()
     var clears = 0
@@ -25,6 +27,7 @@ class FakePlaybackStateRepository(var loadResult: RestorableQueue? = null) : Pla
     }
 
     override suspend fun loadRestorable(): RestorableQueue? {
+        loads++
         loadError?.let { throw it }
         return loadResult
     }
