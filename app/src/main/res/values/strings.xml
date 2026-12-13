@@ -126,6 +126,7 @@
     <string name="row_not_selected">Not selected</string>
     <string name="add_to_playlist">Add to playlist</string>
     <string name="remove_from_playlist">Remove from playlist</string>
+    <string name="edit_tags">Edit tags</string>
     <string name="new_playlist">New playlist</string>
     <string name="playlist_all_songs">All songs</string>
     <string name="playlist_favorites">Favorites</string>

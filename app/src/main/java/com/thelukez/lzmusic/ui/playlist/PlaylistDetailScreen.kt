@@ -1,7 +1,6 @@
 package com.thelukez.lzmusic.ui.playlist
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,14 +47,11 @@ import com.thelukez.lzmusic.domain.model.PlaylistSummary
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.ui.components.RowSelection
-import com.thelukez.lzmusic.ui.components.SelectionActionBar
-import com.thelukez.lzmusic.ui.components.SelectionTopBar
 import com.thelukez.lzmusic.ui.components.SongRow
 import com.thelukez.lzmusic.ui.components.SongSelection
 import com.thelukez.lzmusic.ui.components.formatDuration
 import com.thelukez.lzmusic.ui.components.playlistLabel
-import com.thelukez.lzmusic.ui.components.rememberSongSelection
-import com.thelukez.lzmusic.ui.components.selectedInListOrder
+import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 import com.thelukez.lzmusic.ui.detail.DetailTopBar
 import com.thelukez.lzmusic.ui.detail.PlayShuffleButtons
 import com.thelukez.lzmusic.ui.library.SortMenu
@@ -86,24 +82,22 @@ fun PlaylistDetailScreen(
     val summary = state.summary
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val selection = rememberSongSelection(state.songs)
-    val addToPlaylist = rememberAddToPlaylist(onAdded = selection::clear)
+    val chrome = rememberSelectionChrome(
+        songs = state.songs,
+        onPlay = viewModel::playSongs,
+        onAddToQueue = viewModel::addToQueue,
+        onRemoveFromPlaylist = if (state.canRemove) ({ songs -> viewModel.remove(songs.map { it.id }) }) else null,
+    )
+    val selection = chrome.selection
     var showRename by rememberSaveable { mutableStateOf(false) }
     var showDelete by rememberSaveable { mutableStateOf(false) }
-    BackHandler(selection.isActive) { selection.clear() }
 
     val currentOnBack by rememberUpdatedState(onBack)
     LaunchedEffect(viewModel) { viewModel.closed.collect { currentOnBack() } }
 
     Scaffold(
         topBar = {
-            if (selection.isActive) {
-                SelectionTopBar(
-                    count = selection.ids.size,
-                    onSelectAll = { selection.selectAll(state.songs) },
-                    onClose = selection::clear,
-                )
-            } else {
+            chrome.TopBar {
                 DetailTopBar(
                     title = "",
                     onBack = onBack,
@@ -123,30 +117,7 @@ fun PlaylistDetailScreen(
                 )
             }
         },
-        bottomBar = {
-            if (selection.isActive) {
-                SelectionActionBar(
-                    onPlay = {
-                        viewModel.playSongs(selectedInListOrder(state.songs, selection.ids))
-                        selection.clear()
-                    },
-                    onAddToQueue = {
-                        viewModel.addToQueue(selectedInListOrder(state.songs, selection.ids))
-                        Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
-                        selection.clear()
-                    },
-                    onAddToPlaylist = { addToPlaylist(selectedInListOrder(state.songs, selection.ids).map { it.id }) },
-                    onRemove = if (state.canRemove) {
-                        {
-                            viewModel.remove(selectedInListOrder(state.songs, selection.ids).map { it.id })
-                            selection.clear()
-                        }
-                    } else {
-                        null
-                    },
-                )
-            }
-        },
+        bottomBar = { chrome.BottomBar() },
     ) { innerPadding ->
         val sort = state.sort
         if (summary != null && sort != null) {

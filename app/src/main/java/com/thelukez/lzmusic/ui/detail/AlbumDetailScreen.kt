@@ -1,6 +1,5 @@
 package com.thelukez.lzmusic.ui.detail
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -40,17 +39,15 @@ import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.FavoriteMarker
 import com.thelukez.lzmusic.ui.components.RowSelection
-import com.thelukez.lzmusic.ui.components.SelectionTopBar
 import com.thelukez.lzmusic.ui.components.SongSelection
 import com.thelukez.lzmusic.ui.components.SwipeToQueueRow
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.components.formatDuration
+import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 import com.thelukez.lzmusic.ui.components.rememberSongOptions
-import com.thelukez.lzmusic.ui.components.rememberSongSelection
 import com.thelukez.lzmusic.ui.components.songRowInteraction
-import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 
 @Composable
 fun AlbumDetailScreen(
@@ -63,31 +60,16 @@ fun AlbumDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val album = state.album
-    val selection = rememberSongSelection(state.songs)
-    val addToPlaylist = rememberAddToPlaylist(onAdded = selection::clear)
-    BackHandler(selection.isActive) { selection.clear() }
+    val chrome = rememberSelectionChrome(
+        songs = state.songs,
+        onPlay = viewModel::playSongs,
+        onAddToQueue = viewModel::addToQueue,
+    )
+    val selection = chrome.selection
 
     Scaffold(
-        topBar = {
-            if (selection.isActive) {
-                SelectionTopBar(
-                    count = selection.ids.size,
-                    onSelectAll = { selection.selectAll(state.songs) },
-                    onClose = selection::clear,
-                )
-            } else {
-                DetailTopBar(title = "", onBack = onBack)
-            }
-        },
-        bottomBar = {
-            DetailSelectionBar(
-                selection = selection,
-                songs = state.songs,
-                onPlay = viewModel::playSongs,
-                onAddToQueue = viewModel::addToQueue,
-                onAddToPlaylist = addToPlaylist,
-            )
-        },
+        topBar = { chrome.TopBar { DetailTopBar(title = "", onBack = onBack) } },
+        bottomBar = { chrome.BottomBar() },
     ) { innerPadding ->
         when {
             album != null -> LazyColumn(Modifier.fillMaxSize().padding(innerPadding)) {

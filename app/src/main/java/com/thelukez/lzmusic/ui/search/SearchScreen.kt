@@ -1,7 +1,5 @@
 package com.thelukez.lzmusic.ui.search
 
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -58,14 +55,10 @@ import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.ui.components.ArtistRow
 import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.RowSelection
-import com.thelukez.lzmusic.ui.components.SelectionActionBar
-import com.thelukez.lzmusic.ui.components.SelectionTopBar
 import com.thelukez.lzmusic.ui.components.SongRow
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
-import com.thelukez.lzmusic.ui.components.rememberSongSelection
-import com.thelukez.lzmusic.ui.components.selectedInListOrder
-import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
+import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 
 /** Artists and albums show this many rows until "Show all" is tapped. */
 private const val COLLAPSED_ROWS = 5
@@ -84,7 +77,6 @@ fun SearchScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val results = state.results
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
@@ -92,9 +84,12 @@ fun SearchScreen(
     var text by rememberSaveable { mutableStateOf(state.query) }
     var showAllArtists by rememberSaveable { mutableStateOf(false) }
     var showAllAlbums by rememberSaveable { mutableStateOf(false) }
-    val selection = rememberSongSelection(results.songs)
-    val addToPlaylist = rememberAddToPlaylist(onAdded = selection::clear)
-    BackHandler(selection.isActive) { selection.clear() }
+    val chrome = rememberSelectionChrome(
+        songs = results.songs,
+        onPlay = viewModel::playSongs,
+        onAddToQueue = viewModel::addToQueue,
+    )
+    val selection = chrome.selection
 
     LaunchedEffect(Unit) {
         // Coming back from an album or artist keeps the query and leaves the keyboard down.
@@ -109,13 +104,7 @@ fun SearchScreen(
 
     Scaffold(
         topBar = {
-            if (selection.isActive) {
-                SelectionTopBar(
-                    count = selection.ids.size,
-                    onSelectAll = { selection.selectAll(results.songs) },
-                    onClose = selection::clear,
-                )
-            } else {
+            chrome.TopBar {
                 TopAppBar(
                     title = {
                         TextField(
@@ -156,23 +145,7 @@ fun SearchScreen(
                 )
             }
         },
-        bottomBar = {
-            if (selection.isActive) {
-                SelectionActionBar(
-                    onPlay = {
-                        viewModel.playSongs(selectedInListOrder(results.songs, selection.ids))
-                        selection.clear()
-                    },
-                    onAddToQueue = {
-                        viewModel.addToQueue(selectedInListOrder(results.songs, selection.ids))
-                        Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
-                        selection.clear()
-                    },
-                    onAddToPlaylist = { addToPlaylist(selectedInListOrder(results.songs, selection.ids).map { it.id }) },
-                    onRemove = null,
-                )
-            }
-        },
+        bottomBar = { chrome.BottomBar() },
     ) { innerPadding ->
         val noMatches = results.artists.isEmpty() && results.albums.isEmpty() && results.songs.isEmpty()
         when {

@@ -41,7 +41,7 @@ fun SelectionTopBar(
     )
 }
 
-/** Actions on the selected songs. Remove is shown only when [onRemove] is not null. */
+/** Actions on the selected songs. Remove and edit tags are shown only when [onRemove] and [onEditTags] are not null. */
 @Composable
 fun SelectionActionBar(
     onPlay: () -> Unit,
@@ -49,6 +49,7 @@ fun SelectionActionBar(
     onAddToPlaylist: () -> Unit,
     onRemove: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    onEditTags: (() -> Unit)? = null,
 ) {
     BottomAppBar(modifier = modifier) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -56,6 +57,7 @@ fun SelectionActionBar(
             ActionButton(R.drawable.ic_queue_add, R.string.add_to_queue, onAddToQueue)
             ActionButton(R.drawable.ic_queue_music, R.string.add_to_playlist, onAddToPlaylist)
             if (onRemove != null) ActionButton(R.drawable.ic_playlist_remove, R.string.remove_from_playlist, onRemove)
+            if (onEditTags != null) ActionButton(R.drawable.ic_edit, R.string.edit_tags, onEditTags)
         }
     }
 }
