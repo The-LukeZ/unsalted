@@ -126,6 +126,8 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         is MP3File -> audioFile.iD3v2Tag
         else -> when (val tag = audioFile.tag) {
             is WavTag -> tag.takeIf { it.isExistingInfoTag || it.isExistingId3Tag }
+            is FlacTag -> tag.takeIf { flacHasVorbisComment(audioFile.file) }
+            is Mp4Tag -> tag.takeIf { mp4HasIlst(audioFile.file) }
             else -> tag
         }
     }
@@ -156,8 +158,8 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
                 "info".takeIf { tag.isExistingInfoTag },
                 tag.iD3Tag?.takeIf { tag.isExistingId3Tag }?.let { "id3v2.${it.majorVersion}" },
             ).joinToString("+").ifEmpty { "none" }
-            is FlacTag -> "flac:vorbis"
-            is Mp4Tag -> "mp4"
+            is FlacTag -> if (flacHasVorbisComment(file)) "flac:vorbis" else "flac:none"
+            is Mp4Tag -> if (mp4HasIlst(file)) "mp4:ilst" else "mp4:none"
             is VorbisCommentTag -> "ogg:vorbis"
             null -> "none"
             else -> tag.javaClass.simpleName
@@ -274,3 +276,70 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         }
     }
 }
+
+/**
+ * True when [file] has a FLAC VORBIS_COMMENT metadata block (type 4). JAudioTagger creates an empty
+ * Vorbis comment on read when there is none, so presence is read from the block headers. A leading
+ * ID3v2 tag is skipped.
+ */
+internal fun flacHasVorbisComment(file: File): Boolean {
+    RandomAccessFile(file, "r").use { raf ->
+        val magic = ByteArray(4)
+        raf.readFully(magic)
+        if (String(magic, Charsets.ISO_8859_1).startsWith("ID3")) {
+            raf.seek(6)
+            val size = (0 until 4).fold(0) { acc, _ -> (acc shl 7) or (raf.readUnsignedByte() and 0x7f) }
+            raf.seek(10L + size)
+            raf.readFully(magic)
+        }
+        if (String(magic, Charsets.ISO_8859_1) != "fLaC") return false
+        while (true) {
+            val header = raf.readUnsignedByte()
+            val length = (raf.readUnsignedByte() shl 16) or (raf.readUnsignedByte() shl 8) or raf.readUnsignedByte()
+            if (header and 0x7f == FLAC_BLOCK_VORBIS_COMMENT) return true
+            if (header and 0x80 != 0) return false
+            raf.seek(raf.filePointer + length)
+        }
+    }
+}
+
+/**
+ * True when [file] has an MP4 `ilst` atom under `moov/udta/meta` (or `moov/meta`). JAudioTagger creates
+ * an empty tag on read when there is none, so presence is read from the atom tree.
+ */
+internal fun mp4HasIlst(file: File): Boolean =
+    RandomAccessFile(file, "r").use { raf ->
+        val moov = raf.findAtom(0, raf.length(), "moov") ?: return false
+        val parents = listOfNotNull(raf.findAtom(moov.start, moov.end, "udta"), moov)
+        parents.any { parent ->
+            val meta = raf.findAtom(parent.start, parent.end, "meta") ?: return@any false
+            // iTunes `meta` is a full box (4 bytes version and flags); QuickTime `meta` is not.
+            raf.findAtom(meta.start + 4, meta.end, "ilst") != null || raf.findAtom(meta.start, meta.end, "ilst") != null
+        }
+    }
+
+/** Byte offsets of an atom's content: from [start] (inclusive) to [end] (exclusive). */
+private class AtomContent(val start: Long, val end: Long)
+
+/** Content of the first [type] atom found among the atoms laid out from [start] to [end]. */
+private fun RandomAccessFile.findAtom(start: Long, end: Long, type: String): AtomContent? {
+    var position = start
+    while (position + 8 <= end) {
+        seek(position)
+        var size = readInt().toLong() and 0xffffffffL
+        val atomType = ByteArray(4).also { readFully(it) }
+        var headerSize = 8L
+        if (size == 1L) {
+            size = readLong()
+            headerSize = 16L
+        } else if (size == 0L) {
+            size = end - position
+        }
+        if (size < headerSize) return null
+        if (String(atomType, Charsets.ISO_8859_1) == type) return AtomContent(position + headerSize, minOf(position + size, end))
+        position += size
+    }
+    return null
+}
+
+private const val FLAC_BLOCK_VORBIS_COMMENT = 4
