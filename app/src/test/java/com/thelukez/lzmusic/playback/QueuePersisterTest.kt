@@ -386,9 +386,13 @@ class QueuePersisterTest {
         startPersister()
         advance()
 
-        advance(25_000)
+        advance(10_000)
+        assertEquals(1, repo.positions.size)
+        // Coroutine time does not move the player's clock: play on for a second so the next tick sees a new
+        // position (an unchanged position is deduped).
+        TestPlayerRunHelper.run(player).untilPositionAtLeast(player.currentPosition + 1_000)
+        advance(10_000)
 
-        // The two writes differ because currentPosition moves between ticks; an unchanged position is deduped.
         assertEquals(2, repo.positions.size)
         assertNotEquals(repo.positions[0], repo.positions[1])
     }
