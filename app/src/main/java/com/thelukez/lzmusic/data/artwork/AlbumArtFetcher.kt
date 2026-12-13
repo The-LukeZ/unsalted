@@ -14,8 +14,11 @@ import coil3.key.Keyer
 import coil3.request.Options
 import coil3.size.pxOrElse
 
-/** Coil model for an album's cover, loaded from MediaStore's thumbnail cache. */
-data class AlbumArt(val albumId: Long)
+/**
+ * Coil model for an album's cover, loaded from MediaStore's thumbnail cache. [version] comes from
+ * [ArtworkVersions]: a new version is a new model, so images on screen load the edited cover.
+ */
+data class AlbumArt(val albumId: Long, val version: Int = 0)
 
 /**
  * Loads [AlbumArt] with [ContentResolver.loadThumbnail]. Missing art throws
@@ -53,7 +56,6 @@ class AlbumArtFetcher(
 }
 
 /** The version makes an edited cover a cache miss instead of the old bitmap. */
-class AlbumArtKeyer(private val versions: ArtworkVersions) : Keyer<AlbumArt> {
-    override fun key(data: AlbumArt, options: Options): String =
-        "album-art:${data.albumId}:${versions.versionOf(data.albumId)}"
+class AlbumArtKeyer : Keyer<AlbumArt> {
+    override fun key(data: AlbumArt, options: Options): String = "album-art:${data.albumId}:${data.version}"
 }

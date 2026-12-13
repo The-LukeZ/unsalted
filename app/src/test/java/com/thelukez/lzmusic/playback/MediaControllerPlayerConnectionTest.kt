@@ -19,6 +19,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -35,6 +36,7 @@ class MediaControllerPlayerConnectionTest {
     private lateinit var player: ShufflingPlayer
     private lateinit var session: MediaLibrarySession
     private lateinit var connection: MediaControllerPlayerConnection
+    private var nowMs = 0L
 
     private val owner = object : LifecycleOwner {
         override val lifecycle: Lifecycle get() = error("not used")
@@ -59,9 +61,11 @@ class MediaControllerPlayerConnectionTest {
             SleepTimer(scope, { 0L }, NoopTarget()),
         )
         session = MediaLibrarySession.Builder(context, player, callback).setId("test").build()
-        connection = MediaControllerPlayerConnection(ArtworkVersions()) { listener ->
-            MediaController.Builder(context, session.token).setListener(listener).buildAsync()
-        }
+        connection = MediaControllerPlayerConnection(
+            ArtworkVersions(),
+            { listener -> MediaController.Builder(context, session.token).setListener(listener).buildAsync() },
+            { nowMs },
+        )
     }
 
     @After fun tearDown() {
@@ -85,6 +89,25 @@ class MediaControllerPlayerConnectionTest {
             if (connection.state.value.isConnected) return
         }
         error("not connected")
+    }
+
+    @Test fun staleHoldIsDroppedOnLateConnect() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        connect()
+        player.stop()
+        connection.onStop(owner)
+        settle()
+        val hold = EditHold(songId = 11, index = 1, positionMs = 5_000, wasPlaying = true)
+        runBlocking { connection.refreshSongs(listOf(songs[1].copy(title = "Edited")), hold) }
+        nowMs += 30_001
+
+        connect()
+        settle()
+
+        // The metadata still catches up, but a much later app open must not start playback.
+        assertEquals("Edited", player.getMediaItemAt(1).mediaMetadata.title.toString())
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+        assertFalse(player.playWhenReady)
     }
 
     @Test fun refreshWhileDisconnectedIsAppliedOnNextConnect() {

@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.playback
 import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -46,12 +47,14 @@ import kotlin.random.Random
  * [PlayerConnection] over a [MediaController]. The controller exists only between [onStart] and [onStop],
  * so the app holds no binding to the service while in the background. Commands issued while connecting
  * wait for the controller; commands after release are dropped. All access is on the main thread.
- * [buildController] connects to the service; tests pass one that connects to their own session.
+ * [buildController] connects to the service; tests pass one that connects to their own session, and their own
+ * [clock] (milliseconds, monotonic).
  */
 @Singleton
 class MediaControllerPlayerConnection internal constructor(
     private val artworkVersions: ArtworkVersions,
     private val buildController: (MediaController.Listener) -> ListenableFuture<MediaController>,
+    private val clock: () -> Long = SystemClock::elapsedRealtime,
 ) : PlayerConnection {
 
     @Inject constructor(
@@ -80,6 +83,7 @@ class MediaControllerPlayerConnection internal constructor(
     /** Tag edit refreshes that arrived while disconnected, by song ID, and the hold to resume; see [refreshSongs]. */
     private val pendingSongs = LinkedHashMap<Long, Song>()
     private var pendingHold: EditHold? = null
+    private var pendingHoldAtMs = 0L
 
     override val state: StateFlow<PlayerState> = _state
     override val queue: StateFlow<List<QueueEntry>> = _queue
@@ -145,7 +149,7 @@ class MediaControllerPlayerConnection internal constructor(
     private fun applyPendingRefresh(connected: MediaController) {
         if (pendingSongs.isEmpty() && pendingHold == null) return
         val songs = pendingSongs.values.toList()
-        val hold = pendingHold
+        val hold = pendingHold?.takeIf { clock() - pendingHoldAtMs <= PENDING_HOLD_MAX_AGE_MS }
         pendingSongs.clear()
         pendingHold = null
         connected.refresh(songs, hold)
@@ -274,7 +278,10 @@ class MediaControllerPlayerConnection internal constructor(
         } else {
             // Also while connecting: the connect job applies these once the controller is there.
             for (song in songs) pendingSongs[song.id] = song
-            if (hold != null) pendingHold = hold
+            if (hold != null) {
+                pendingHold = hold
+                pendingHoldAtMs = clock()
+            }
         }
     }
 
@@ -320,6 +327,9 @@ class MediaControllerPlayerConnection internal constructor(
     private companion object {
         const val POSITION_INTERVAL_MS = 250L
         const val HOLD_TIMEOUT_MS = 2_000L
+
+        /** A hold kept while disconnected resumes only if the app reconnects within this time. */
+        const val PENDING_HOLD_MAX_AGE_MS = 30_000L
     }
 }
 

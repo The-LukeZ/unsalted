@@ -24,17 +24,20 @@ interface ArtworkColorSource {
 @Singleton
 class CoilPaletteColorSource @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val artworkVersions: ArtworkVersions,
 ) : ArtworkColorSource {
 
     /** A cached lookup; [argb] is null for albums without art. */
     private class Entry(val argb: Int?)
 
-    private val cache = LruCache<Long, Entry>(CACHE_SIZE)
+    /** Keyed by album art, version included, so an edited cover gets a new color. */
+    private val cache = LruCache<AlbumArt, Entry>(CACHE_SIZE)
 
     override suspend fun swatchArgb(albumId: Long): Int? {
-        cache.get(albumId)?.let { return it.argb }
+        val art = AlbumArt(albumId, artworkVersions.versionOf(albumId))
+        cache.get(art)?.let { return it.argb }
         val request = ImageRequest.Builder(context)
-            .data(AlbumArt(albumId))
+            .data(art)
             .size(Size(SAMPLE_SIZE_PX, SAMPLE_SIZE_PX))
             .allowHardware(false)
             .build()
@@ -44,7 +47,7 @@ class CoilPaletteColorSource @Inject constructor(
                 Palette.from(success.image.toBitmap()).generate().dominantSwatch?.rgb
             }
         }
-        cache.put(albumId, Entry(argb))
+        cache.put(art, Entry(argb))
         return argb
     }
 

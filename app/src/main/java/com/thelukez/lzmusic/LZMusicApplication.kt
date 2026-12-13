@@ -8,7 +8,6 @@ import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import com.thelukez.lzmusic.data.artwork.AlbumArtFetcher
 import com.thelukez.lzmusic.data.artwork.AlbumArtKeyer
-import com.thelukez.lzmusic.data.artwork.ArtworkVersions
 import com.thelukez.lzmusic.data.tags.EditRecovery
 import com.thelukez.lzmusic.data.tags.RecoveryResult
 import com.thelukez.lzmusic.di.ApplicationScope
@@ -23,8 +22,6 @@ import javax.inject.Inject
 class LZMusicApplication : Application(), SingletonImageLoader.Factory {
 
     @Inject lateinit var editRecovery: EditRecovery
-
-    @Inject lateinit var artworkVersions: ArtworkVersions
 
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
 
@@ -46,7 +43,7 @@ class LZMusicApplication : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components {
-                add(AlbumArtKeyer(artworkVersions))
+                add(AlbumArtKeyer())
                 add(AlbumArtFetcher.Factory())
             }
             .crossfade(true)

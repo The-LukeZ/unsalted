@@ -78,10 +78,12 @@ interface PlayerConnection : DefaultLifecycleObserver {
 
     /**
      * Before a tag write: if connected and [songId] is the current song, remembers where it was, pauses and
-     * stops the player (which closes the file) and waits until it is idle, at most 2 s, then returns the hold
-     * even if it is not idle yet. Returns null at once when disconnected or when another song is current;
-     * it never waits for a connection. Only the current item is held: a prefetched next item keeps its file
-     * open, which at worst gives a read error and the error-skip.
+     * stops the player and waits until it reports idle, at most 2 s, then returns the hold even if it is not
+     * idle yet. The controller reports idle at once, so this does not prove the service's player has closed
+     * the file: it may still be reading for a moment, which at worst gives a read error in a stopped player
+     * (the writer verifies what it wrote). Returns null at once when disconnected or when another song is
+     * current; it never waits for a connection. Only the current item is held: a prefetched next item keeps
+     * its file open, which at worst gives a read error and the error-skip.
      */
     suspend fun holdForEdit(songId: Long): EditHold?
 
@@ -89,7 +91,8 @@ interface PlayerConnection : DefaultLifecycleObserver {
      * After a tag write: replaces every queue item of [songs] with its updated metadata, keeping the
      * user-queue flag and the play order, then resumes [hold] (prepare, seek to its index and position,
      * play if it was playing). Pass an empty [songs] to only resume. While disconnected both are kept and
-     * applied on the next successful connect, so a held song does not stay stopped.
+     * applied on the next successful connect, so a held song does not stay stopped; a kept hold older than a
+     * short window is dropped instead, so a much later app open never starts playback.
      */
     suspend fun refreshSongs(songs: List<Song>, hold: EditHold?)
 }

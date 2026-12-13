@@ -18,6 +18,7 @@ import com.thelukez.lzmusic.testing.FakeMediaRescanner
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.song
 import com.thelukez.lzmusic.testing.songEntity
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -245,6 +246,63 @@ class TagEditCoordinatorTest {
         assertEquals(1, artworkVersions.versionOf(10))
         assertEquals(1, artworkVersions.versionOf(20))
         assertEquals(0, artworkVersions.versionOf(30))
+    }
+
+    @Test fun coverBumpAndRefreshWaitForTheRescan() = runTest {
+        insertSongs()
+        val scanDone = CompletableDeferred<Unit>()
+        rescanner.scanDone = scanDone
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+        rescanner.scanStarted.await()
+
+        // MediaStore has not rescanned yet: a bump now would cache its old thumbnail under the new version.
+        assertEquals(0, artworkVersions.versionOf(10))
+        assertEquals(emptyList<FakePlayerConnection.RefreshCall>(), player.refreshes)
+
+        scanDone.complete(Unit)
+        coordinator.finished()
+
+        assertEquals(1, artworkVersions.versionOf(10))
+        assertEquals(1, player.refreshes.size)
+    }
+
+    @Test fun rescanTimeoutDoesNotStopTheBatch() = runTest {
+        insertSongs()
+        rescanner.scanDone = CompletableDeferred()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+
+        assertEquals(TagBatchState.Finished(1, emptyList()), coordinator.finished())
+        assertEquals(1, artworkVersions.versionOf(10))
+        assertEquals(1, player.refreshes.size)
+    }
+
+    @Test fun libraryUpdateFailureStillCountsAsWritten() = runTest {
+        insertSongs()
+        db.close()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        val finished = coordinator.finished()
+
+        assertEquals("New", currentTitle(1))
+        assertEquals(1, finished.succeeded)
+        val problem = finished.problems.single()
+        assertEquals("song1.mp3", problem.displayName)
+        assertTrue(problem.message, problem.message.startsWith("library not updated: "))
+    }
+
+    @Test fun moreThan500SongsAreRejected() = runTest {
+        val coordinator = coordinator()
+        val tooMany = (1L..501L).map { song(it) }
+
+        assertFalse(coordinator.start(tooMany, titleEdit))
+        assertEquals(TagBatchState.Idle, coordinator.state.value)
+        assertTrue(coordinator.start(songs, titleEdit))
+        coordinator.finished()
     }
 
     @Test fun tagOnlyEditKeepsArtworkVersion() = runTest {

@@ -9,6 +9,7 @@ import com.thelukez.lzmusic.data.db.LZMusicDatabase
 import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.testing.FakeMediaRescanner
 import com.thelukez.lzmusic.testing.FakeMediaStoreSource
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -32,6 +33,7 @@ class MediaStoreWatcherTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var db: LZMusicDatabase
     private val source = FakeMediaStoreSource()
+    private lateinit var syncer: LibrarySyncer
 
     @Before fun setUp() {
         db = Room.inMemoryDatabaseBuilder(context, LZMusicDatabase::class.java).allowMainThreadQueries().build()
@@ -42,7 +44,7 @@ class MediaStoreWatcherTest {
     private fun TestScope.watcher(): MediaStoreWatcher {
         val file = File(tmp.root, "settings.preferences_pb")
         val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
-        val syncer = LibrarySyncer(
+        syncer = LibrarySyncer(
             source, db.songDao(), SettingsRepository(dataStore), FakeMediaRescanner(), SyncStateStore(dataStore),
             StandardTestDispatcher(testScheduler),
         )
@@ -68,6 +70,7 @@ class MediaStoreWatcherTest {
         advanceTimeBy(600)
         runCurrent()
         assertEquals(1, source.fullQueries)
+        awaitSyncFinished()
     }
 
     @Test fun startingTwiceRegistersOnlyOneObserver() = runTest {
@@ -80,5 +83,11 @@ class MediaStoreWatcherTest {
         runCurrent()
         // Two registered observers would each run a sync.
         assertEquals(1, source.fullQueries)
+        awaitSyncFinished()
+    }
+
+    /** Room runs the sync's writes on its own thread; closing the database under them leaks a connection. */
+    private suspend fun awaitSyncFinished() {
+        syncer.isSyncing.first { !it }
     }
 }
