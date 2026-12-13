@@ -40,14 +40,18 @@ class PlaybackRestorer(
         }
     }
 
+    /** True once a for-playback resumption was answered: Media3 sets the items itself, maybe after a restore ran. */
+    private var resumedForPlayback = false
+
     /**
      * Restores the saved queue into an empty [player], idle at the saved item and position: never prepares,
-     * so there is no notification until play. Does nothing when the player already has items (a resumption
-     * came first) or nothing is saved. A failed load counts as nothing saved, so this never throws for it.
+     * so there is no notification until play. Does nothing when nothing is saved, the player already has items,
+     * or a for-playback resumption was answered (Media3 is about to set its items; a restore in between would
+     * use up the armed order). A failed load counts as nothing saved, so this never throws for it.
      */
     suspend fun restoreInto(player: ShufflingPlayer) {
         val restorable = loaded.await() ?: return
-        if (player.mediaItemCount > 0) return
+        if (player.mediaItemCount > 0 || resumedForPlayback) return
         player.applySavedPlayMode(restorable)
         player.setMediaItems(restorable.toMediaItems(), restorable.queue.currentIndex, restorable.startPositionMs())
     }
@@ -68,6 +72,7 @@ class PlaybackRestorer(
         val positionMs = restorable.startPositionMs()
         if (isForPlayback) {
             player.applySavedPlayMode(restorable)
+            resumedForPlayback = true
             MediaSession.MediaItemsWithStartPosition(items, currentIndex, positionMs)
         } else {
             MediaSession.MediaItemsWithStartPosition(listOf(items[currentIndex]), 0, positionMs)

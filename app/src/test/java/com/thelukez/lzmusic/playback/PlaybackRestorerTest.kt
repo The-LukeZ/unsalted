@@ -163,6 +163,17 @@ class PlaybackRestorerTest {
         assertEquals(savedOrder, fullOrder())
     }
 
+    @Test fun restoreSkippedWhileAnsweredResumptionIsNotAppliedYet() {
+        repo.loadResult = saved
+        // Media3 applies the answer later, on its own handler; the restore in between must not fill the player.
+        val result = restorer.resumption(player, isForPlayback = true).get()
+        restore()
+        assertEquals(0, player.mediaItemCount)
+        player.setMediaItems(result.mediaItems, result.startIndex, result.startPositionMs)
+        ShadowLooper.idleMainLooper()
+        assertEquals(savedOrder, fullOrder())
+    }
+
     @Test fun failedLoadDoesNotThrowFromRestore() {
         repo.loadError = IllegalStateException("database broken")
         restore()
