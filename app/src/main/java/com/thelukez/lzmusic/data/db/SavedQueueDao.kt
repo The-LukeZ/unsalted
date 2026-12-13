@@ -5,6 +5,12 @@ import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
 
+/** The saved playback row (null when nothing is saved) and the saved queue items, read together. */
+data class SavedQueueSnapshot(
+    val playback: SavedPlaybackEntity?,
+    val items: List<SavedQueueItemEntity>,
+)
+
 @Dao
 interface SavedQueueDao {
     @Query("DELETE FROM saved_queue_items")
@@ -37,6 +43,13 @@ interface SavedQueueDao {
 
     @Query("SELECT * FROM saved_queue_items ORDER BY queueIndex")
     suspend fun items(): List<SavedQueueItemEntity>
+
+    /**
+     * The playback row and the queue items read in one transaction, so a [replace] landing in between cannot
+     * pair the old row with new items.
+     */
+    @Transaction
+    suspend fun snapshot(): SavedQueueSnapshot = SavedQueueSnapshot(playback(), items())
 
     @Transaction
     suspend fun clear() {

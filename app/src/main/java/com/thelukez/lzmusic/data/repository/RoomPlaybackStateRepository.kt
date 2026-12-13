@@ -53,8 +53,8 @@ class RoomPlaybackStateRepository @Inject constructor(
     override suspend fun clear() = withContext(io) { dao.clear() }
 
     override suspend fun loadRestorable(): RestorableQueue? = withContext(io) {
-        val playback = dao.playback() ?: return@withContext null
-        val rows = dao.items()
+        val (savedPlayback, rows) = dao.snapshot()
+        val playback = savedPlayback ?: return@withContext null
         if (rows.isEmpty()) return@withContext null
 
         val ranks = rows.map { it.shuffleRank }

@@ -76,6 +76,26 @@ class SavedQueueDaoTest {
         assertNull(dao.playback())
     }
 
+    @Test fun snapshotReturnsPlaybackAndItemsTogether() = runTest {
+        val items = listOf(
+            SavedQueueItemEntity(0, 10, false, -1),
+            SavedQueueItemEntity(1, 20, true, -1),
+        )
+        dao.replace(playback(currentIndex = 1, positionMs = 7), items)
+
+        val snapshot = dao.snapshot()
+
+        assertEquals(playback(currentIndex = 1, positionMs = 7), snapshot.playback)
+        assertEquals(items, snapshot.items)
+    }
+
+    @Test fun snapshotOfEmptyDatabaseHasNothing() = runTest {
+        val snapshot = dao.snapshot()
+
+        assertNull(snapshot.playback)
+        assertEquals(emptyList<SavedQueueItemEntity>(), snapshot.items)
+    }
+
     @Test fun clearRemovesBoth() = runTest {
         dao.replace(playback(), listOf(SavedQueueItemEntity(0, 1, false, -1)))
 
