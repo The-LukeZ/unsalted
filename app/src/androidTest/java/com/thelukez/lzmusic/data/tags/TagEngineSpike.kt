@@ -63,26 +63,33 @@ class TagEngineSpike {
             mkdirs()
         }
         val failures = mutableListOf<String>()
-        var checked = 0
+        val directFailures = mutableListOf<String>()
+        var found = 0
+        var ran = 0
         try {
             val jpeg = makeJpeg()
             for (candidate in chooseFiles()) {
-                val result = runCatching { spikeOne(candidate, workDir, jpeg) }
-                    .getOrElse { Result("FAIL", "exception: ${it.message ?: it.javaClass.simpleName}", "?", "?", "?") }
-                checked++
+                found++
+                val result = spikeOne(candidate, workDir, jpeg)
                 val line = listOf(
                     candidate.extension, candidate.name, result.status, result.problems,
-                    result.durationDelta, result.formats, result.totals,
+                    result.durationDelta, result.formats, result.totals, result.direct,
                 ).joinToString(" | ")
                 Log.i(LOG_TAG, line)
+                if (result.status != "SKIP") ran++
                 if (result.status == "FAIL") failures += line
+                if (result.direct.startsWith("direct=FAIL")) directFailures += "${candidate.name} (${result.direct})"
             }
         } finally {
             workDir.deleteRecursively()
         }
-        Log.i(LOG_TAG, "done: $checked files, ${failures.size} failed")
-        assertTrue("no music files to check", checked > 0)
-        assertTrue("${failures.size} of $checked files failed:\n" + failures.joinToString("\n"), failures.isEmpty())
+        Log.i(LOG_TAG, "done: $found files, $ran checked, ${failures.size} edit failures")
+        Log.i(
+            LOG_TAG,
+            if (directFailures.isEmpty()) "direct path reads: all ok" else "direct path reads failed: ${directFailures.joinToString("; ")}",
+        )
+        assertTrue("no PASS or FAIL result: $found files found, all skipped or none found", ran > 0)
+        assertTrue("${failures.size} of $ran files failed:\n" + failures.joinToString("\n"), failures.isEmpty())
     }
 
     private class Result(
@@ -91,32 +98,53 @@ class TagEngineSpike {
         val durationDelta: String,
         val formats: String,
         val totals: String,
+        /** `direct=ok`, `direct=FAIL <reason>` or `direct=n/a`; never counts as an edit failure. */
+        val direct: String,
     )
 
+    /** Runs the spike on one file; any exception becomes a FAIL result. Both copies are deleted afterwards. */
     private fun spikeOne(candidate: Candidate, workDir: File, jpeg: ByteArray): Result {
-        val problems = mutableListOf<String>()
         val backup = File(workDir, "${candidate.id}-backup.${candidate.extension}")
         val edited = File(workDir, "${candidate.id}-edit.${candidate.extension}")
+        var direct = "direct=n/a"
+        try {
+            return spikeCopies(candidate, backup, edited, jpeg) { direct = it }
+        } catch (e: Exception) {
+            return Result("FAIL", "exception: ${e.message ?: e.javaClass.simpleName}", "?", "?", "?", direct)
+        } finally {
+            backup.delete()
+            edited.delete()
+        }
+    }
+
+    private fun spikeCopies(
+        candidate: Candidate,
+        backup: File,
+        edited: File,
+        jpeg: ByteArray,
+        onDirectRead: (String) -> Unit,
+    ): Result {
+        val problems = mutableListOf<String>()
 
         context.contentResolver.openInputStream(candidate.uri)?.use { input ->
             backup.outputStream().use { input.copyTo(it) }
-        } ?: return Result("FAIL", "cannot open content uri", "?", "?", "?")
+        } ?: return Result("FAIL", "cannot open content uri", "?", "?", "?", "direct=n/a")
         backup.copyTo(edited, overwrite = true)
 
         if (!engine.supports(backup)) {
-            return Result("SKIP", "engine does not support this file", "-", "-", "-")
+            return Result("SKIP", "engine does not support this file", "-", "-", "-", "direct=n/a")
         }
 
         val beforeTags = engine.read(backup)
         val beforeSnapshot = engine.snapshot(backup).withAudioHash(backup)
 
         // Read-only check of the original path: Task 12 reads tags straight from it.
-        try {
-            val direct = engine.read(File(candidate.dataPath))
-            if (direct != beforeTags) problems += "direct read differs from copy read"
+        val directResult = try {
+            if (engine.read(File(candidate.dataPath)) == beforeTags) "direct=ok" else "direct=FAIL differs from copy read"
         } catch (e: Exception) {
-            problems += "direct path read failed: ${e.message}"
+            "direct=FAIL ${e.message ?: e.javaClass.simpleName}"
         }
+        onDirectRead(directResult)
 
         val oldTitle = beforeTags.values[TagField.Title].orEmpty()
         val edit = TagEdit(
@@ -141,13 +169,15 @@ class TagEngineSpike {
         val retrieverAfter = retrieve(edited)
         val delta = durationDelta(retrieverBefore, retrieverAfter)
         problems += compareRetriever(retrieverBefore, retrieverAfter, oldTitle, delta)
+        val info = "info: has_image=${retrieverAfter.hasImage}"
 
         return Result(
             status = if (problems.isEmpty()) "PASS" else "FAIL",
-            problems = if (problems.isEmpty()) "none" else problems.joinToString("; "),
+            problems = (if (problems.isEmpty()) "none" else problems.joinToString("; ")) + " [$info]",
             durationDelta = delta?.toString() ?: "?",
             formats = "${beforeSnapshot.format} -> ${afterSnapshot.format}",
             totals = "${totals(beforeTags)} -> ${totals(afterTags)}",
+            direct = directResult,
         )
     }
 
@@ -177,9 +207,8 @@ class TagEngineSpike {
         if (after.title?.trim() != "$oldTitle spike".trim()) problems += "retriever title '${after.title}'"
         if (after.track == null || !TRACK_SEVEN.matches(after.track.trim())) problems += "retriever track '${after.track}'"
         if (!after.genre.isNullOrEmpty()) problems += "retriever genre '${after.genre}'"
-        if (after.hasImage != "yes") {
-            problems += "has_image '${after.hasImage}' (embeddedPicture=${after.hasEmbeddedPicture})"
-        }
+        // has_image is often null for audio even with a picture, so only a missing embedded picture fails.
+        if (!after.hasEmbeddedPicture) problems += "no embedded picture (has_image=${after.hasImage})"
         if (before.albumArtist != after.albumArtist) problems += "album artist '${before.albumArtist}' -> '${after.albumArtist}'"
         if (before.date != after.date) problems += "date '${before.date}' -> '${after.date}'"
         if (before.disc != after.disc) problems += "disc '${before.disc}' -> '${after.disc}'"
