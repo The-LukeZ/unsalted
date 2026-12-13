@@ -20,9 +20,11 @@ fun RestorableQueue.toMediaItems(): List<MediaItem> =
 
 /**
  * Puts the saved queue back into the player: on service start through [restoreInto], or when a controller
- * (Bluetooth, the system resume card) asks to resume through [resumption]. Both share one load of the saved
- * state. [scope] must be a main-thread scope with a supervisor job (the service scope): the player is touched
- * there, and a failed resumption future must not cancel it.
+ * (Bluetooth, the system resume card) asks to resume through [resumption]. Only the first of the two to run
+ * uses the shared start load ([loaded]); every later [resumption] reads what is saved at that moment. In the
+ * service, [restoreInto] runs synchronously in onCreate, so it is normally that first consumer. [scope] must be
+ * a main-thread scope with a supervisor job (the service scope): the player is touched there, and a failed
+ * resumption future must not cancel it.
  */
 class PlaybackRestorer(
     private val repo: PlaybackStateRepository,
