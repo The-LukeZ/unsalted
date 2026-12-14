@@ -33,6 +33,7 @@ import kotlin.random.Random
 class MediaControllerPlayerConnectionTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val songs = (0L until 4L).map { song(it + 10) }
+    private val artworkVersions = ArtworkVersions()
     private lateinit var player: ShufflingPlayer
     private lateinit var session: MediaLibrarySession
     private lateinit var connection: MediaControllerPlayerConnection
@@ -62,7 +63,7 @@ class MediaControllerPlayerConnectionTest {
         )
         session = MediaLibrarySession.Builder(context, player, callback).setId("test").build()
         connection = MediaControllerPlayerConnection(
-            ArtworkVersions(),
+            artworkVersions,
             { listener -> MediaController.Builder(context, session.token).setListener(listener).buildAsync() },
             { nowMs },
         )
@@ -108,6 +109,18 @@ class MediaControllerPlayerConnectionTest {
         assertEquals("Edited", player.getMediaItemAt(1).mediaMetadata.title.toString())
         assertEquals(Player.STATE_IDLE, player.playbackState)
         assertFalse(player.playWhenReady)
+    }
+
+    /** A refreshed item carries the edited song's cover version, so caches keyed by artwork URI reload. */
+    @Test fun refreshCarriesTheEditedSongsArtworkVersion() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 0, 0)
+        connect()
+        artworkVersions.coversEdited(listOf(songs[1].id), listOf(songs[1].albumId))
+
+        runBlocking { connection.refreshSongs(listOf(songs[1]), null) }
+        settle()
+
+        assertEquals(songArtUri(songs[1].id, 1), player.getMediaItemAt(1).mediaMetadata.artworkUri)
     }
 
     @Test fun refreshWhileDisconnectedIsAppliedOnNextConnect() {

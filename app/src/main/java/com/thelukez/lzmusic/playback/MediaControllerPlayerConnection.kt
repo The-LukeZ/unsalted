@@ -191,8 +191,8 @@ class MediaControllerPlayerConnection internal constructor(
         return lastPosition
     }
 
-    /** Carries the album's artwork version, so an edited cover is not served from a cache. */
-    private fun Song.toVersionedMediaItem(): MediaItem = toMediaItem(artworkVersions.versionOf(albumId))
+    /** Carries the song's artwork version, so an edited cover is not served from a cache. */
+    private fun Song.toVersionedMediaItem(): MediaItem = toMediaItem(artworkVersions.songVersion(id))
 
     override fun playSongs(songs: List<Song>, startIndex: Int) {
         if (songs.isEmpty()) return

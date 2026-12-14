@@ -62,7 +62,7 @@ sealed interface TagEditorState {
     /**
      * [songCount] counts the songs the edit applies to (supported and readable); [unsupportedCount] the selected
      * songs it skips. [fileBaseName] and [fileExtension] are set only when exactly one song is edited.
-     * [previewAlbumId] is the first song's album, whose art the preview shows for [ArtworkChange.Keep].
+     * [previewSongId] is the first song, whose own cover the preview shows for [ArtworkChange.Keep].
      * [coverUnsupportedCount] counts the edited songs whose format cannot store cover art (WAV without an ID3
      * chunk, for example): a cover change skips them, and the summary lists them.
      */
@@ -76,7 +76,7 @@ sealed interface TagEditorState {
         val hasExistingCover: Boolean,
         val unsupportedCount: Int,
         val songCount: Int,
-        val previewAlbumId: Long,
+        val previewSongId: Long,
         val coverUnsupportedCount: Int = 0,
     ) : TagEditorState {
         /** A cover change is offered while at least one edited song can store it. */
@@ -202,7 +202,7 @@ class TagEditorViewModel @AssistedInject constructor(
             hasExistingCover = hasCover,
             unsupportedCount = songs.size - editable.size,
             songCount = editable.size,
-            previewAlbumId = songs.first().albumId,
+            previewSongId = songs.first().id,
             coverUnsupportedCount = coverUnsupported,
         )
     }

@@ -19,6 +19,7 @@ import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.MoreExecutors
 import com.thelukez.lzmusic.MainActivity
 import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.data.artwork.SongCoverLoader
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.PlayStatsRepository
 import com.thelukez.lzmusic.data.repository.PlaybackStateRepository
@@ -100,7 +101,7 @@ class PlaybackService : MediaLibraryService() {
         val restorer = PlaybackRestorer(playbackState, serviceScope)
 
         val bitmapLoader = CacheBitmapLoader(
-            AlbumArtBitmapLoader(contentResolver, DataSourceBitmapLoader.Builder(this).build(), bitmapExecutor),
+            SongArtBitmapLoader(SongCoverLoader(this), DataSourceBitmapLoader.Builder(this).build(), bitmapExecutor),
         )
         val sessionActivity = PendingIntent.getActivity(
             this,

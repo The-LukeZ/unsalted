@@ -107,8 +107,8 @@ fun SongRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(contentAlignment = Alignment.Center) {
-                ArtworkImage(
-                    albumId = song.albumId,
+                SongArtworkImage(
+                    songId = song.id,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
                 )

@@ -24,18 +24,23 @@ class MediaItemsTest {
         val m = item.mediaMetadata
         assertEquals("5", item.mediaId)
         assertEquals(songUri(5), item.localConfiguration!!.uri)
-        assertEquals(albumArtUri(3), m.artworkUri)
+        assertEquals(songArtUri(5), m.artworkUri)
         assertEquals("AA", m.albumArtist.toString())
         assertEquals(2, m.trackNumber); assertEquals(1, m.discNumber); assertEquals(1999, m.recordingYear)
         assertEquals("Rock", m.genre.toString())
         assertEquals(true, m.isPlayable); assertEquals(false, m.isBrowsable)
     }
 
+    /** The bug: artwork came from the album, so a song whose cover differs from its album mates showed theirs. */
+    @Test fun artworkIsTheSongsOwnCover() {
+        assertEquals(songUri(5), song(5, albumId = 3).toMediaItem().mediaMetadata.artworkUri)
+    }
+
     @Test fun artworkVersionIsAppendedWhenNonZero() {
-        assertEquals(albumArtUri(3), song(5, albumId = 3).toMediaItem(artworkVersion = 0).mediaMetadata.artworkUri)
+        assertEquals(songArtUri(5), song(5, albumId = 3).toMediaItem(artworkVersion = 0).mediaMetadata.artworkUri)
         val versioned = song(5, albumId = 3).toMediaItem(artworkVersion = 2).mediaMetadata.artworkUri!!
         assertEquals("2", versioned.getQueryParameter("v"))
-        assertEquals(albumArtUri(3).path, versioned.path)
+        assertEquals(songUri(5).path, versioned.path)
     }
 
     @Test fun withPlayableUriLeavesNonNumericIdAlone() {

@@ -8,6 +8,9 @@ import coil3.SingletonImageLoader
 import coil3.request.crossfade
 import com.thelukez.lzmusic.data.artwork.AlbumArtFetcher
 import com.thelukez.lzmusic.data.artwork.AlbumArtKeyer
+import com.thelukez.lzmusic.data.artwork.SongArtFetcher
+import com.thelukez.lzmusic.data.artwork.SongArtKeyer
+import com.thelukez.lzmusic.data.artwork.SongCoverLoader
 import com.thelukez.lzmusic.data.tags.EditRecovery
 import com.thelukez.lzmusic.data.tags.RecoveryResult
 import com.thelukez.lzmusic.di.ApplicationScope
@@ -45,6 +48,8 @@ class LZMusicApplication : Application(), SingletonImageLoader.Factory {
             .components {
                 add(AlbumArtKeyer())
                 add(AlbumArtFetcher.Factory())
+                add(SongArtKeyer())
+                add(SongArtFetcher.Factory(SongCoverLoader(context)))
             }
             .crossfade(true)
             .build()

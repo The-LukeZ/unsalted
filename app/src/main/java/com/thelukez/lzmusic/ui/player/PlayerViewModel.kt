@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -66,11 +65,13 @@ class PlayerViewModel internal constructor(
         .distinctUntilChanged()
         .flatMapLatest { id -> if (id == null) flowOf(false) else favorites.isFavorite(id) }
 
-    // Keeps the previous color until the next album's color is ready, so the change animates.
+    // Keeps the previous color until the next song's color is ready, so the change animates. The color source
+    // emits again after a cover edit of the current song.
     private val background = current
-        .map { it?.albumId }
+        .map { it?.songId }
         .distinctUntilChanged()
-        .mapLatest { albumId -> playerBackgroundArgb(albumId?.let { colors.swatchArgb(it) }) }
+        .flatMapLatest { songId -> if (songId == null) flowOf(null) else colors.swatchArgb(songId) }
+        .map(::playerBackgroundArgb)
         .onStart { emit(DEFAULT_PLAYER_BACKGROUND_ARGB) }
 
     val uiState: StateFlow<PlayerUiState> =

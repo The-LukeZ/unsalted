@@ -210,8 +210,8 @@ class TagEditCoordinatorTest {
         assertEquals(cover.sha256Hex(), FakeTagEngine.cover(files.songs.getValue(1)))
         assertArrayEquals(original(2), files.songs.getValue(2))
         assertEquals(1, files.copyCount)
-        assertEquals(1, artworkVersions.versionOf(10))
-        assertEquals(0, artworkVersions.versionOf(20))
+        assertEquals(1, artworkVersions.albumVersion(10))
+        assertEquals(0, artworkVersions.albumVersion(20))
     }
 
     @Test fun renameFailureKeepsOldNameAndIsReported() = runTest {
@@ -338,7 +338,7 @@ class TagEditCoordinatorTest {
 
         assertEquals(TagBatchState.Finished(3, emptyList()), finished)
         assertEquals(TagEditCoordinator.rescanTimeoutMs(3), testScheduler.currentTime - startedAt)
-        assertEquals(listOf(1, 1, 1), songs.map { artworkVersions.versionOf(it.albumId) })
+        assertEquals(listOf(1, 1, 1), songs.map { artworkVersions.albumVersion(it.albumId) })
     }
 
     @Test fun rescanTimeoutGrowsWithTheBatchUpToACap() {
@@ -355,7 +355,7 @@ class TagEditCoordinatorTest {
         coordinator.start(sameAlbum, TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
         coordinator.finished()
 
-        assertEquals(1, artworkVersions.versionOf(10))
+        assertEquals(1, artworkVersions.albumVersion(10))
     }
 
     @Test fun failedPlayingSongIsResumed() = runTest {
@@ -394,9 +394,33 @@ class TagEditCoordinatorTest {
         coordinator.start(songs.take(2), TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
         assertEquals(2, coordinator.finished().succeeded)
 
-        assertEquals(1, artworkVersions.versionOf(10))
-        assertEquals(1, artworkVersions.versionOf(20))
-        assertEquals(0, artworkVersions.versionOf(30))
+        assertEquals(1, artworkVersions.albumVersion(10))
+        assertEquals(1, artworkVersions.albumVersion(20))
+        assertEquals(0, artworkVersions.albumVersion(30))
+    }
+
+    /** The bug: song 1 shares its album with others; only song 1's own cover version may change. */
+    @Test fun coverEditBumpsTheEditedSongNotItsAlbumMates() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+        coordinator.finished()
+
+        assertEquals(1, artworkVersions.songVersion(1))
+        assertEquals(0, artworkVersions.songVersion(2))
+        assertEquals(1, artworkVersions.albumVersion(10))
+    }
+
+    @Test fun titleEditBumpsNoCover() = runTest {
+        insertSongs()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        coordinator.finished()
+
+        assertEquals(0, artworkVersions.songVersion(1))
+        assertEquals(0, artworkVersions.albumVersion(10))
     }
 
     @Test fun coverBumpAndRefreshWaitForTheRescan() = runTest {
@@ -409,13 +433,13 @@ class TagEditCoordinatorTest {
         rescanner.scanStarted.await()
 
         // MediaStore has not rescanned yet: a bump now would cache its old thumbnail under the new version.
-        assertEquals(0, artworkVersions.versionOf(10))
+        assertEquals(0, artworkVersions.albumVersion(10))
         assertEquals(emptyList<FakePlayerConnection.RefreshCall>(), player.refreshes)
 
         scanDone.complete(Unit)
         coordinator.finished()
 
-        assertEquals(1, artworkVersions.versionOf(10))
+        assertEquals(1, artworkVersions.albumVersion(10))
         assertEquals(1, player.refreshes.size)
     }
 
@@ -429,13 +453,13 @@ class TagEditCoordinatorTest {
         coordinator.start(songs, TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
         rescanner.scanStarted.await()
 
-        assertEquals(listOf(0, 0, 0), songs.map { artworkVersions.versionOf(it.albumId) })
+        assertEquals(listOf(0, 0, 0), songs.map { artworkVersions.albumVersion(it.albumId) })
         assertEquals(emptyList<FakePlayerConnection.RefreshCall>(), player.refreshes)
 
         scanDone.complete(Unit)
         coordinator.finished()
 
-        assertEquals(listOf(1, 1, 1), songs.map { artworkVersions.versionOf(it.albumId) })
+        assertEquals(listOf(1, 1, 1), songs.map { artworkVersions.albumVersion(it.albumId) })
         assertEquals(listOf(listOf(1L, 2L, 3L)), player.refreshes.map { call -> call.songs.map(Song::id) })
     }
 
@@ -447,7 +471,7 @@ class TagEditCoordinatorTest {
         coordinator.start(songs.take(1), TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
 
         assertEquals(TagBatchState.Finished(1, emptyList()), coordinator.finished())
-        assertEquals(1, artworkVersions.versionOf(10))
+        assertEquals(1, artworkVersions.albumVersion(10))
         assertEquals(1, player.refreshes.size)
     }
 
@@ -483,7 +507,7 @@ class TagEditCoordinatorTest {
         coordinator.start(songs.take(1), titleEdit)
         coordinator.finished()
 
-        assertEquals(0, artworkVersions.versionOf(10))
+        assertEquals(0, artworkVersions.albumVersion(10))
     }
 
     @Test fun syncRequestedAfterBatch() = runTest {

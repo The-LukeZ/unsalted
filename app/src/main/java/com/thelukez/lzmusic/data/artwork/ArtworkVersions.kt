@@ -7,21 +7,35 @@ import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** Cover edit counts by song ID and by album ID; IDs never edited are absent (version 0). */
+data class CoverVersions(val songs: Map<Long, Int> = emptyMap(), val albums: Map<Long, Int> = emptyMap()) {
+    fun song(songId: Long): Int = songs[songId] ?: 0
+    fun album(albumId: Long): Int = albums[albumId] ?: 0
+}
+
 /**
- * How often each album's cover was edited in this process. The version goes into the Coil model and cache key
- * ([AlbumArt]) and the player's artwork URI, so caches keyed by album ID alone do not keep showing the old
- * cover, and images already on screen load again. In memory only: after a restart every cache starts empty.
+ * How often each song's and album's cover was edited in this process. The song version goes into the song's Coil
+ * model and cache key ([SongArt]), its palette color and the player's artwork URI; the album version into
+ * [AlbumArt]. So caches keyed by ID alone do not keep showing the old cover, and images already on screen load
+ * again. In memory only: after a restart every cache starts empty.
  */
 @Singleton
 class ArtworkVersions @Inject constructor() {
-    private val _versions = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    private val _versions = MutableStateFlow(CoverVersions())
 
-    /** Album ID to version; albums never edited are absent (version 0). */
-    val versions: StateFlow<Map<Long, Int>> = _versions.asStateFlow()
+    val versions: StateFlow<CoverVersions> = _versions.asStateFlow()
 
-    fun bump(albumId: Long) {
-        _versions.update { it + (albumId to (it[albumId] ?: 0) + 1) }
+    /** One update for a whole edit batch: the songs whose cover was written and their albums. */
+    fun coversEdited(songIds: Collection<Long>, albumIds: Collection<Long>) {
+        _versions.update { current ->
+            CoverVersions(
+                songs = current.songs + songIds.distinct().map { it to current.song(it) + 1 },
+                albums = current.albums + albumIds.distinct().map { it to current.album(it) + 1 },
+            )
+        }
     }
 
-    fun versionOf(albumId: Long): Int = _versions.value[albumId] ?: 0
+    fun songVersion(songId: Long): Int = _versions.value.song(songId)
+
+    fun albumVersion(albumId: Long): Int = _versions.value.album(albumId)
 }

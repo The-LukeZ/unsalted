@@ -234,7 +234,8 @@ class TagEditCoordinator @Inject constructor(
             Log.w(TAG, "Rescan after the tag edit of ${paths.size} songs failed", e)
         }
         val scanned = SystemClock.elapsedRealtime()
-        for (albumId in written.filter { it.coverWritten }.map { it.song.albumId }.distinct()) artworkVersions.bump(albumId)
+        val covers = written.filter { it.coverWritten }.map { it.song }
+        if (covers.isNotEmpty()) artworkVersions.coversEdited(covers.map { it.id }, covers.map { it.albumId })
         val updated = written.filter { it.updated }.map { it.song }
         if (updated.isNotEmpty()) {
             try {

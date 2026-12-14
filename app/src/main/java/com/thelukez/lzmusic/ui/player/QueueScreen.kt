@@ -51,7 +51,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.playback.QueueEntry
-import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.components.FavoriteMarker
 import com.thelukez.lzmusic.ui.components.artistLabel
 import sh.calvin.reorderable.ReorderableItem
@@ -212,8 +212,8 @@ private fun QueueRow(
                 .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ArtworkImage(
-                albumId = entry.item.albumId,
+            SongArtworkImage(
+                songId = entry.item.songId,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
             )

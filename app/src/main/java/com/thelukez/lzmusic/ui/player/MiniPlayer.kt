@@ -33,7 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
-import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.theme.OnDark
 import com.thelukez.lzmusic.ui.theme.OnDarkVariant
@@ -73,8 +73,8 @@ fun MiniPlayer(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ArtworkImage(
-                albumId = current.albumId,
+            SongArtworkImage(
+                songId = current.songId,
                 contentDescription = null,
                 modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
             )

@@ -52,7 +52,7 @@ import com.thelukez.lzmusic.domain.tags.ArtworkChange
 import com.thelukez.lzmusic.domain.tags.FileNameError
 import com.thelukez.lzmusic.domain.tags.NumberError
 import com.thelukez.lzmusic.domain.tags.TagField
-import com.thelukez.lzmusic.ui.components.ArtworkImage
+import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.detail.DetailTopBar
 
 /** Edits the tags of the songs stored under [draftKey] in [TagEditDrafts]. */
@@ -238,7 +238,7 @@ private fun CoverRow(state: TagEditorState.Ready, onChooseImage: () -> Unit, onR
         val previewModifier = Modifier.size(120.dp).clip(RoundedCornerShape(8.dp))
         val description = stringResource(R.string.tag_cover_art)
         when (val cover = state.cover) {
-            ArtworkChange.Keep -> ArtworkImage(state.previewAlbumId, description, previewModifier)
+            ArtworkChange.Keep -> SongArtworkImage(state.previewSongId, description, previewModifier)
             is ArtworkChange.Replace -> AsyncImage(
                 model = cover.jpeg,
                 contentDescription = description,

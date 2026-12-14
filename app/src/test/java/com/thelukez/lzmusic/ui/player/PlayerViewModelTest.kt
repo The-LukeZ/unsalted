@@ -105,8 +105,8 @@ class PlayerViewModelTest {
         assertTrue(favorites.ids.value.isEmpty())
     }
 
-    @Test fun backgroundFollowsAlbum() = runTest(main.dispatcher) {
-        colors.swatches[9L] = Color.RED
+    @Test fun backgroundFollowsSong() = runTest(main.dispatcher) {
+        colors.swatches.value = mapOf(1L to Color.RED)
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
         conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1, albumId = 9))
@@ -114,7 +114,21 @@ class PlayerViewModelTest {
         assertEquals(playerBackgroundArgb(Color.RED), vm.uiState.value.backgroundArgb)
     }
 
-    @Test fun albumWithoutArtUsesSurfaceBackground() = runTest(main.dispatcher) {
+    /** Deferred Task 11 minor: the color was keyed on the album and stayed stale after a cover edit. */
+    @Test fun backgroundFollowsACoverEditOfTheCurrentSong() = runTest(main.dispatcher) {
+        colors.swatches.value = mapOf(1L to Color.RED)
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1, albumId = 9))
+        advanceUntilIdle()
+
+        colors.swatches.value = mapOf(1L to Color.BLUE)
+        advanceUntilIdle()
+
+        assertEquals(playerBackgroundArgb(Color.BLUE), vm.uiState.value.backgroundArgb)
+    }
+
+    @Test fun songWithoutArtUsesSurfaceBackground() = runTest(main.dispatcher) {
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
         conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1, albumId = 3))

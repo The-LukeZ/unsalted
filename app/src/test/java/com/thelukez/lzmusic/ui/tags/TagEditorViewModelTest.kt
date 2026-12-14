@@ -175,6 +175,14 @@ class TagEditorViewModelTest {
         assertEquals(0, ready.unsupportedCount)
     }
 
+    /** The preview shows the first song's own cover, not its album's (which MediaStore takes from another song). */
+    @Test fun coverPreviewIsTheFirstSongsOwnCover() = runTest {
+        addSong(song(5, albumId = 9), mapOf(TagField.Title to "Five"))
+        addSong(song(6, albumId = 9), mapOf(TagField.Title to "Six"))
+
+        assertEquals(5L, viewModel(listOf(5, 6)).ready().previewSongId)
+    }
+
     @Test fun multiSelectShowsMultipleValues() = runTest {
         addSong(song(1), mapOf(TagField.Title to "One", TagField.Album to "Same"))
         addSong(song(2), mapOf(TagField.Title to "Two", TagField.Album to "Same"))

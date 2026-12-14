@@ -15,7 +15,8 @@ import coil3.request.Options
 import coil3.size.pxOrElse
 
 /**
- * Coil model for an album's cover, loaded from MediaStore's thumbnail cache. [version] comes from
+ * Coil model for an album's cover, loaded from MediaStore's album thumbnail, which MediaStore builds from one
+ * song of the album. For album views only; a song's own cover is [SongArt]. [version] comes from
  * [ArtworkVersions]: a new version is a new model, so images on screen load the edited cover.
  */
 data class AlbumArt(val albumId: Long, val version: Int = 0)
