@@ -132,4 +132,110 @@ class MediaControllerPlayerConnectionTest {
         assertTrue(player.playWhenReady)
         assertTrue("position ${player.currentPosition}", player.currentPosition >= 5_000)
     }
+
+    /** Save speed: a paused current song is not stopped before the write, so the save does not wait for the player. */
+    @Test fun pausedCurrentSongIsNotStopped() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        connect()
+        settle()
+        assertTrue(player.playbackState != Player.STATE_IDLE)
+
+        val hold = runBlocking { connection.holdForEdit(11) }
+
+        assertEquals(EditHold(songId = 11, index = 1, positionMs = 5_000, wasPlaying = false, stopped = false), hold)
+        settle()
+        assertTrue(player.playbackState != Player.STATE_IDLE)
+    }
+
+    /** The service's player must not read the file while it is written: a playing song is still stopped first. */
+    @Test fun playingCurrentSongIsStopped() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        player.play()
+        connect()
+        settle()
+
+        val hold = runBlocking { connection.holdForEdit(11) }
+
+        assertEquals(11L, hold!!.songId)
+        assertTrue(hold.wasPlaying)
+        assertTrue(hold.stopped)
+        settle()
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+        assertFalse(player.playWhenReady)
+    }
+
+    @Test fun otherSongIsNotHeld() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        player.play()
+        connect()
+        settle()
+
+        assertEquals(null, runBlocking { connection.holdForEdit(12) })
+        settle()
+        assertTrue(player.playWhenReady)
+    }
+
+    /**
+     * A paused song kept its file open during the write, and the tag may have moved the audio: the refresh opens it
+     * again at the same spot, still paused.
+     */
+    @Test fun refreshReopensAPausedSongThatWasNotStopped() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        connect()
+        settle()
+        val hold = runBlocking { connection.holdForEdit(11) }!!
+        val states = mutableListOf<Int>()
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                states += playbackState
+            }
+        })
+
+        runBlocking { connection.refreshSongs(listOf(songs[1].copy(title = "Edited")), hold) }
+        settle()
+
+        assertTrue(states.toString(), Player.STATE_IDLE in states)
+        assertTrue(player.playbackState != Player.STATE_IDLE)
+        assertFalse(player.playWhenReady)
+        assertEquals(1, player.currentMediaItemIndex)
+        assertEquals(5_000, player.currentPosition)
+        assertEquals("Edited", player.getMediaItemAt(1).mediaMetadata.title.toString())
+    }
+
+    /** Pressing play during the write of a paused song: the reopened song keeps playing. */
+    @Test fun refreshKeepsASongPlayingThatStartedDuringTheWrite() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        connect()
+        settle()
+        val hold = runBlocking { connection.holdForEdit(11) }!!
+        player.play()
+        settle()
+
+        runBlocking { connection.refreshSongs(listOf(songs[1]), hold) }
+        settle()
+
+        assertTrue(player.playbackState != Player.STATE_IDLE)
+        assertTrue(player.playWhenReady)
+        assertEquals(1, player.currentMediaItemIndex)
+    }
+
+    @Test fun refreshLeavesAStoppedPlayerAloneForAnUnstoppedHold() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        connect()
+        settle()
+        val hold = runBlocking { connection.holdForEdit(11) }!!
+        player.stop()
+        settle()
+
+        runBlocking { connection.refreshSongs(listOf(songs[1]), hold) }
+        settle()
+
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+    }
 }

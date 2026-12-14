@@ -260,6 +260,20 @@ class TagEditCoordinatorTest {
         assertEquals("New", player.refreshes[0].songs.single().title)
     }
 
+    /** A paused current song is not stopped, but its hold still reaches the player right after the write, to reopen it. */
+    @Test fun pausedCurrentSongIsReopenedAfterItsWrite() = runTest {
+        insertSongs()
+        playing(songId = 2, index = 1)
+        player.stateFlow.value = player.stateFlow.value.copy(isPlaying = false)
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        coordinator.finished()
+
+        val reopen = EditHold(songId = 2, index = 1, positionMs = 0, wasPlaying = false, stopped = false)
+        assertEquals(listOf(reopen, null), player.refreshes.map { it.hold })
+    }
+
     @Test fun heldSongResumesBeforeTheBatchRescan() = runTest {
         insertSongs()
         playing(songId = 1, index = 0)

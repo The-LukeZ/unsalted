@@ -264,6 +264,12 @@ class MediaControllerPlayerConnection internal constructor(
     override suspend fun holdForEdit(songId: Long): EditHold? = withContext(Dispatchers.Main.immediate) {
         val connected = controller ?: return@withContext null
         if (connected.currentMediaItem?.mediaId != songId.toString()) return@withContext null
+        val playing = connected.playWhenReady &&
+            (connected.playbackState == Player.STATE_BUFFERING || connected.playbackState == Player.STATE_READY)
+        if (!playing) {
+            // Paused, idle or ended: nothing plays from the file during the write; the refresh reopens it.
+            return@withContext EditHold(songId, connected.currentMediaItemIndex, connected.currentPosition, wasPlaying = false, stopped = false)
+        }
         val hold = EditHold(songId, connected.currentMediaItemIndex, connected.currentPosition, connected.playWhenReady)
         connected.pause()
         connected.stop()
@@ -287,7 +293,8 @@ class MediaControllerPlayerConnection internal constructor(
 
     /**
      * Replaces the queue items of [songs] in place (the service's [ShufflingPlayer] keeps the play order),
-     * then resumes [hold] if the player is still stopped and the held song is still in the queue.
+     * then resumes [hold] if the player is still stopped and the held song is still in the queue. A hold that
+     * did not stop the player reopens its song instead ([reopenCurrent]).
      */
     private fun MediaController.refresh(songs: List<Song>, hold: EditHold?) {
         if (songs.isNotEmpty()) {
@@ -299,7 +306,12 @@ class MediaControllerPlayerConnection internal constructor(
                 replaceMediaItem(index, if (old.isUserQueueItem) item.asUserQueueItem() else item)
             }
         }
-        if (hold == null || playbackState != Player.STATE_IDLE) return
+        if (hold == null) return
+        if (!hold.stopped) {
+            reopenCurrent(hold.songId)
+            return
+        }
+        if (playbackState != Player.STATE_IDLE) return
         val mediaId = hold.songId.toString()
         val index = hold.index.takeIf { it < mediaItemCount && getMediaItemAt(it).mediaId == mediaId }
             ?: (0 until mediaItemCount).firstOrNull { getMediaItemAt(it).mediaId == mediaId }
@@ -307,6 +319,22 @@ class MediaControllerPlayerConnection internal constructor(
         prepare()
         seekTo(index, hold.positionMs)
         if (hold.wasPlaying) play()
+    }
+
+    /**
+     * Opens the current song again when it is [songId] and the player is not idle: replacing an item with the same
+     * URI keeps the open source and its buffer, which may hold bytes read while the file was written, at offsets
+     * the new tag may have moved. Keeps the position and the play state.
+     */
+    private fun MediaController.reopenCurrent(songId: Long) {
+        if (playbackState == Player.STATE_IDLE || currentMediaItem?.mediaId != songId.toString()) return
+        val index = currentMediaItemIndex
+        val position = currentPosition
+        val play = playWhenReady
+        stop()
+        prepare()
+        seekTo(index, position)
+        playWhenReady = play
     }
 
     private suspend fun Player.awaitIdle() {

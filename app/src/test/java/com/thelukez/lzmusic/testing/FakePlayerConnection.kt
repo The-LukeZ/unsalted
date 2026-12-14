@@ -83,7 +83,8 @@ class FakePlayerConnection : PlayerConnection {
         holdRequests += songId
         val state = stateFlow.value
         if (!state.isConnected || state.current?.songId != songId) return null
-        return EditHold(songId, state.currentIndex, positionMsValue, state.isPlaying)
+        // Like the real connection, only a playing song is stopped for the write.
+        return EditHold(songId, state.currentIndex, positionMsValue, state.isPlaying, stopped = state.isPlaying)
     }
 
     override suspend fun refreshSongs(songs: List<Song>, hold: EditHold?) {
