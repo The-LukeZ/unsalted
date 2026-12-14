@@ -1,6 +1,8 @@
 package com.thelukez.lzmusic.data.tags
 
+import com.thelukez.lzmusic.domain.tags.ArtworkChange
 import com.thelukez.lzmusic.domain.tags.FieldChange
+import com.thelukez.lzmusic.domain.tags.Picture
 import com.thelukez.lzmusic.domain.tags.TagEdit
 import com.thelukez.lzmusic.domain.tags.TagField
 import com.thelukez.lzmusic.domain.tags.sha256Hex
@@ -115,6 +117,62 @@ class JAudioTaggerEngineTest {
         assertEquals(emptyList<Any>(), problems)
     }
 
+    /** Phone bug: AndroidArtwork.setImageFromData threw UnsupportedOperationException for every FLAC cover. */
+    @Test fun flacCoverReplaceKeepsOtherPictures() {
+        val front = tinyJpeg(width = 10, height = 20, fill = 1)
+        val back = tinyJpeg(width = 30, height = 40, fill = 2)
+        val song = flacFile("song.flac", vorbisTitle = "Original", pictures = listOf(3 to front, 4 to back))
+        val newCover = tinyJpeg(width = 600, height = 500, fill = 3)
+        val edit = TagEdit(
+            fields = mapOf(TagField.Title to FieldChange.Set("Spike")),
+            artwork = ArtworkChange.Replace(newCover),
+        )
+
+        assertEquals(emptyList<Any>(), assertEditVerifies(song, edit))
+
+        val pictures = engine.snapshot(song).pictures
+        assertEquals(listOf(Picture(3, newCover.sha256Hex()), Picture(4, back.sha256Hex())), pictures)
+        assertEquals("Spike", engine.read(song).values[TagField.Title])
+    }
+
+    @Test fun jpegSizeReadsTheFrameHeader() {
+        assertEquals(600 to 500, jpegSize(tinyJpeg(width = 600, height = 500, fill = 0)))
+        assertEquals(null, jpegSize(byteArrayOf(1, 2, 3, 4)))
+    }
+
+    @Test fun flacCoverAddedWhenThereIsNone() {
+        val song = flacFile("song.flac", vorbisTitle = "Original")
+        val newCover = tinyJpeg(width = 8, height = 8, fill = 4)
+        val edit = TagEdit(fields = emptyMap(), artwork = ArtworkChange.Replace(newCover))
+
+        assertEquals(emptyList<Any>(), assertEditVerifies(song, edit))
+        assertEquals(listOf(Picture(3, newCover.sha256Hex())), engine.snapshot(song).pictures)
+    }
+
+    @Test fun flacCoverRemove() {
+        val song = flacFile("song.flac", vorbisTitle = "Original", pictures = listOf(3 to tinyJpeg(4, 4, 1)))
+        val edit = TagEdit(fields = emptyMap(), artwork = ArtworkChange.Remove)
+
+        assertEquals(emptyList<Any>(), assertEditVerifies(song, edit))
+        assertEquals(emptyList<Picture>(), engine.snapshot(song).pictures)
+    }
+
+    /** Writes [edit] to [song] and returns what [verifyEdit] finds wrong. */
+    private fun assertEditVerifies(song: File, edit: TagEdit): List<Any> {
+        val before = song.copyTo(File(temp.root, "before-${song.name}"), overwrite = true)
+        val beforeSnapshot = engine.snapshot(before)
+        val beforeTags = engine.read(before)
+        engine.write(song, edit)
+        return verifyEdit(
+            before = beforeSnapshot,
+            after = engine.snapshot(song),
+            beforeTags = beforeTags,
+            afterTags = engine.read(song),
+            edit = edit,
+            editedRawIds = engine.editedRawIds(before, song, edit),
+        )
+    }
+
     @Test fun flacWithoutVorbisCommentIsRefused() {
         val song = flacFile("bare.flac", vorbisTitle = null)
         val bytesBefore = song.readBytes()
@@ -153,7 +211,7 @@ class JAudioTaggerEngineTest {
      * fLaC + STREAMINFO (44.1 kHz stereo 16-bit) + an optional VORBIS_COMMENT with TITLE,
      * then a few zero bytes standing in for audio frames.
      */
-    private fun flacFile(name: String, vorbisTitle: String?): File {
+    private fun flacFile(name: String, vorbisTitle: String?, pictures: List<Pair<Int, ByteArray>> = emptyList()): File {
         val streamInfo = ByteBuffer.allocate(34)
             .putShort(4096).putShort(4096)
             .put(ByteArray(6))
@@ -166,6 +224,14 @@ class JAudioTaggerEngineTest {
             val comment = "TITLE=$vorbisTitle".toByteArray(Charsets.UTF_8)
             blocks += 4 to (le(vendor.size, 4) + vendor + le(1, 4) + le(comment.size, 4) + comment)
         }
+        for ((type, jpeg) in pictures) {
+            val mime = "image/jpeg".toByteArray(Charsets.US_ASCII)
+            blocks += 6 to ByteBuffer.allocate(32 + mime.size + jpeg.size)
+                .putInt(type).putInt(mime.size).put(mime).putInt(0)
+                .putInt(0).putInt(0).putInt(24).putInt(0)
+                .putInt(jpeg.size).put(jpeg)
+                .array()
+        }
         val out = ByteArrayOutputStream()
         out.write("fLaC".toByteArray(Charsets.US_ASCII))
         blocks.forEachIndexed { index, (type, content) ->
@@ -177,6 +243,15 @@ class JAudioTaggerEngineTest {
         out.write(ByteArray(64))
         return File(temp.root, name).apply { writeBytes(out.toByteArray()) }
     }
+
+    /** A JPEG header with an SOF0 frame of [width] x [height]; [fill] makes the bytes unique. Not decodable. */
+    private fun tinyJpeg(width: Int, height: Int, fill: Int): ByteArray =
+        byteArrayOf(0xFF.toByte(), 0xD8.toByte()) +
+            byteArrayOf(0xFF.toByte(), 0xE0.toByte(), 0, 4, fill.toByte(), fill.toByte()) +
+            byteArrayOf(0xFF.toByte(), 0xC0.toByte(), 0, 11, 8) +
+            ByteBuffer.allocate(4).putShort(height.toShort()).putShort(width.toShort()).array() +
+            byteArrayOf(1, 1, 0x11, 0) +
+            byteArrayOf(0xFF.toByte(), 0xD9.toByte())
 
     /** 8 kHz mono 16-bit PCM, 1 s of silence, plus a LIST/INFO chunk with INAM when [infoTitle] is set. */
     private fun wavFile(name: String, infoTitle: String?): File {

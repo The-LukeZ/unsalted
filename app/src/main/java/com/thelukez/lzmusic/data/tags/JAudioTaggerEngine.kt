@@ -10,6 +10,7 @@ import com.thelukez.lzmusic.domain.tags.TagField
 import com.thelukez.lzmusic.domain.tags.TagSnapshot
 import org.jaudiotagger.audio.AudioFile
 import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.audio.flac.metadatablock.MetadataBlockDataPicture
 import org.jaudiotagger.audio.mp3.MP3File
 import org.jaudiotagger.audio.wav.WavOptions
 import org.jaudiotagger.audio.wav.WavSaveOptions
@@ -104,7 +105,9 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         when (val artwork = edit.artwork) {
             ArtworkChange.Keep -> Unit
             ArtworkChange.Remove -> tag.deleteArtworkField()
-            is ArtworkChange.Replace -> {
+            is ArtworkChange.Replace -> if (tag is FlacTag) {
+                replaceFlacFrontCover(tag, artwork.jpeg)
+            } else {
                 val others = tag.artworkListOrEmpty().filter { pictureType(tag, it) != PICTURE_TYPE_FRONT_COVER }
                 tag.deleteArtworkField()
                 tag.addField(frontCover(artwork.jpeg))
@@ -180,6 +183,18 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         tag.firstOrNull(totalKey)?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
         // Some Vorbis comments keep "3/12" in the number field.
         return tag.firstOrNull(numberKey)?.substringAfter('/', "")?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * FLAC picture blocks are edited directly: FlacTag turns an [Artwork] into a picture block through
+     * Artwork.setImageFromData, which AndroidArtwork does not implement (it throws
+     * UnsupportedOperationException), so the generic path fails for every FLAC cover on Android.
+     */
+    private fun replaceFlacFrontCover(tag: FlacTag, jpeg: ByteArray) {
+        val (width, height) = jpegSize(jpeg) ?: (0 to 0)
+        val images = tag.images
+        images.removeAll { it.pictureType == PICTURE_TYPE_FRONT_COVER }
+        images.add(0, MetadataBlockDataPicture(jpeg, PICTURE_TYPE_FRONT_COVER, "image/jpeg", "", width, height, 24, 0))
     }
 
     private fun frontCover(jpeg: ByteArray): Artwork = AndroidArtwork().apply {
@@ -336,3 +351,31 @@ private fun RandomAccessFile.findAtom(start: Long, end: Long, type: String): Ato
 }
 
 private const val FLAC_BLOCK_VORBIS_COMMENT = 4
+
+/**
+ * Width and height of a JPEG from its first start-of-frame segment, or null when there is none. The FLAC picture
+ * block stores both; reading them from the header avoids decoding the image.
+ */
+internal fun jpegSize(jpeg: ByteArray): Pair<Int, Int>? {
+    fun u8(i: Int) = jpeg[i].toInt() and 0xff
+    fun u16(i: Int) = (u8(i) shl 8) or u8(i + 1)
+    if (jpeg.size < 4 || u8(0) != 0xff || u8(1) != 0xd8) return null
+    var i = 2
+    while (i + 4 <= jpeg.size) {
+        if (u8(i) != 0xff) return null
+        val marker = u8(i + 1)
+        if (marker == 0xff) {
+            i++
+            continue
+        }
+        if (marker == 0xd9 || marker == 0xda) return null
+        val length = u16(i + 2)
+        // SOF0 to SOF15, except DHT (C4), JPG (C8) and DAC (CC).
+        if (marker in 0xc0..0xcf && marker != 0xc4 && marker != 0xc8 && marker != 0xcc) {
+            if (i + 9 > jpeg.size) return null
+            return u16(i + 7) to u16(i + 5)
+        }
+        i += 2 + length
+    }
+    return null
+}
