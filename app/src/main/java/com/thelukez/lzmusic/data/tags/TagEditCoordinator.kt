@@ -141,8 +141,15 @@ class TagEditCoordinator @Inject constructor(
         } catch (e: Exception) {
             TagWriteResult.Failed(TagWriteStep.Copy, describe(e), null)
         }
+        var coverWritten = edit.artwork != ArtworkChange.Keep
         val (tags, displayName) = when (result) {
-            is TagWriteResult.Success -> result.tags to result.displayName
+            is TagWriteResult.Success -> {
+                if (result.coverSkipped) {
+                    coverWritten = false
+                    problems += TagFileProblem(song.displayName, COVER_SKIPPED)
+                }
+                result.tags to result.displayName
+            }
             is TagWriteResult.RenameFailed -> {
                 // The tags are in the file, so the song counts as edited; it keeps its old name unless
                 // MediaStore reports the one it picked instead.
@@ -169,7 +176,7 @@ class TagEditCoordinator @Inject constructor(
             null
         }
         awaitRescan(song.id)
-        if (edit.artwork != ArtworkChange.Keep) artworkVersions.bump((updated ?: song).albumId)
+        if (coverWritten) artworkVersions.bump((updated ?: song).albumId)
         refresh(song, listOfNotNull(updated), hold)
         return true
     }
@@ -207,6 +214,9 @@ class TagEditCoordinator @Inject constructor(
         const val RESCAN_TIMEOUT_MS = 5_000L
 
         private const val TAG = "TagEditCoordinator"
+
+        /** The format of the song cannot store cover art, so the edit was written without the cover. */
+        private const val COVER_SKIPPED = "cover art not saved: this format cannot store it"
 
         /** Shown in place of a file name when recovery as a whole failed. */
         private const val RECOVERY_NAME = "Earlier edits"

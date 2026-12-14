@@ -54,6 +54,7 @@ class TagEditCoordinatorTest {
     private val player = FakePlayerConnection()
     private val artworkVersions = ArtworkVersions()
     private val library = FakeLibraryRepository()
+    private val engine = FakeTagEngine()
 
     private val probe = AudioProbe { file ->
         AudioProbeResult(mimeType = "audio/mpeg", durationMs = 180_000L, sampleSha256 = sha256(FakeTagEngine.parse(file).second))
@@ -76,7 +77,7 @@ class TagEditCoordinatorTest {
             files.displayNames[song.id] = song.displayName
         }
         journal = EditJournal(temp.newFolder())
-        writer = SafeTagWriter(FakeTagEngine(), files, probe, journal, temp.newFolder(), temp.newFolder())
+        writer = SafeTagWriter(engine, files, probe, journal, temp.newFolder(), temp.newFolder())
         recovery = EditRecovery(journal, files)
     }
 
@@ -160,6 +161,19 @@ class TagEditCoordinatorTest {
         val refresh = player.refreshes.single()
         assertEquals(listOf("New"), refresh.songs.map(Song::title))
         assertNull(refresh.hold)
+    }
+
+    @Test fun skippedCoverCountsAsEditedAndIsReported() = runTest {
+        insertSongs()
+        engine.coverSupported = false
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit.copy(artwork = ArtworkChange.Replace(byteArrayOf(1))))
+        val finished = coordinator.finished()
+
+        assertEquals(1, finished.succeeded)
+        assertEquals(listOf(TagFileProblem("song1.mp3", "cover art not saved: this format cannot store it")), finished.problems)
+        assertEquals("New", dao.getById(1)!!.title)
     }
 
     @Test fun renameFailureKeepsOldNameAndIsReported() = runTest {

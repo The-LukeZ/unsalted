@@ -177,6 +177,11 @@
     <string name="tag_cover_choose">Choose image</string>
     <string name="tag_cover_remove">Remove</string>
     <string name="tag_cover_removed">Cover art will be removed</string>
+    <string name="tag_cover_unsupported_all">This file format can\'t store cover art.</string>
+    <plurals name="tag_cover_unsupported_some">
+        <item quantity="one">%d song can\'t store cover art; a cover change skips it.</item>
+        <item quantity="other">%d songs can\'t store cover art; a cover change skips them.</item>
+    </plurals>
     <!-- %1$d is the number of songs being read, %2$d how many there are. -->
     <string name="tag_reading">Reading tags: %1$d of %2$d</string>
     <plurals name="tag_unsupported">

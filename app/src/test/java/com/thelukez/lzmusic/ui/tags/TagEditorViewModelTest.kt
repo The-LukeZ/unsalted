@@ -67,11 +67,13 @@ class TagEditorViewModelTest {
     private class ReadOnlyEngine(
         val tags: MutableMap<String, AudioTags> = mutableMapOf(),
         val withCover: MutableSet<String> = mutableSetOf(),
+        val coverUnsupported: MutableSet<String> = mutableSetOf(),
     ) : TagEngine {
         /** Names of the files passed to [read] or [snapshot]. */
         val reads = mutableListOf<String>()
 
         override fun supports(file: File) = file.extension.lowercase() in setOf("mp3", "flac")
+        override fun supportsCover(file: File) = file.name !in coverUnsupported
         override fun read(file: File): AudioTags {
             reads += file.name
             return tags[file.name] ?: throw TagEngineException("unreadable ${file.name}")
@@ -186,6 +188,32 @@ class TagEditorViewModelTest {
         assertNull("no file name field for several songs", ready.fileBaseName)
         assertFalse(ready.hasExistingCover)
         assertEquals(2, ready.songCount)
+    }
+
+    /** Phone bug: a WAV INFO file was offered a cover change it cannot store. */
+    @Test fun singleSongWithoutCoverSupportCannotChangeCover() = runTest {
+        addSong(song(1, displayName = "a.mp3"))
+        engine.coverUnsupported += "a.mp3"
+        engine.withCover += "a.mp3"
+        val vm = viewModel(listOf(1))
+
+        assertEquals(1, vm.ready().coverUnsupportedCount)
+        assertFalse(vm.ready().canEditCover)
+        vm.onRemoveCover()
+        assertEquals(ArtworkChange.Keep, vm.ready().cover)
+    }
+
+    @Test fun mixedSelectionCanChangeCoverAndCountsTheRest() = runTest {
+        addSong(song(1))
+        addSong(song(2))
+        engine.coverUnsupported += "song2.mp3"
+        engine.withCover += "song1.mp3"
+        val vm = viewModel(listOf(1, 2))
+
+        assertEquals(1, vm.ready().coverUnsupportedCount)
+        assertTrue(vm.ready().canEditCover)
+        vm.onRemoveCover()
+        assertEquals(ArtworkChange.Remove, vm.ready().cover)
     }
 
     @Test fun invalidYearBlocksSave() = runTest {

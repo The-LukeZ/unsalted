@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.data.tags
 
+import com.thelukez.lzmusic.domain.tags.ArtworkChange
 import com.thelukez.lzmusic.domain.tags.AudioTags
 import com.thelukez.lzmusic.domain.tags.TagEdit
 import com.thelukez.lzmusic.domain.tags.TagSnapshot
@@ -14,8 +15,11 @@ data class TagTarget(val songId: Long, val displayName: String)
 enum class TagWriteStep { Copy, Edit, VerifyTags, VerifyAudio, WriteBack, VerifyWritten, Restore }
 
 sealed interface TagWriteResult {
-    /** The tags were written and verified; [displayName] is the song's name afterwards. */
-    data class Success(val tags: AudioTags, val displayName: String) : TagWriteResult
+    /**
+     * The tags were written and verified; [displayName] is the song's name afterwards. [coverSkipped] is set when
+     * the edit changed the cover but the file's format cannot store one: the rest of the edit was written.
+     */
+    data class Success(val tags: AudioTags, val displayName: String, val coverSkipped: Boolean = false) : TagWriteResult
 
     /**
      * The tags were written and verified, but the file did not get the requested name. [actualName] is the
@@ -58,7 +62,7 @@ class SafeTagWriter(
             return TagWriteResult.Failed(TagWriteStep.Copy, "an earlier backup of song $id is still kept", entry.backup)
         }
 
-        val tags = try {
+        val (tags, coverSkipped) = try {
             prepare(id, backup, editCopy, edit)
         } catch (e: StepFailure) {
             deleteQuietly(backup, editCopy)
@@ -68,14 +72,14 @@ class SafeTagWriter(
         val stored = storeEdit(id, backup, editCopy)
         if (stored != null) return stored
 
-        if (edit.fileBaseName == null) return TagWriteResult.Success(tags, target.displayName)
+        if (edit.fileBaseName == null) return TagWriteResult.Success(tags, target.displayName, coverSkipped)
         val baseName = target.displayName.substringBeforeLast('.')
-        if (edit.fileBaseName == baseName) return TagWriteResult.Success(tags, target.displayName)
+        if (edit.fileBaseName == baseName) return TagWriteResult.Success(tags, target.displayName, coverSkipped)
         val requested = edit.fileBaseName + suffix
         return try {
             val actual = files.rename(id, requested)
             if (actual == requested) {
-                TagWriteResult.Success(tags, actual)
+                TagWriteResult.Success(tags, actual, coverSkipped)
             } else {
                 TagWriteResult.RenameFailed(tags, "renamed to \"$actual\" instead of \"$requested\"", actual)
             }
@@ -84,8 +88,11 @@ class SafeTagWriter(
         }
     }
 
-    /** Steps 1 to 4: backup, edit copy, verify tags and audio. Returns the edited tags. */
-    private fun prepare(id: Long, backup: File, editCopy: File, edit: TagEdit): AudioTags {
+    /**
+     * Steps 1 to 4: backup, edit copy, verify tags and audio. Returns the edited tags, and whether a cover change
+     * was left out because the format cannot store a cover.
+     */
+    private fun prepare(id: Long, backup: File, editCopy: File, requested: TagEdit): Pair<AudioTags, Boolean> {
         step(TagWriteStep.Copy) {
             mkdirs(backupDir)
             mkdirs(workDir)
@@ -97,8 +104,17 @@ class SafeTagWriter(
             backup.copyTo(editCopy, overwrite = true)
         }
 
-        val (beforeTags, beforeSnapshot, afterTags, afterSnapshot, rawIds) = step(TagWriteStep.Edit) {
+        // A cover the format cannot store is left out; the rest of the edit still applies.
+        val coverSkipped = step(TagWriteStep.Edit) {
             if (!engine.supports(editCopy)) throw StepFailure(TagWriteStep.Edit, "format not supported: ${editCopy.extension}")
+            requested.artwork != ArtworkChange.Keep && !engine.supportsCover(backup)
+        }
+        val edit = if (coverSkipped) requested.copy(artwork = ArtworkChange.Keep) else requested
+
+        val (beforeTags, beforeSnapshot, afterTags, afterSnapshot, rawIds) = step(TagWriteStep.Edit) {
+            if (coverSkipped && edit.changedFields.isEmpty() && edit.fileBaseName == null) {
+                throw StepFailure(TagWriteStep.Edit, "this format cannot store cover art")
+            }
             val beforeTags = engine.read(backup)
             val beforeSnapshot = engine.snapshot(backup)
             engine.write(editCopy, edit)
@@ -128,7 +144,7 @@ class SafeTagWriter(
         if (delta > durationToleranceMs) {
             throw StepFailure(TagWriteStep.VerifyAudio, "duration changed by $delta ms")
         }
-        return afterTags
+        return afterTags to coverSkipped
     }
 
     /**

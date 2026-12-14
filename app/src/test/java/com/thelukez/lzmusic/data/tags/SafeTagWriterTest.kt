@@ -1,8 +1,10 @@
 package com.thelukez.lzmusic.data.tags
 
+import com.thelukez.lzmusic.domain.tags.ArtworkChange
 import com.thelukez.lzmusic.domain.tags.FieldChange
 import com.thelukez.lzmusic.domain.tags.TagEdit
 import com.thelukez.lzmusic.domain.tags.TagField
+import com.thelukez.lzmusic.domain.tags.sha256Hex
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -77,6 +79,39 @@ class SafeTagWriterTest {
         assertEquals("New", currentTitle())
         assertNoTempFiles()
         assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    /** Phone bug (WAV INFO): a cover the format cannot store is skipped, the rest of the edit is written. */
+    @Test fun coverIsSkippedWhenTheFormatCannotStoreOne() {
+        engine.coverSupported = false
+        val edit = titleEdit.copy(artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3)))
+
+        val result = writer.write(target, edit)
+
+        assertTrue(result.toString(), result is TagWriteResult.Success)
+        assertTrue((result as TagWriteResult.Success).coverSkipped)
+        assertEquals("New", currentTitle())
+        assertEquals(null, FakeTagEngine.cover(files.songs.getValue(ID)))
+        assertNoTempFiles()
+    }
+
+    @Test fun coverOnlyEditFailsWhenTheFormatCannotStoreOne() {
+        engine.coverSupported = false
+        val edit = TagEdit(fields = emptyMap(), artwork = ArtworkChange.Remove)
+
+        val result = writer.write(target, edit)
+
+        assertFailed(result, TagWriteStep.Edit)
+        assertTrue((result as TagWriteResult.Failed).message, result.message.contains("cover art"))
+        assertOriginalUntouched()
+        assertNoTempFiles()
+    }
+
+    @Test fun supportedCoverIsNotReportedSkipped() {
+        val result = writer.write(target, titleEdit.copy(artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+
+        assertFalse((result as TagWriteResult.Success).coverSkipped)
+        assertEquals(byteArrayOf(1, 2, 3).sha256Hex(), FakeTagEngine.cover(files.songs.getValue(ID)))
     }
 
     @Test fun copyFailureLeavesOriginal() {

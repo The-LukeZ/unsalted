@@ -69,6 +69,31 @@ class JAudioTaggerEngineTest {
         assertTrue(bytesBefore.contentEquals(song.readBytes()))
     }
 
+    /** Phone bug: the editor offered a cover for an INFO-only WAV, and the save failed. */
+    @Test fun infoOnlyWavCannotStoreCover() {
+        val song = wavFile("song.wav", infoTitle = "Original")
+        assertFalse(engine.supportsCover(song))
+
+        val edit = TagEdit(fields = emptyMap(), artwork = ArtworkChange.Replace(tinyJpeg(8, 8, 1)))
+        val error = runCatching { engine.write(song, edit) }.exceptionOrNull()
+        assertTrue("got $error", error is TagEngineException)
+    }
+
+    @Test fun wavWithId3ChunkStoresCover() {
+        val song = wavFile("song.wav", infoTitle = null, id3Title = "Original")
+        assertTrue(engine.supportsCover(song))
+        val newCover = tinyJpeg(width = 8, height = 8, fill = 5)
+        val edit = TagEdit(fields = emptyMap(), artwork = ArtworkChange.Replace(newCover))
+
+        assertEquals(emptyList<Any>(), assertEditVerifies(song, edit))
+        assertEquals(listOf(Picture(3, newCover.sha256Hex())), engine.snapshot(song).pictures)
+    }
+
+    @Test fun mp4AndFlacStoreCovers() {
+        assertTrue(engine.supportsCover(flacFile("song.flac", vorbisTitle = "Original")))
+        assertFalse(engine.supportsCover(flacFile("bare.flac", vorbisTitle = null)))
+    }
+
     @Test fun unsupportedExtensionIsFalse() {
         assertFalse(engine.supports(File("x.opus")))
     }
@@ -254,7 +279,7 @@ class JAudioTaggerEngineTest {
             byteArrayOf(0xFF.toByte(), 0xD9.toByte())
 
     /** 8 kHz mono 16-bit PCM, 1 s of silence, plus a LIST/INFO chunk with INAM when [infoTitle] is set. */
-    private fun wavFile(name: String, infoTitle: String?): File {
+    private fun wavFile(name: String, infoTitle: String?, id3Title: String? = null): File {
         val sampleRate = 8000
         val data = ByteArray(sampleRate * 2)
         val chunks = ByteArrayOutputStream()
@@ -264,6 +289,14 @@ class JAudioTaggerEngineTest {
         if (infoTitle != null) {
             val inam = chunk("INAM", (infoTitle + "\u0000").toByteArray(Charsets.US_ASCII))
             chunks.write(chunk("LIST", "INFO".toByteArray(Charsets.US_ASCII) + inam))
+        }
+        if (id3Title != null) {
+            // ID3v2.3 with one TIT2 frame (ISO-8859-1), in an "id3 " chunk.
+            val text = byteArrayOf(0) + id3Title.toByteArray(Charsets.ISO_8859_1)
+            val frame = "TIT2".toByteArray(Charsets.US_ASCII) + ByteBuffer.allocate(4).putInt(text.size).array() + byteArrayOf(0, 0) + text
+            val size = frame.size
+            val syncSafe = byteArrayOf((size shr 21 and 0x7f).toByte(), (size shr 14 and 0x7f).toByte(), (size shr 7 and 0x7f).toByte(), (size and 0x7f).toByte())
+            chunks.write(chunk("id3 ", "ID3".toByteArray(Charsets.US_ASCII) + byteArrayOf(3, 0, 0) + syncSafe + frame))
         }
         val body = chunks.toByteArray()
         val file = File(temp.root, name)

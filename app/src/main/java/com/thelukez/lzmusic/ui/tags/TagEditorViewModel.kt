@@ -63,6 +63,8 @@ sealed interface TagEditorState {
      * [songCount] counts the songs the edit applies to (supported and readable); [unsupportedCount] the selected
      * songs it skips. [fileBaseName] and [fileExtension] are set only when exactly one song is edited.
      * [previewAlbumId] is the first song's album, whose art the preview shows for [ArtworkChange.Keep].
+     * [coverUnsupportedCount] counts the edited songs whose format cannot store cover art (WAV without an ID3
+     * chunk, for example): a cover change skips them, and the summary lists them.
      */
     data class Ready(
         val fields: Map<TagField, FieldDraft>,
@@ -75,7 +77,12 @@ sealed interface TagEditorState {
         val unsupportedCount: Int,
         val songCount: Int,
         val previewAlbumId: Long,
-    ) : TagEditorState
+        val coverUnsupportedCount: Int = 0,
+    ) : TagEditorState {
+        /** A cover change is offered while at least one edited song can store it. */
+        val canEditCover: Boolean
+            get() = coverUnsupportedCount < songCount
+    }
 }
 
 /** What the system write request ([MediaStore.createWriteRequest]) is for: [uris] of the songs [edit] applies to. */
@@ -156,6 +163,7 @@ class TagEditorViewModel @AssistedInject constructor(
         _state.value = TagEditorState.Loading(0, songs.size)
         val readable = mutableListOf<Pair<Song, AudioTags>>()
         var hasCover = false
+        var coverUnsupported = 0
         withContext(io) {
             songs.forEachIndexed { i, song ->
                 val file = files.absolutePathOrNull(song.id)?.let(::File)
@@ -171,6 +179,7 @@ class TagEditorViewModel @AssistedInject constructor(
                     if (tags != null) {
                         readable += song to tags
                         if (!hasCover) hasCover = hasPictures(file)
+                        if (!supportsCover(file)) coverUnsupported++
                     }
                 }
                 _state.value = TagEditorState.Loading(i + 1, songs.size)
@@ -194,6 +203,7 @@ class TagEditorViewModel @AssistedInject constructor(
             unsupportedCount = songs.size - editable.size,
             songCount = editable.size,
             previewAlbumId = songs.first().albumId,
+            coverUnsupportedCount = coverUnsupported,
         )
     }
 
@@ -202,6 +212,14 @@ class TagEditorViewModel @AssistedInject constructor(
         engine.snapshot(file).pictures.isNotEmpty()
     } catch (e: Exception) {
         Log.w(TAG, "Cannot check the pictures of ${file.name}", e)
+        false
+    }
+
+    /** Whether [file] can store cover art; an unreadable file counts as not. */
+    private fun supportsCover(file: File): Boolean = try {
+        engine.supportsCover(file)
+    } catch (e: Exception) {
+        Log.w(TAG, "Cannot check whether ${file.name} can store cover art", e)
         false
     }
 
@@ -245,12 +263,13 @@ class TagEditorViewModel @AssistedInject constructor(
                 _message.value = TagEditorMessage.ImageUnreadable
                 return@launch
             }
-            updateReady { it.copy(cover = ArtworkChange.Replace(jpeg)) }
+            updateReady { if (it.canEditCover) it.copy(cover = ArtworkChange.Replace(jpeg)) else it }
         }
     }
 
     /** Removes the songs' cover art; with no existing cover it only drops a picked image (back to Keep). */
     fun onRemoveCover() = updateReady {
+        if (!it.canEditCover) return@updateReady it
         it.copy(cover = if (it.hasExistingCover) ArtworkChange.Remove else ArtworkChange.Keep)
     }
 

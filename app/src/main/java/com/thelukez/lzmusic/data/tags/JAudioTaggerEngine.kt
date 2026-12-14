@@ -41,6 +41,15 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
 
     override fun supports(file: File): Boolean = file.extension.lowercase() in SUPPORTED_EXTENSIONS
 
+    /** WAV INFO has no picture field, so only a WAV with an ID3 chunk can hold a cover. */
+    override fun supportsCover(file: File): Boolean = guard(file) {
+        when (val tag = editableTag(AudioFileIO.read(file))) {
+            null -> false
+            is WavTag -> tag.isExistingId3Tag
+            else -> true
+        }
+    }
+
     override fun read(file: File): AudioTags = guard(file) {
         val tag = AudioFileIO.read(file).tag ?: return@guard AudioTags(emptyMap(), null, null)
         val values = mutableMapOf<TagField, String>()

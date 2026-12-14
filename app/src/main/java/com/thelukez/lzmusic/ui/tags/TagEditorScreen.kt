@@ -181,6 +181,17 @@ private fun EditorFields(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         CoverRow(state, onChooseImage, onRemoveCover)
+        if (state.coverUnsupportedCount > 0) {
+            Text(
+                text = if (state.canEditCover) {
+                    pluralStringResource(R.plurals.tag_cover_unsupported_some, state.coverUnsupportedCount, state.coverUnsupportedCount)
+                } else {
+                    stringResource(R.string.tag_cover_unsupported_all)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         if (state.unsupportedCount > 0) {
             Text(
                 text = pluralStringResource(R.plurals.tag_unsupported, state.unsupportedCount, state.unsupportedCount),
@@ -247,10 +258,13 @@ private fun CoverRow(state: TagEditorState.Ready, onChooseImage: () -> Unit, onR
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onChooseImage) { Text(stringResource(R.string.tag_cover_choose)) }
+            OutlinedButton(onClick = onChooseImage, enabled = state.canEditCover) {
+                Text(stringResource(R.string.tag_cover_choose))
+            }
             OutlinedButton(
                 onClick = onRemoveCover,
-                enabled = state.cover is ArtworkChange.Replace || (state.cover == ArtworkChange.Keep && state.hasExistingCover),
+                enabled = state.canEditCover &&
+                    (state.cover is ArtworkChange.Replace || (state.cover == ArtworkChange.Keep && state.hasExistingCover)),
             ) { Text(stringResource(R.string.tag_cover_remove)) }
         }
     }

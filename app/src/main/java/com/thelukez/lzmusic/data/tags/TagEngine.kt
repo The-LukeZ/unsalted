@@ -15,6 +15,9 @@ interface TagEngine {
     /** True when the file's format can be edited. */
     fun supports(file: File): Boolean
 
+    /** True when [write] can store cover art in the file as it is (some formats, such as WAV INFO, cannot). */
+    fun supportsCover(file: File): Boolean
+
     fun read(file: File): AudioTags
 
     /** Every tag container present in [file], reduced to hashes for [com.thelukez.lzmusic.domain.tags.verifyEdit]. */

@@ -24,12 +24,20 @@ class FakeTagEngine : TagEngine {
     /** When true, [write] also changes the audio body. */
     var corruptAudio = false
 
+    /** What [supportsCover] reports. */
+    var coverSupported = true
+
     /** Names of every file passed to any method, in call order. */
     val touchedFiles = mutableListOf<String>()
 
     override fun supports(file: File): Boolean {
         touchedFiles += file.name
         return file.extension.lowercase() in setOf("mp3", "flac")
+    }
+
+    override fun supportsCover(file: File): Boolean {
+        touchedFiles += file.name
+        return coverSupported
     }
 
     override fun read(file: File): AudioTags {
