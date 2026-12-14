@@ -95,16 +95,38 @@ class SafeTagWriterTest {
         assertNoTempFiles()
     }
 
-    @Test fun coverOnlyEditFailsWhenTheFormatCannotStoreOne() {
+    /** Review finding: a cover-only edit on a format without covers is skipped, not failed, and nothing is copied. */
+    @Test fun coverOnlyEditIsSkippedWithoutTouchingTheFile() {
+        files.directory = temp.newFolder()
         engine.coverSupported = false
         val edit = TagEdit(fields = emptyMap(), artwork = ArtworkChange.Remove)
 
         val result = writer.write(target, edit)
 
-        assertFailed(result, TagWriteStep.Edit)
-        assertTrue((result as TagWriteResult.Failed).message, result.message.contains("cover art"))
+        assertTrue(result.toString(), result is TagWriteResult.Success)
+        result as TagWriteResult.Success
+        assertTrue(result.coverSkipped)
+        assertEquals("Old", result.tags.values[TagField.Title])
+        assertEquals("song.mp3", result.displayName)
+        assertEquals(0, files.copyCount)
         assertOriginalUntouched()
         assertNoTempFiles()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    /** When the original cannot be read in place, the check runs on the backup; the song is still skipped. */
+    @Test fun coverOnlyEditIsSkippedWhenTheOriginalHasNoPath() {
+        files.displayNames.remove(ID)
+        engine.coverSupported = false
+
+        val result = writer.write(target, TagEdit(fields = emptyMap(), artwork = ArtworkChange.Remove))
+
+        assertTrue(result.toString(), result is TagWriteResult.Success)
+        assertTrue((result as TagWriteResult.Success).coverSkipped)
+        assertEquals("Old", result.tags.values[TagField.Title])
+        assertOriginalUntouched()
+        assertNoTempFiles()
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
     }
 
     @Test fun supportedCoverIsNotReportedSkipped() {

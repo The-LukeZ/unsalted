@@ -12,6 +12,7 @@ import com.thelukez.lzmusic.domain.tags.ArtworkChange
 import com.thelukez.lzmusic.domain.tags.FieldChange
 import com.thelukez.lzmusic.domain.tags.TagEdit
 import com.thelukez.lzmusic.domain.tags.TagField
+import com.thelukez.lzmusic.domain.tags.sha256Hex
 import com.thelukez.lzmusic.playback.EditHold
 import com.thelukez.lzmusic.playback.PlayerState
 import com.thelukez.lzmusic.testing.FakeLibraryRepository
@@ -28,6 +29,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -190,6 +192,26 @@ class TagEditCoordinatorTest {
         assertEquals(1, finished.succeeded)
         assertEquals(listOf(TagFileProblem("song1.mp3", "cover art not saved: this format cannot store it")), finished.problems)
         assertEquals("New", dao.getById(1)!!.title)
+    }
+
+    /** Review finding: one cover for a mixed selection skips the songs that cannot store it instead of failing them. */
+    @Test fun coverOnlyBatchSkipsSongsWithoutCoverSupport() = runTest {
+        insertSongs()
+        files.directory = temp.newFolder()
+        engine.coverUnsupportedNames += "song2.mp3"
+        val coordinator = coordinator()
+        val cover = byteArrayOf(1, 2, 3)
+
+        coordinator.start(songs.take(2), TagEdit(fields = emptyMap(), artwork = ArtworkChange.Replace(cover)))
+        val finished = coordinator.finished()
+
+        assertEquals(2, finished.succeeded)
+        assertEquals(listOf(TagFileProblem("song2.mp3", "cover art not saved: this format cannot store it")), finished.problems)
+        assertEquals(cover.sha256Hex(), FakeTagEngine.cover(files.songs.getValue(1)))
+        assertArrayEquals(original(2), files.songs.getValue(2))
+        assertEquals(1, files.copyCount)
+        assertEquals(1, artworkVersions.versionOf(10))
+        assertEquals(0, artworkVersions.versionOf(20))
     }
 
     @Test fun renameFailureKeepsOldNameAndIsReported() = runTest {

@@ -73,11 +73,18 @@ class SafeTagWriter(
             return TagWriteResult.Failed(TagWriteStep.Copy, "an earlier backup of song $id is still kept", entry.backup)
         }
 
-        val (tags, coverSkipped) = try {
+        // A cover-only edit on a format without covers has nothing to write: skip it before any backup is made.
+        skippedWithoutCopy(id, edit)?.let { return TagWriteResult.Success(it, target.displayName, coverSkipped = true) }
+
+        val (tags, coverSkipped, nothingToWrite) = try {
             prepare(id, backup, editCopy, edit)
         } catch (e: StepFailure) {
             deleteQuietly(backup, editCopy)
             return TagWriteResult.Failed(e.step, e.message.orEmpty(), null, e.cause)
+        }
+        if (nothingToWrite) {
+            deleteQuietly(backup, editCopy)
+            return TagWriteResult.Success(tags, target.displayName, coverSkipped)
         }
 
         val stored = storeEdit(id, backup, editCopy)
@@ -100,10 +107,28 @@ class SafeTagWriter(
     }
 
     /**
+     * The song's current tags when [edit] only changes the cover and the song's format cannot store one, read
+     * from the original in place so that no copy is made; null when the edit is anything else, or when the
+     * original cannot be read in place ([prepare] then decides on the backup).
+     */
+    private fun skippedWithoutCopy(id: Long, edit: TagEdit): AudioTags? {
+        if (edit.artwork == ArtworkChange.Keep || edit.changedFields.isNotEmpty() || edit.fileBaseName != null) return null
+        return try {
+            val original = files.absolutePath(id)?.let(::File) ?: return null
+            if (engine.supports(original) && !engine.supportsCover(original)) engine.read(original) else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /** What [prepare] found: the edited [tags], whether a cover change was left out, and whether no change is left to write. */
+    private data class Prepared(val tags: AudioTags, val coverSkipped: Boolean, val nothingToWrite: Boolean = false)
+
+    /**
      * Steps 1 to 4: backup, edit copy, verify tags and audio. Returns the edited tags, and whether a cover change
      * was left out because the format cannot store a cover.
      */
-    private fun prepare(id: Long, backup: File, editCopy: File, requested: TagEdit): Pair<AudioTags, Boolean> {
+    private fun prepare(id: Long, backup: File, editCopy: File, requested: TagEdit): Prepared {
         step(TagWriteStep.Copy) {
             mkdirs(backupDir)
             mkdirs(workDir)
@@ -122,10 +147,10 @@ class SafeTagWriter(
         }
         val edit = if (coverSkipped) requested.copy(artwork = ArtworkChange.Keep) else requested
 
+        // Only a cover was asked for: nothing is left to write, and the original stays as it is.
+        if (coverSkipped && edit.isEmpty) return Prepared(step(TagWriteStep.Edit) { engine.read(backup) }, true, nothingToWrite = true)
+
         val (beforeTags, beforeSnapshot, afterTags, afterSnapshot, rawIds) = step(TagWriteStep.Edit) {
-            if (coverSkipped && edit.changedFields.isEmpty() && edit.fileBaseName == null) {
-                throw StepFailure(TagWriteStep.Edit, "this format cannot store cover art")
-            }
             val beforeTags = engine.read(backup)
             val beforeSnapshot = engine.snapshot(backup)
             engine.write(editCopy, edit)
@@ -155,7 +180,7 @@ class SafeTagWriter(
         if (delta > durationToleranceMs) {
             throw StepFailure(TagWriteStep.VerifyAudio, "duration changed by $delta ms")
         }
-        return afterTags to coverSkipped
+        return Prepared(afterTags, coverSkipped)
     }
 
     /**

@@ -23,6 +23,16 @@ class FakeMediaFileAccess : MediaFileAccess {
     /** When set, [rename] stores and reports this name instead of the requested one. */
     var adjustedName: String? = null
 
+    /** How many times [copyTo] was called: a skipped song must not be copied. */
+    var copyCount = 0
+        private set
+
+    /**
+     * When set, [absolutePath] writes the song's current bytes to a file of its display name in this directory
+     * and returns that path, so code that reads the original in place finds a real file.
+     */
+    var directory: File? = null
+
     /** Called at the start of every [writeBack], before anything is written. */
     var onWriteBack: (source: File, songId: Long) -> Unit = { _, _ -> }
 
@@ -49,6 +59,7 @@ class FakeMediaFileAccess : MediaFileAccess {
     private fun bytes(songId: Long): ByteArray = songs[songId] ?: throw IOException("no song $songId")
 
     override fun copyTo(songId: Long, target: File) {
+        copyCount++
         check(Op.CopyTo)
         val bytes = bytes(songId)
         target.writeBytes(if (truncateNextCopy) bytes.copyOf(bytes.size / 2) else bytes)
@@ -74,5 +85,9 @@ class FakeMediaFileAccess : MediaFileAccess {
         return name
     }
 
-    override fun absolutePath(songId: Long): String? = displayNames[songId]?.let { "/storage/emulated/0/Music/$it" }
+    override fun absolutePath(songId: Long): String? {
+        val name = displayNames[songId] ?: return null
+        val dir = directory ?: return "/storage/emulated/0/Music/$name"
+        return File(dir, name).also { it.writeBytes(bytes(songId)) }.path
+    }
 }

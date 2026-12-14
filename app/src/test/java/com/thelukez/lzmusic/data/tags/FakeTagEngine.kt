@@ -27,6 +27,9 @@ class FakeTagEngine : TagEngine {
     /** What [supportsCover] reports. */
     var coverSupported = true
 
+    /** Files with these names cannot store a cover, whatever [coverSupported] says. */
+    val coverUnsupportedNames = mutableSetOf<String>()
+
     /** Names of every file passed to any method, in call order. */
     val touchedFiles = mutableListOf<String>()
 
@@ -37,7 +40,7 @@ class FakeTagEngine : TagEngine {
 
     override fun supportsCover(file: File): Boolean {
         touchedFiles += file.name
-        return coverSupported
+        return coverSupported && file.name !in coverUnsupportedNames
     }
 
     override fun read(file: File): AudioTags {
