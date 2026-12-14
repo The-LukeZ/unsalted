@@ -18,6 +18,7 @@ The following plans are TBD:
   This minimized "player bar" also has to be taller
 - The now playing view should be more clear buttons and they should be more at the bottom - "Queue" as the lowest element with just a bit of spacing to the bottom of the screen.
 - Crossfade setting (number input for seconds) - the next song starts playing early automtically; when stopping when crossfading, treat "old" song as played fully -> when resuming only the "new" song still plays.
+- Pause/Play Button in minimized player bar has to be slightly bigger
 
 ## Plan 3 features
 
