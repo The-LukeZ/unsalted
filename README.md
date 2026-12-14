@@ -15,6 +15,8 @@ The following plans are TBD:
 ## TODO
 
 - The minimized player at the bottom (the one that can be swiped up for the full "Now Playing" view) should horizontally scroll title and artist when they are too long, with a fade-out on the right (opacity-fade-out)
+  This minimized "player bar" also has to be taller
+- The now playing view should be more clear buttons and they should be more at the bottom - "Queue" as the lowest element with just a bit of spacing to the bottom of the screen.
 
 ## Plan 3 features
 
