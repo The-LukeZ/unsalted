@@ -38,12 +38,9 @@ The following plans are TBD:
 ### Restore
 
 - The queue, the current song, the position, shuffle (with its exact order) and repeat are saved. After a force-stop or reboot the app opens on the last song, paused, at its saved position. Nothing plays and no notification shows until play is pressed.
-- A Bluetooth or headset play button (and the system resume card) resumes the saved queue at the saved position and plays, even while the app is stopped.
+- A Bluetooth or headset play button (and the system resume card) resumes the saved queue at the saved position and plays, even while the app is stopped. With the app stopped, the play button on a headset or car starts the saved queue.
 - Songs that are gone from the library are dropped. If the current song is gone, the next surviving song becomes current at position 0.
-
-### Bluetooth resume
-
-- Playback resumption: with the app stopped, the play button on a headset or car starts the saved queue.
+- Phone check: restore after a force-stop was tested. Restore after a reboot and Bluetooth or car resume after a reboot were not tested on the phone yet; fix if issues appear.
 
 ### Tag editing
 

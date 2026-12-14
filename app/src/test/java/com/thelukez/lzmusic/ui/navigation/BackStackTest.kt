@@ -10,6 +10,20 @@ import org.junit.Test
 class BackStackTest {
     private fun stack(vararg keys: NavKey): MutableList<NavKey> = mutableListOf(*keys)
 
+    @Test fun tagEditorOpensOnTopOfTheCurrentScreen() {
+        val s = stack(LibraryRoute, AlbumRoute(1))
+        assertTrue(s.openTagEditorIfNotOpen(5))
+        assertEquals(listOf(LibraryRoute, AlbumRoute(1), TagEditorRoute(5)), s)
+    }
+
+    /** A second tap, or Edit tags from the Now Playing sheet over an open editor, adds nothing. */
+    @Test fun secondTagEditorIsNotStackedOnTheFirst() {
+        val s = stack(LibraryRoute, AlbumRoute(1))
+        s.openTagEditorIfNotOpen(5)
+        assertFalse(s.openTagEditorIfNotOpen(6))
+        assertEquals(listOf(LibraryRoute, AlbumRoute(1), TagEditorRoute(5)), s)
+    }
+
     @Test fun popAboveRootRemovesTheTopEntry() {
         val s = stack(LibraryRoute, AlbumRoute(1), ArtistRoute("a"))
         assertTrue(s.popAboveRoot())

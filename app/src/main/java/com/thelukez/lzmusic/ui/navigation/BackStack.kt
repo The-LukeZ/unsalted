@@ -1,5 +1,7 @@
 package com.thelukez.lzmusic.ui.navigation
 
+import androidx.navigation3.runtime.NavKey
+
 /**
  * Pops the top entry unless it is the root (the first entry), so the back stack is never empty.
  * Returns whether an entry was removed.
@@ -7,6 +9,16 @@ package com.thelukez.lzmusic.ui.navigation
 fun <T> MutableList<T>.popAboveRoot(): Boolean {
     if (size <= 1) return false
     removeAt(lastIndex)
+    return true
+}
+
+/**
+ * Opens the tag editor for [draftKey] unless one is already the top entry, so a double tap on "Edit tags", or the
+ * Now Playing sheet over an open editor, cannot stack a second editor. Returns whether it opened one.
+ */
+fun MutableList<NavKey>.openTagEditorIfNotOpen(draftKey: Long): Boolean {
+    if (lastOrNull() is TagEditorRoute) return false
+    add(TagEditorRoute(draftKey))
     return true
 }
 

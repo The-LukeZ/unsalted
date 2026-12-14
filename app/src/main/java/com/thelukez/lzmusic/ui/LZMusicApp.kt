@@ -37,6 +37,7 @@ import com.thelukez.lzmusic.ui.navigation.LibraryRoute
 import com.thelukez.lzmusic.ui.navigation.PlaylistRoute
 import com.thelukez.lzmusic.ui.navigation.SearchRoute
 import com.thelukez.lzmusic.ui.navigation.TagEditorRoute
+import com.thelukez.lzmusic.ui.navigation.openTagEditorIfNotOpen
 import com.thelukez.lzmusic.ui.navigation.popAboveRoot
 import com.thelukez.lzmusic.ui.navigation.popIfTop
 import com.thelukez.lzmusic.ui.permission.AudioPermissionState
@@ -76,7 +77,7 @@ fun LZMusicApp() {
 private fun LibraryNavHost() {
     val backStack = rememberNavBackStack(LibraryRoute)
     // One "Edit tags" entry for every sheet and selection bar; the editor opens on top of the current screen.
-    ProvideEditTags(openEditor = { backStack.add(TagEditorRoute(it)) }) {
+    ProvideEditTags(openEditor = { backStack.openTagEditorIfNotOpen(it) }) {
         LibraryNavDisplay(backStack)
     }
 }
