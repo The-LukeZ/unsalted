@@ -33,6 +33,7 @@ import com.thelukez.lzmusic.ui.navigation.FolderRoute
 import com.thelukez.lzmusic.ui.navigation.LibraryRoute
 import com.thelukez.lzmusic.ui.navigation.PlaylistRoute
 import com.thelukez.lzmusic.ui.navigation.SearchRoute
+import com.thelukez.lzmusic.ui.navigation.TagEditorRoute
 import com.thelukez.lzmusic.ui.navigation.popAboveRoot
 import com.thelukez.lzmusic.ui.navigation.popIfTop
 import com.thelukez.lzmusic.ui.permission.AudioPermissionState
@@ -44,6 +45,8 @@ import com.thelukez.lzmusic.ui.player.PlayerViewModel
 import com.thelukez.lzmusic.ui.player.miniPlayerDockHeight
 import com.thelukez.lzmusic.ui.playlist.PlaylistDetailScreen
 import com.thelukez.lzmusic.ui.search.SearchScreen
+import com.thelukez.lzmusic.ui.tags.TagBatchDialogs
+import com.thelukez.lzmusic.ui.tags.TagEditorScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -164,8 +167,15 @@ private fun LibraryNavHost() {
                         )
                     }
                 }
+                entry<TagEditorRoute> { route ->
+                    AbovePlayer(bottomInset) {
+                        TagEditorScreen(draftKey = route.draftKey, onBack = { backStack.popIfTop(route) })
+                    }
+                }
             },
         )
+        // Under the player layer, so the expanded Now Playing sheet covers the progress banner.
+        TagBatchDialogs(playerVisible = playerVisible, bottomBarHeight = playerBottomBar)
         PlayerLayer(
             onOpenAlbum = { backStack.add(AlbumRoute(it)) },
             onOpenArtist = { backStack.add(ArtistRoute(it)) },

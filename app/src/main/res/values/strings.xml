@@ -160,4 +160,67 @@
     <!-- %1$s is what the user typed. -->
     <string name="search_no_results">No results for \"%1$s\"</string>
     <string name="search_show_all">Show all</string>
+
+    <!-- Tag editor. -->
+    <string name="tag_save">Save</string>
+    <string name="tag_field_title">Title</string>
+    <string name="tag_field_artist">Artist</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_album_artist">Album artist</string>
+    <string name="tag_field_track">Track</string>
+    <string name="tag_field_disc">Disc</string>
+    <string name="tag_field_year">Year</string>
+    <string name="tag_field_genre">Genre</string>
+    <string name="tag_multiple_values">Multiple values</string>
+    <string name="tag_file_name">File name</string>
+    <string name="tag_cover_art">Cover art</string>
+    <string name="tag_cover_choose">Choose image</string>
+    <string name="tag_cover_remove">Remove</string>
+    <string name="tag_cover_removed">Cover art will be removed</string>
+    <!-- %1$d is the number of songs being read, %2$d how many there are. -->
+    <string name="tag_reading">Reading tags: %1$d of %2$d</string>
+    <plurals name="tag_unsupported">
+        <item quantity="one">%d song can\'t be edited (format not supported) and will be skipped.</item>
+        <item quantity="other">%d songs can\'t be edited (format not supported) and will be skipped.</item>
+    </plurals>
+    <string name="tag_number_not_a_number">Enter digits only</string>
+    <!-- %1$d is the largest allowed number. -->
+    <string name="tag_number_out_of_range">Enter a number from 1 to %1$d</string>
+    <string name="tag_name_blank">Enter a file name</string>
+    <string name="tag_name_invalid">A file name can\'t contain / or control characters</string>
+    <string name="tag_name_reserved">This name is not allowed</string>
+    <string name="tag_name_too_long">This file name is too long</string>
+    <string name="tag_name_exists">Another file in this folder has this name</string>
+    <string name="tag_batch_running">Another edit is still running</string>
+    <!-- %d is the most songs one edit may change. -->
+    <string name="tag_too_many_songs">At most %d songs can be edited at once</string>
+    <string name="tag_image_unreadable">Couldn\'t read that image</string>
+    <string name="tag_nothing_editable">None of these songs can be edited</string>
+    <plurals name="tag_confirm_remove_cover">
+        <item quantity="one">Remove cover art from %d song?</item>
+        <item quantity="other">Remove cover art from %d songs?</item>
+    </plurals>
+    <plurals name="tag_confirm_replace_cover">
+        <item quantity="one">Replace cover art on %d song?</item>
+        <item quantity="other">Replace cover art on %d songs?</item>
+    </plurals>
+    <!-- %1$s lists the field names, %2$d is the number of songs. -->
+    <plurals name="tag_confirm_clear">
+        <item quantity="one">Clear %1$s on %2$d song?</item>
+        <item quantity="other">Clear %1$s on %2$d songs?</item>
+    </plurals>
+    <string name="tag_confirm_no_undo">This can\'t be undone.</string>
+    <string name="tag_confirm_continue">Continue</string>
+    <string name="tag_cancel">Cancel</string>
+    <!-- %1$d is the number of songs saved so far, %2$d how many the edit has. -->
+    <string name="tag_batch_progress">Saving tags: %1$d of %2$d</string>
+    <plurals name="tag_batch_saved">
+        <item quantity="one">%d song saved</item>
+        <item quantity="other">%d songs saved</item>
+    </plurals>
+    <string name="tag_batch_summary_title">Tag edit finished</string>
+    <string name="tag_batch_problems">These files had problems:</string>
+    <!-- %1$s is the file name, %2$s the reason. -->
+    <string name="tag_batch_problem">%1$s: %2$s</string>
+    <string name="tag_ok">OK</string>
 </resources>

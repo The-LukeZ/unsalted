@@ -33,6 +33,9 @@ interface LibraryRepository {
     /** Songs inside [path] and all its subfolders. */
     suspend fun songsUnderFolder(path: String): List<Song>
 
+    /** The songs with these [ids] that are in the library, in no particular order. */
+    suspend fun songsByIds(ids: List<Long>): List<Song>
+
     /**
      * Artists, albums and songs matching every word of [query], each group ranked by how early the query
      * appears in the name, then in its default order. Words may match the title, artist or album. A query

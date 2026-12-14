@@ -64,6 +64,11 @@ class FakeLibraryRepository : LibraryRepository {
     override suspend fun songsUnderFolder(path: String): List<Song> =
         songsFlow.value.filter { it.relativePath.startsWith(path) }
 
+    override suspend fun songsByIds(ids: List<Long>): List<Song> {
+        val wanted = ids.toSet()
+        return songsFlow.value.filter { it.id in wanted }
+    }
+
     override fun requestSync() {
         syncRequests++
     }

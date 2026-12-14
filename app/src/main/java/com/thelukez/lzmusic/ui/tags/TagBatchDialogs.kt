@@ -1,0 +1,128 @@
+package com.thelukez.lzmusic.ui.tags
+
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thelukez.lzmusic.R
+import com.thelukez.lzmusic.data.tags.TagBatchState
+import com.thelukez.lzmusic.data.tags.TagEditCoordinator
+import com.thelukez.lzmusic.ui.player.MiniPlayerHeight
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.StateFlow
+import javax.inject.Inject
+
+@HiltViewModel
+class TagBatchViewModel @Inject constructor(private val coordinator: TagEditCoordinator) : ViewModel() {
+    val state: StateFlow<TagBatchState> = coordinator.state
+
+    fun dismissSummary() = coordinator.dismissSummary()
+}
+
+/**
+ * App-wide view of a tag edit batch: a progress banner above the mini-player while it runs (it takes no input,
+ * so the rest of the app stays usable) with the screen kept on, then a summary dialog. [playerVisible] and
+ * [bottomBarHeight] place the banner like the docked mini-player is placed.
+ */
+@Composable
+fun TagBatchDialogs(
+    playerVisible: Boolean,
+    bottomBarHeight: Dp,
+    modifier: Modifier = Modifier,
+    viewModel: TagBatchViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val running = state as? TagBatchState.Running
+
+    val window = LocalActivity.current?.window
+    DisposableEffect(window, running != null) {
+        if (running != null) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
+    if (running != null) {
+        val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val bottom = maxOf(bottomBarHeight, navigationBar) + if (playerVisible) MiniPlayerHeight else 0.dp
+        Box(modifier.fillMaxSize().padding(bottom = bottom + 8.dp), contentAlignment = Alignment.BottomCenter) {
+            ProgressBanner(running)
+        }
+    }
+
+    (state as? TagBatchState.Finished)?.let { finished ->
+        SummaryDialog(finished, onDismiss = viewModel::dismissSummary)
+    }
+}
+
+@Composable
+private fun ProgressBanner(running: TagBatchState.Running) {
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.inverseSurface,
+        contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+        shadowElevation = 4.dp,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.tag_batch_progress, running.done, running.total))
+            LinearProgressIndicator(
+                progress = { if (running.total == 0) 0f else running.done.toFloat() / running.total },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SummaryDialog(finished: TagBatchState.Finished, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.tag_batch_summary_title)) },
+        text = {
+            Column(
+                modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(pluralStringResource(R.plurals.tag_batch_saved, finished.succeeded, finished.succeeded))
+                if (finished.problems.isNotEmpty()) {
+                    Text(stringResource(R.string.tag_batch_problems))
+                    for (problem in finished.problems) {
+                        Text(
+                            text = stringResource(R.string.tag_batch_problem, problem.displayName, problem.message),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.tag_ok)) } },
+    )
+}

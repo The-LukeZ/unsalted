@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.di
 import android.content.Context
 import com.thelukez.lzmusic.data.tags.AudioProbe
 import com.thelukez.lzmusic.data.tags.ContentResolverMediaFileAccess
+import com.thelukez.lzmusic.data.tags.CoverArtEncoder
 import com.thelukez.lzmusic.data.tags.EditJournal
 import com.thelukez.lzmusic.data.tags.EditRecovery
 import com.thelukez.lzmusic.data.tags.JAudioTaggerEngine
@@ -33,6 +34,11 @@ abstract class TagsModule {
         @Singleton
         fun provideMediaFileAccess(@ApplicationContext context: Context): MediaFileAccess =
             ContentResolverMediaFileAccess(context.contentResolver)
+
+        @Provides
+        @Singleton
+        fun provideCoverArtEncoder(@ApplicationContext context: Context): CoverArtEncoder =
+            CoverArtEncoder(context.contentResolver)
 
         @Provides
         @Singleton

@@ -68,6 +68,9 @@ class RoomLibraryRepository @Inject constructor(
     override suspend fun songsUnderFolder(path: String): List<Song> =
         dao.songsUnderFolder(escapeLike(path)).map(SongEntity::toSong)
 
+    override suspend fun songsByIds(ids: List<Long>): List<Song> =
+        ids.distinct().chunked(ID_CHUNK).flatMap { dao.getByIds(it) }.map(SongEntity::toSong)
+
     override fun search(query: String): Flow<SearchResults> {
         val words = searchWords(query)
         if (words.isEmpty()) return flowOf(SearchResults.Empty)
@@ -102,6 +105,9 @@ class RoomLibraryRepository @Inject constructor(
         appScope.launch { syncer.syncAll() }
     }
 }
+
+/** Stays under SQLite's variable limit in `IN (...)` queries. */
+private const val ID_CHUNK = 500
 
 internal fun SongEntity.toSong() = Song(
     id = id, title = title, titleKey = titleKey, artist = artist, album = album, albumKey = albumKey,
