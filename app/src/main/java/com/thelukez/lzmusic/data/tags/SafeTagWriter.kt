@@ -3,7 +3,6 @@ package com.thelukez.lzmusic.data.tags
 import com.thelukez.lzmusic.domain.tags.ArtworkChange
 import com.thelukez.lzmusic.domain.tags.AudioTags
 import com.thelukez.lzmusic.domain.tags.TagEdit
-import com.thelukez.lzmusic.domain.tags.TagSnapshot
 import com.thelukez.lzmusic.domain.tags.VerifyProblem
 import com.thelukez.lzmusic.domain.tags.verifyEdit
 import java.io.File
@@ -49,6 +48,8 @@ sealed interface TagWriteResult {
  * The only path that writes tags to an original file. Edits a copy, verifies it, writes it back, verifies
  * the written bytes, and restores the backup when that fails. Every temp file keeps the original's
  * extension because [TagEngine] picks its reader by extension. Blocking; call on an IO thread.
+ * [hashFile] hashes a local file (tests count the passes); [timingLog], when set, gets one line per write with
+ * the time of each step.
  */
 class SafeTagWriter(
     private val engine: TagEngine,
@@ -58,10 +59,19 @@ class SafeTagWriter(
     private val workDir: File,
     private val backupDir: File,
     private val durationToleranceMs: Long = 250,
+    private val hashFile: (File) -> String = ::sha256,
+    private val timingLog: ((String) -> Unit)? = null,
 ) {
     private class StepFailure(val step: TagWriteStep, message: String, cause: Throwable? = null) : Exception(message, cause)
 
     fun write(target: TagTarget, edit: TagEdit): TagWriteResult = synchronized(journal) {
+        val timer = StepTimer()
+        val result = write(target, edit, timer)
+        timingLog?.invoke("song ${target.songId}: ${timer.summary()}, ${result.javaClass.simpleName}")
+        result
+    }
+
+    private fun write(target: TagTarget, edit: TagEdit, timer: StepTimer): TagWriteResult {
         val id = target.songId
         val extension = target.displayName.substringAfterLast('.', "")
         val suffix = if (extension.isEmpty()) "" else ".$extension"
@@ -76,8 +86,8 @@ class SafeTagWriter(
         // A cover-only edit on a format without covers has nothing to write: skip it before any backup is made.
         skippedWithoutCopy(id, edit)?.let { return TagWriteResult.Success(it, target.displayName, coverSkipped = true) }
 
-        val (tags, coverSkipped, nothingToWrite) = try {
-            prepare(id, backup, editCopy, edit)
+        val (tags, coverSkipped, nothingToWrite, backupSha) = try {
+            prepare(id, backup, editCopy, edit, timer)
         } catch (e: StepFailure) {
             deleteQuietly(backup, editCopy)
             return TagWriteResult.Failed(e.step, e.message.orEmpty(), null, e.cause)
@@ -87,7 +97,7 @@ class SafeTagWriter(
             return TagWriteResult.Success(tags, target.displayName, coverSkipped)
         }
 
-        val stored = storeEdit(id, backup, editCopy)
+        val stored = storeEdit(id, backup, editCopy, backupSha, timer)
         if (stored != null) return stored
 
         if (edit.fileBaseName == null) return TagWriteResult.Success(tags, target.displayName, coverSkipped)
@@ -96,6 +106,7 @@ class SafeTagWriter(
         val requested = edit.fileBaseName + suffix
         return try {
             val actual = files.rename(id, requested)
+            timer.mark("rename")
             if (actual == requested) {
                 TagWriteResult.Success(tags, actual, coverSkipped)
             } else {
@@ -121,23 +132,36 @@ class SafeTagWriter(
         }
     }
 
-    /** What [prepare] found: the edited [tags], whether a cover change was left out, and whether no change is left to write. */
-    private data class Prepared(val tags: AudioTags, val coverSkipped: Boolean, val nothingToWrite: Boolean = false)
+    /**
+     * What [prepare] found: the edited [tags], whether a cover change was left out, whether no change is left to
+     * write, and the SHA-256 of the backup (checked against the original).
+     */
+    private data class Prepared(
+        val tags: AudioTags,
+        val coverSkipped: Boolean,
+        val nothingToWrite: Boolean,
+        val backupSha: String,
+    )
 
     /**
      * Steps 1 to 4: backup, edit copy, verify tags and audio. Returns the edited tags, and whether a cover change
      * was left out because the format cannot store a cover.
      */
-    private fun prepare(id: Long, backup: File, editCopy: File, requested: TagEdit): Prepared {
-        step(TagWriteStep.Copy) {
+    private fun prepare(id: Long, backup: File, editCopy: File, requested: TagEdit, timer: StepTimer): Prepared {
+        val backupSha = step(TagWriteStep.Copy) {
             mkdirs(backupDir)
             mkdirs(workDir)
-            files.copyTo(id, backup)
-            // Every later check is relative to the backup, so it must equal the original byte for byte.
-            if (files.sha256Of(id) != sha256(backup)) {
+            // One read of the original makes both the synced backup and the edit copy.
+            files.copyTo(id, backup, editCopy)
+            timer.mark("copy")
+            // Every later check is relative to the backup, so it must equal the original byte for byte. Its hash
+            // also goes into the journal.
+            val backupSha = hashFile(backup)
+            if (files.sha256Of(id) != backupSha) {
                 throw StepFailure(TagWriteStep.Copy, "backup does not match the original")
             }
-            backup.copyTo(editCopy, overwrite = true)
+            timer.mark("check backup")
+            backupSha
         }
 
         // A cover the format cannot store is left out; the rest of the edit still applies.
@@ -145,30 +169,38 @@ class SafeTagWriter(
             if (!engine.supports(editCopy)) throw StepFailure(TagWriteStep.Edit, "format not supported: ${editCopy.extension}")
             requested.artwork != ArtworkChange.Keep && !engine.supportsCover(backup)
         }
+        timer.mark("format check")
         val edit = if (coverSkipped) requested.copy(artwork = ArtworkChange.Keep) else requested
 
         // Only a cover was asked for: nothing is left to write, and the original stays as it is.
-        if (coverSkipped && edit.isEmpty) return Prepared(step(TagWriteStep.Edit) { engine.read(backup) }, true, nothingToWrite = true)
+        if (coverSkipped && edit.isEmpty) {
+            return Prepared(step(TagWriteStep.Edit) { engine.read(backup) }, true, nothingToWrite = true, backupSha)
+        }
 
-        val (beforeTags, beforeSnapshot, afterTags, afterSnapshot, rawIds) = step(TagWriteStep.Edit) {
-            val beforeTags = engine.read(backup)
-            val beforeSnapshot = engine.snapshot(backup)
+        // One parse per file gives its tags, its snapshot and the raw IDs the edit may change.
+        val (beforeReading, afterReading) = step(TagWriteStep.Edit) {
+            val beforeReading = engine.inspect(backup, edit)
+            timer.mark("read backup")
             engine.write(editCopy, edit)
-            EditReads(beforeTags, beforeSnapshot, engine.read(editCopy), engine.snapshot(editCopy), engine.editedRawIds(backup, editCopy, edit))
+            timer.mark("write tags")
+            beforeReading to engine.inspect(editCopy, edit).also { timer.mark("read edit") }
         }
 
         val before = step(TagWriteStep.VerifyAudio) { probe.probe(backup) }
             ?: throw StepFailure(TagWriteStep.VerifyAudio, "original audio could not be read")
+        timer.mark("probe backup")
         val after = step(TagWriteStep.VerifyAudio) { probe.probe(editCopy) }
             ?: throw StepFailure(TagWriteStep.VerifyAudio, "edited copy could not be read as audio")
+        timer.mark("probe edit")
 
+        val afterTags = afterReading.tags
         val problems = verifyEdit(
-            before = beforeSnapshot.copy(audioSha256 = before.sampleSha256),
-            after = afterSnapshot.copy(audioSha256 = after.sampleSha256),
-            beforeTags = beforeTags,
+            before = beforeReading.snapshot.copy(audioSha256 = before.sampleSha256),
+            after = afterReading.snapshot.copy(audioSha256 = after.sampleSha256),
+            beforeTags = beforeReading.tags,
             afterTags = afterTags,
             edit = edit,
-            editedRawIds = rawIds,
+            editedRawIds = beforeReading.editedRawIds + afterReading.editedRawIds,
         )
         val tagProblems = problems.filter { it != VerifyProblem.AudioChanged }
         if (tagProblems.isNotEmpty()) throw StepFailure(TagWriteStep.VerifyTags, tagProblems.joinToString("; "))
@@ -180,25 +212,29 @@ class SafeTagWriter(
         if (delta > durationToleranceMs) {
             throw StepFailure(TagWriteStep.VerifyAudio, "duration changed by $delta ms")
         }
-        return Prepared(afterTags, coverSkipped)
+        return Prepared(afterTags, coverSkipped, nothingToWrite = false, backupSha)
     }
 
     /**
      * Steps 5 to 7: journal, write back, verify, restore on failure, clean up. Returns null when the edit is
      * in place, or the failure.
      */
-    private fun storeEdit(id: Long, backup: File, editCopy: File): TagWriteResult.Failed? {
-        val backupSha = try {
-            sha256(backup).also { journal.open(id, backup, it) }
+    private fun storeEdit(id: Long, backup: File, editCopy: File, backupSha: String, timer: StepTimer): TagWriteResult.Failed? {
+        try {
+            journal.open(id, backup, backupSha)
         } catch (e: Exception) {
             deleteQuietly(backup, editCopy)
             return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be written: ${describe(e)}", null, e)
         }
+        timer.mark("journal")
 
         val failure: StepFailure? = try {
-            step(TagWriteStep.WriteBack) { files.writeBack(editCopy, id) }
+            // The write-back hashes the bytes it sends; the original is then read back and must match them.
+            val sent = step(TagWriteStep.WriteBack) { files.writeBack(editCopy, id) }
+            timer.mark("write back")
             val written = step(TagWriteStep.VerifyWritten) { files.sha256Of(id) }
-            if (written == sha256(editCopy)) null else StepFailure(TagWriteStep.VerifyWritten, "written bytes do not match the edited copy")
+            timer.mark("verify written")
+            if (written == sent) null else StepFailure(TagWriteStep.VerifyWritten, "written bytes do not match the edited copy")
         } catch (e: StepFailure) {
             e
         }
@@ -238,13 +274,20 @@ class SafeTagWriter(
         }
     }
 
-    private data class EditReads(
-        val beforeTags: AudioTags,
-        val beforeSnapshot: TagSnapshot,
-        val afterTags: AudioTags,
-        val afterSnapshot: TagSnapshot,
-        val rawIds: Set<String>,
-    )
+    /** Milliseconds per step of one write, for [timingLog]. */
+    private class StepTimer {
+        private val start = System.nanoTime()
+        private var last = start
+        private val steps = mutableListOf<String>()
+
+        fun mark(step: String) {
+            val now = System.nanoTime()
+            steps += "$step ${(now - last) / 1_000_000} ms"
+            last = now
+        }
+
+        fun summary(): String = (steps + "total ${(System.nanoTime() - start) / 1_000_000} ms").joinToString(", ")
+    }
 
     private inline fun <T> step(step: TagWriteStep, block: () -> T): T =
         try {
@@ -264,4 +307,9 @@ class SafeTagWriter(
     }
 
     private fun describe(e: Exception): String = e.message ?: e.javaClass.simpleName
+
+    companion object {
+        /** Log tag of the per-step timings of the save path. */
+        const val TIMING_TAG = "TagSaveTiming"
+    }
 }

@@ -50,8 +50,22 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         }
     }
 
-    override fun read(file: File): AudioTags = guard(file) {
-        val tag = AudioFileIO.read(file).tag ?: return@guard AudioTags(emptyMap(), null, null)
+    override fun read(file: File): AudioTags = guard(file) { tagsOf(AudioFileIO.read(file)) }
+
+    override fun snapshot(file: File): TagSnapshot = guard(file) { snapshotOf(AudioFileIO.read(file), file) }
+
+    override fun editedRawIds(before: File, after: File, edit: TagEdit): Set<String> = guard(before) {
+        rawIdsOf(AudioFileIO.read(before), edit) + rawIdsOf(AudioFileIO.read(after), edit)
+    }
+
+    /** One parse for what [read], [snapshot] and [editedRawIds] would each parse the file for. */
+    override fun inspect(file: File, edit: TagEdit): TagReading = guard(file) {
+        val audioFile = AudioFileIO.read(file)
+        TagReading(tagsOf(audioFile), snapshotOf(audioFile, file), rawIdsOf(audioFile, edit))
+    }
+
+    private fun tagsOf(audioFile: AudioFile): AudioTags {
+        val tag = audioFile.tag ?: return AudioTags(emptyMap(), null, null)
         val values = mutableMapOf<TagField, String>()
         for ((field, key) in FIELD_KEYS) {
             val value = tag.firstOrNull(key) ?: continue
@@ -61,15 +75,14 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
                 value
             }
         }
-        AudioTags(
+        return AudioTags(
             values = values.filterValues { it.isNotEmpty() },
             trackTotal = total(tag, FieldKey.TRACK, FieldKey.TRACK_TOTAL),
             discTotal = total(tag, FieldKey.DISC_NO, FieldKey.DISC_TOTAL),
         )
     }
 
-    override fun snapshot(file: File): TagSnapshot = guard(file) {
-        val audioFile = AudioFileIO.read(file)
+    private fun snapshotOf(audioFile: AudioFile, file: File): TagSnapshot {
         val rawFields = linkedMapOf<String, MutableList<String>>()
         for ((label, tag) in containers(audioFile)) {
             for (field in tag.fields) rawFields.getOrPut("$label:${field.id}") { mutableListOf() } += sha256(field.rawContent)
@@ -83,21 +96,20 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
         val pictures = audioFile.tag?.let { tag ->
             tag.artworkListOrEmpty().map { Picture(pictureType(tag, it), sha256(it.binaryData)) }
         }.orEmpty()
-        TagSnapshot(format = formatOf(audioFile, file), rawFields = rawFields, pictures = pictures, audioSha256 = "")
+        return TagSnapshot(format = formatOf(audioFile, file), rawFields = rawFields, pictures = pictures, audioSha256 = "")
     }
 
-    override fun editedRawIds(before: File, after: File, edit: TagEdit): Set<String> = guard(before) {
+    /** Raw field IDs in [audioFile] that [edit] may change. */
+    private fun rawIdsOf(audioFile: AudioFile, edit: TagEdit): Set<String> {
         val keys = edit.changedFields.map { FIELD_KEYS.getValue(it) }.toMutableList()
         if (edit.artwork != ArtworkChange.Keep) keys += FieldKey.COVER_ART
         val ids = mutableSetOf<String>()
-        for (file in listOf(before, after)) {
-            for ((label, tag) in containers(AudioFileIO.read(file))) {
-                for (key in keys) {
-                    for (field in tag.fieldsOrEmpty(key)) ids += "$label:${field.id}"
-                }
+        for ((label, tag) in containers(audioFile)) {
+            for (key in keys) {
+                for (field in tag.fieldsOrEmpty(key)) ids += "$label:${field.id}"
             }
         }
-        ids
+        return ids
     }
 
     override fun write(file: File, edit: TagEdit) = guard(file) {

@@ -7,6 +7,9 @@ import java.io.File
 
 class TagEngineException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
+/** What [TagEngine.inspect] reads from one file: its [tags], its [snapshot] and the raw IDs an edit may change. */
+data class TagReading(val tags: AudioTags, val snapshot: TagSnapshot, val editedRawIds: Set<String>)
+
 /**
  * Reads and writes the tags of one audio file. Every method throws [TagEngineException] on failure.
  * The engine picks its reader by file extension, so every file handed to it keeps the original's extension.
@@ -25,6 +28,13 @@ interface TagEngine {
 
     /** Raw field IDs that [edit] may change, taken from both [before] and [after]. */
     fun editedRawIds(before: File, after: File, edit: TagEdit): Set<String>
+
+    /**
+     * [read], [snapshot] and the raw field IDs [edit] may change in [file] alone, in one go. The raw IDs of two
+     * inspections together equal [editedRawIds] of the two files.
+     */
+    fun inspect(file: File, edit: TagEdit): TagReading =
+        TagReading(read(file), snapshot(file), editedRawIds(file, file, edit))
 
     /** Applies [edit] to the existing tag of [file] in place. */
     fun write(file: File, edit: TagEdit)

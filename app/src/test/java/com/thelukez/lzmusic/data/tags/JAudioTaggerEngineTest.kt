@@ -182,6 +182,37 @@ class JAudioTaggerEngineTest {
         assertEquals(emptyList<Picture>(), engine.snapshot(song).pictures)
     }
 
+    /** Save speed: one parse gives what read, snapshot and editedRawIds give with three. */
+    @Test fun inspectMatchesTheSeparateReads() {
+        val coverEdit = titleEdit.copy(artwork = ArtworkChange.Replace(tinyJpeg(8, 8, 1)))
+        val files = listOf(
+            wavFile("info.wav", infoTitle = "Original"),
+            wavFile("id3.wav", infoTitle = null, id3Title = "Original"),
+            flacFile("song.flac", vorbisTitle = "Original", pictures = listOf(3 to tinyJpeg(10, 20, 1), 4 to tinyJpeg(30, 40, 2))),
+        )
+        for (file in files) {
+            for (edit in listOf(titleEdit, coverEdit)) {
+                val expected = TagReading(engine.read(file), engine.snapshot(file), engine.editedRawIds(file, file, edit))
+                assertEquals(file.name, expected, engine.inspect(file, edit))
+            }
+        }
+    }
+
+    @Test fun inspectedRawIdsOfBothFilesMatchEditedRawIds() {
+        val song = flacFile("song.flac", vorbisTitle = "Original")
+        val before = song.copyTo(File(temp.root, "before.flac"))
+        engine.write(song, titleEdit)
+
+        val combined = engine.inspect(before, titleEdit).editedRawIds + engine.inspect(song, titleEdit).editedRawIds
+
+        assertEquals(engine.editedRawIds(before, song, titleEdit), combined)
+    }
+
+    @Test fun inspectOfMissingFileThrowsTagEngineException() {
+        val error = runCatching { engine.inspect(File(temp.root, "missing.flac"), titleEdit) }.exceptionOrNull()
+        assertTrue("got $error", error is TagEngineException)
+    }
+
     /** Writes [edit] to [song] and returns what [verifyEdit] finds wrong. */
     private fun assertEditVerifies(song: File, edit: TagEdit): List<Any> {
         val before = song.copyTo(File(temp.root, "before-${song.name}"), overwrite = true)

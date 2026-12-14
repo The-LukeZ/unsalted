@@ -6,17 +6,25 @@ import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
+import com.thelukez.lzmusic.domain.tags.sha256Hex
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class ContentResolverMediaFileAccessTest {
+    @get:Rule val temp = TemporaryFolder()
+
     /**
      * One audio row. Writing a song back leaves a background scan pending in MediaProvider; when it finishes after
      * a rename, it stores the name and path it read before the rename, like the scan race seen on the phone.
@@ -26,6 +34,14 @@ class ContentResolverMediaFileAccessTest {
         var displayName = "sample_m4a.m4a"
         var scanPending = false
         val calls = mutableListOf<String>()
+
+        /** The song's bytes on disk; set by the test before any open. */
+        lateinit var file: File
+
+        override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+            if ("t" in mode) file.writeBytes(ByteArray(0))
+            return ParcelFileDescriptor.open(file, ParcelFileDescriptor.parseMode(mode))
+        }
 
         override fun onCreate() = true
 
@@ -67,6 +83,31 @@ class ContentResolverMediaFileAccessTest {
     @Before fun setUp() {
         provider = Robolectric.buildContentProvider(FakeMediaProvider::class.java).create(MediaStore.AUTHORITY).get()
         access = ContentResolverMediaFileAccess(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver)
+    }
+
+    @Test fun copyWritesTheTargetAndTheUnsyncedCopy() {
+        val bytes = ByteArray(200_000) { (it % 251).toByte() }
+        provider.file = temp.newFile("song.m4a").apply { writeBytes(bytes) }
+        val backup = File(temp.root, "backup.m4a")
+        val edit = File(temp.root, "edit.m4a")
+
+        access.copyTo(ID, backup, edit)
+
+        assertArrayEquals(bytes, backup.readBytes())
+        assertArrayEquals(bytes, edit.readBytes())
+    }
+
+    /** Save speed: the write-back hashes what it writes, so the edit copy is not read again to check the result. */
+    @Test fun writeBackReturnsTheHashOfTheBytesWritten() {
+        provider.file = temp.newFile("song.m4a").apply { writeBytes(ByteArray(300_000) { 7 }) }
+        val bytes = ByteArray(100_000) { (it % 13).toByte() }
+        val source = File(temp.root, "edit.m4a").apply { writeBytes(bytes) }
+
+        val written = access.writeBack(source, ID)
+
+        assertEquals(bytes.sha256Hex(), written)
+        assertArrayEquals(bytes, provider.file.readBytes())
+        assertEquals(written, access.sha256Of(ID))
     }
 
     /** Phone bug (M4A): the rename right after the write-back raced the write-back's scan and read the old name. */

@@ -357,6 +357,52 @@ class SafeTagWriterTest {
         assertEquals(listOf("$ID-edit.FLAC"), seenWriteBack)
     }
 
+    /** Save speed: the edit copy comes out of the same read of the original as the backup. */
+    @Test fun editCopyIsMadeInTheBackupPass() {
+        writer.write(target, titleEdit)
+
+        assertEquals(listOf("$ID-backup.mp3" to "$ID-edit.mp3"), files.copies)
+    }
+
+    /**
+     * Save speed: the backup is hashed once (for the check against the original and for the journal) and the edit
+     * copy is hashed while it is written back; the original is still read twice, before and after the write-back.
+     */
+    @Test fun localFilesAreHashedOnce() {
+        val hashed = mutableListOf<String>()
+        writer = SafeTagWriter(engine, files, probe, journal, workDir, backupDir, hashFile = { file ->
+            hashed += file.name
+            sha256(file)
+        })
+
+        assertTrue(writer.write(target, titleEdit) is TagWriteResult.Success)
+
+        assertEquals(listOf("$ID-backup.mp3"), hashed)
+        assertEquals(2, files.sha256OfCount)
+    }
+
+    /** Save speed: one timing line per write names every step, so a phone run shows where the time goes. */
+    @Test fun timingLogNamesEveryStep() {
+        val lines = mutableListOf<String>()
+        writer = SafeTagWriter(engine, files, probe, journal, workDir, backupDir, timingLog = { lines += it })
+
+        writer.write(target, titleEdit.copy(fileBaseName = "renamed"))
+
+        val line = lines.single()
+        val steps = listOf("copy", "check backup", "format check", "read backup", "write tags", "read edit", "probe backup", "probe edit",
+            "journal", "write back", "verify written", "rename", "total")
+        for (step in steps) assertTrue(line, line.contains("$step "))
+        assertTrue(line, line.startsWith("song $ID: ") && line.endsWith("Success"))
+    }
+
+    /** Save speed: the tags, snapshot and raw IDs of each file come from one parse. */
+    @Test fun eachFileIsParsedOnceForVerification() {
+        assertTrue(writer.write(target, titleEdit) is TagWriteResult.Success)
+
+        assertEquals(listOf("$ID-backup.mp3", "$ID-edit.mp3"), engine.inspectedFiles)
+        assertEquals(0, engine.separateReads)
+    }
+
     @Test fun journalOpenBeforeWriteBackAndClosedAfter() {
         val pendingDuringWriteBack = mutableListOf<List<JournalEntry>>()
         files.onWriteBack = { _, _ -> pendingDuringWriteBack += journal.pending() }

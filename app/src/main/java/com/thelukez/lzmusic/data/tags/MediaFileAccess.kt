@@ -7,11 +7,17 @@ import java.io.File
  * [java.io.IOException] on failure. Only [SafeTagWriter] and [EditRecovery] may call [writeBack].
  */
 interface MediaFileAccess {
-    /** Copies the song's bytes to [target], replacing it. */
-    fun copyTo(songId: Long, target: File)
+    /**
+     * Copies the song's bytes to [target], replacing it, and syncs [target] to storage. The same read also
+     * writes them to [unsyncedCopy] when given, without a sync.
+     */
+    fun copyTo(songId: Long, target: File, unsyncedCopy: File? = null)
 
-    /** Replaces the song's bytes with those of [source] and syncs them to storage. */
-    fun writeBack(source: File, songId: Long)
+    /**
+     * Replaces the song's bytes with those of [source] and syncs them to storage. Returns the lowercase hex
+     * SHA-256 of the bytes it read from [source] and wrote.
+     */
+    fun writeBack(source: File, songId: Long): String
 
     /** Lowercase hex SHA-256 of the song's current bytes. */
     fun sha256Of(songId: Long): String

@@ -10,45 +10,60 @@ import android.util.Log
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.security.DigestInputStream
 import java.security.MessageDigest
 
 /** [MediaFileAccess] over the songs' MediaStore content URIs. */
 class ContentResolverMediaFileAccess(private val contentResolver: ContentResolver) : MediaFileAccess {
 
-    override fun copyTo(songId: Long, target: File) = io(songId) {
+    override fun copyTo(songId: Long, target: File, unsyncedCopy: File?) = io(songId) {
         val input = contentResolver.openInputStream(uri(songId)) ?: throw IOException("song $songId: cannot open")
         input.use {
             FileOutputStream(target).use { output ->
-                it.copyTo(output)
+                val copy = unsyncedCopy?.let(::FileOutputStream)
+                copy.use {
+                    val buffer = ByteArray(BUFFER_SIZE)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        copy?.write(buffer, 0, read)
+                    }
+                }
                 output.flush()
                 output.fd.sync()
             }
         }
     }
 
-    override fun writeBack(source: File, songId: Long) = io(songId) {
+    override fun writeBack(source: File, songId: Long): String = io(songId) {
         val descriptor = contentResolver.openFileDescriptor(uri(songId), "rwt")
             ?: throw IOException("song $songId: cannot open for writing")
+        val digest = MessageDigest.getInstance("SHA-256")
         ParcelFileDescriptor.AutoCloseOutputStream(descriptor).use { output ->
-            source.inputStream().use { it.copyTo(output) }
+            // Hashes what it sends, so the check after the write-back needs no second read of the source.
+            DigestInputStream(source.inputStream(), digest).use { it.copyTo(output, BUFFER_SIZE) }
             output.flush()
             output.fd.sync()
         }
+        digest.hex()
     }
 
     override fun sha256Of(songId: Long): String = io(songId) {
         val input = contentResolver.openInputStream(uri(songId)) ?: throw IOException("song $songId: cannot open")
         val digest = MessageDigest.getInstance("SHA-256")
         input.use {
-            val buffer = ByteArray(64 * 1024)
+            val buffer = ByteArray(BUFFER_SIZE)
             while (true) {
                 val read = it.read(buffer)
                 if (read < 0) break
                 digest.update(buffer, 0, read)
             }
         }
-        digest.digest().joinToString("") { "%02x".format(it) }
+        digest.hex()
     }
+
+    private fun MessageDigest.hex(): String = digest().joinToString("") { "%02x".format(it) }
 
     /**
      * Waits for MediaProvider's background work first: closing the descriptor of [writeBack] queues a scan of the
@@ -109,6 +124,8 @@ class ContentResolverMediaFileAccess(private val contentResolver: ContentResolve
 
     private companion object {
         const val TAG = "MediaFileAccess"
+
+        const val BUFFER_SIZE = 64 * 1024
 
         /** MediaStore.WAIT_FOR_IDLE_CALL, which is hidden from apps. */
         const val WAIT_FOR_IDLE_CALL = "wait_for_idle"

@@ -33,6 +33,13 @@ class FakeTagEngine : TagEngine {
     /** Names of every file passed to any method, in call order. */
     val touchedFiles = mutableListOf<String>()
 
+    /** Names of the files passed to [inspect], in call order. */
+    val inspectedFiles = mutableListOf<String>()
+
+    /** How many times [read] or [snapshot] parsed a file on its own. */
+    var separateReads = 0
+        private set
+
     override fun supports(file: File): Boolean {
         touchedFiles += file.name
         return file.extension.lowercase() in setOf("mp3", "flac")
@@ -45,11 +52,19 @@ class FakeTagEngine : TagEngine {
 
     override fun read(file: File): AudioTags {
         touchedFiles += file.name
-        return AudioTags(parse(file).first, trackTotal = null, discTotal = null)
+        separateReads++
+        return tagsOf(file)
     }
 
     override fun snapshot(file: File): TagSnapshot {
         touchedFiles += file.name
+        separateReads++
+        return snapshotOf(file)
+    }
+
+    private fun tagsOf(file: File) = AudioTags(parse(file).first, trackTotal = null, discTotal = null)
+
+    private fun snapshotOf(file: File): TagSnapshot {
         val values = parse(file).first
         return TagSnapshot(
             format = "fake",
@@ -61,6 +76,12 @@ class FakeTagEngine : TagEngine {
 
     override fun editedRawIds(before: File, after: File, edit: TagEdit): Set<String> =
         edit.changedFields.map { it.name }.toSet()
+
+    override fun inspect(file: File, edit: TagEdit): TagReading {
+        touchedFiles += file.name
+        inspectedFiles += file.name
+        return TagReading(tagsOf(file), snapshotOf(file), editedRawIds(file, file, edit))
+    }
 
     override fun write(file: File, edit: TagEdit) {
         touchedFiles += file.name

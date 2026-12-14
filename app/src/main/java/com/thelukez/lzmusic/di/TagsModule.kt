@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.di
 
 import android.content.Context
+import android.util.Log
 import com.thelukez.lzmusic.data.tags.AudioProbe
 import com.thelukez.lzmusic.data.tags.ContentResolverMediaFileAccess
 import com.thelukez.lzmusic.data.tags.CoverArtEncoder
@@ -70,6 +71,7 @@ abstract class TagsModule {
             workDir = File(context.cacheDir, "tag-edit"),
             backupDir = File(context.filesDir, "tag-backups"),
             durationToleranceMs = DURATION_TOLERANCE_MS,
+            timingLog = { Log.d(SafeTagWriter.TIMING_TAG, it) },
         )
     }
 }

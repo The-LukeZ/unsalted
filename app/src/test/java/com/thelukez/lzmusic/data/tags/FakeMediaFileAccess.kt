@@ -27,6 +27,13 @@ class FakeMediaFileAccess : MediaFileAccess {
     var copyCount = 0
         private set
 
+    /** The target and the unsynced copy of every [copyTo] call, by file name. */
+    val copies = mutableListOf<Pair<String, String?>>()
+
+    /** How many times [sha256Of] read a song. */
+    var sha256OfCount = 0
+        private set
+
     /**
      * When set, [absolutePath] writes the song's current bytes to a file of its display name in this directory
      * and returns that path, so code that reads the original in place finds a real file.
@@ -58,22 +65,29 @@ class FakeMediaFileAccess : MediaFileAccess {
 
     private fun bytes(songId: Long): ByteArray = songs[songId] ?: throw IOException("no song $songId")
 
-    override fun copyTo(songId: Long, target: File) {
+    override fun copyTo(songId: Long, target: File, unsyncedCopy: File?) {
         copyCount++
+        copies += target.name to unsyncedCopy?.name
         check(Op.CopyTo)
         val bytes = bytes(songId)
-        target.writeBytes(if (truncateNextCopy) bytes.copyOf(bytes.size / 2) else bytes)
+        val copied = if (truncateNextCopy) bytes.copyOf(bytes.size / 2) else bytes
+        target.writeBytes(copied)
+        unsyncedCopy?.writeBytes(copied)
         truncateNextCopy = false
     }
 
-    override fun writeBack(source: File, songId: Long) {
+    /** Returns the hash of the bytes read from [source], which a corrupted write-back does not store. */
+    override fun writeBack(source: File, songId: Long): String {
         onWriteBack(source, songId)
         check(Op.WriteBack)
         bytes(songId)
-        songs[songId] = corruptNextWriteBack?.also { corruptNextWriteBack = null } ?: source.readBytes()
+        val sent = source.readBytes()
+        songs[songId] = corruptNextWriteBack?.also { corruptNextWriteBack = null } ?: sent
+        return sha256(sent)
     }
 
     override fun sha256Of(songId: Long): String {
+        sha256OfCount++
         check(Op.Sha256Of)
         return sha256(bytes(songId))
     }

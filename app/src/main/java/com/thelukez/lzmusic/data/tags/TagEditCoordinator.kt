@@ -278,7 +278,7 @@ class TagEditCoordinator @Inject constructor(
         private const val TAG = "TagEditCoordinator"
 
         /** Per-step timings of the save path, for finding where the time goes on a phone. */
-        const val TIMING_TAG = "TagSaveTiming"
+        private const val TIMING_TAG = SafeTagWriter.TIMING_TAG
 
         /** The format of the song cannot store cover art, so the edit was written without the cover. */
         private const val COVER_SKIPPED = "cover art not saved: this format cannot store it"
