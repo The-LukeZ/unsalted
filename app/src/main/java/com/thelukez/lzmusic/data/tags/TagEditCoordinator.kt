@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.data.tags
 
+import android.os.SystemClock
 import android.util.Log
 import com.thelukez.lzmusic.data.artwork.ArtworkVersions
 import com.thelukez.lzmusic.data.db.SongDao
@@ -43,11 +44,11 @@ const val MAX_SONGS_PER_EDIT = 500
 /**
  * Runs one tag edit over a list of songs in the app scope, so it survives leaving the editor. Per song, in
  * order: hold the player if the song is playing, write with [SafeTagWriter], update the Room row from the
- * written tags, rescan the file and wait for MediaStore (at most [RESCAN_TIMEOUT_MS]), then bump the album's
- * artwork version after a cover edit and refresh the player's queue (resuming a held song). Bumping only after
- * the scan keeps the old MediaStore thumbnail from being cached under the new version. A failed song becomes a
- * [TagFileProblem] and the batch goes on. Ends with a library sync, so album IDs and other MediaStore values
- * catch up with the files.
+ * written tags, and resume a held song at once. After the last song: one MediaStore scan of every written file
+ * (at most [rescanTimeoutMs] for the whole batch), then the artwork versions of cover edits are bumped and the
+ * player's queue is refreshed. Bumping only after the scan keeps the old MediaStore thumbnail from being cached
+ * under the new version. A failed song becomes a [TagFileProblem] and the batch goes on. Ends with a library
+ * sync, so album IDs and other MediaStore values catch up with the files.
  */
 @Singleton
 class TagEditCoordinator @Inject constructor(
@@ -87,14 +88,18 @@ class TagEditCoordinator @Inject constructor(
 
     private suspend fun run(songs: List<Song>, edit: TagEdit) {
         val problems = mutableListOf<TagFileProblem>()
-        var succeeded = 0
+        val written = mutableListOf<WrittenSong>()
+        val batchStart = SystemClock.elapsedRealtime()
         try {
             problems += recoverEarlierEdits()
             songs.forEachIndexed { i, song ->
-                if (editOne(song, edit, problems)) succeeded++
+                editOne(song, edit, problems)?.let { written += it }
                 _state.value = TagBatchState.Running(i + 1, songs.size)
             }
+            finishBatch(written)
         } finally {
+            val succeeded = written.size
+            Log.d(TIMING_TAG, "batch of ${songs.size}: $succeeded written in ${SystemClock.elapsedRealtime() - batchStart} ms")
             _state.value = TagBatchState.Finished(succeeded, problems)
         }
         try {
@@ -126,8 +131,12 @@ class TagEditCoordinator @Inject constructor(
         }
     }
 
-    /** Returns true when the song's tags were written. */
-    private suspend fun editOne(song: Song, edit: TagEdit, problems: MutableList<TagFileProblem>): Boolean {
+    /** A song whose tags were written: [song] as Room has it afterwards, and whether its cover was written. */
+    private class WrittenSong(val song: Song, val updated: Boolean, val coverWritten: Boolean, val path: String?)
+
+    /** Returns the written song, or null when its tags were not written. */
+    private suspend fun editOne(song: Song, edit: TagEdit, problems: MutableList<TagFileProblem>): WrittenSong? {
+        val start = SystemClock.elapsedRealtime()
         val hold: EditHold? = try {
             player.holdForEdit(song.id)
         } catch (e: CancellationException) {
@@ -135,6 +144,7 @@ class TagEditCoordinator @Inject constructor(
         } catch (_: Exception) {
             null
         }
+        val held = SystemClock.elapsedRealtime()
         val result = try {
             withContext(io) { writer.write(TagTarget(song.id, song.displayName), edit) }
         } catch (e: CancellationException) {
@@ -142,6 +152,7 @@ class TagEditCoordinator @Inject constructor(
         } catch (e: Exception) {
             TagWriteResult.Failed(TagWriteStep.Copy, describe(e), null, e)
         }
+        val wrote = SystemClock.elapsedRealtime()
         var coverWritten = edit.artwork != ArtworkChange.Keep
         val (tags, displayName) = when (result) {
             is TagWriteResult.Success -> {
@@ -163,7 +174,8 @@ class TagEditCoordinator @Inject constructor(
                 val kept = result.backupKeptAt?.let { "; backup kept at ${it.path}" }.orEmpty()
                 problems += TagFileProblem(song.displayName, result.message + kept)
                 refresh(song, emptyList(), hold)
-                return false
+                logTiming(song, start, held, wrote, null)
+                return null
             }
         }
         // From here on the file holds the edit: whatever fails below, the song counts as written.
@@ -178,25 +190,62 @@ class TagEditCoordinator @Inject constructor(
             problems += TagFileProblem(song.displayName, "library not updated: ${describe(e)}")
             null
         }
-        awaitRescan(song.id)
-        if (coverWritten) artworkVersions.bump((updated ?: song).albumId)
-        refresh(song, listOfNotNull(updated), hold)
-        return true
+        val stored = SystemClock.elapsedRealtime()
+        // A held song resumes now, not after the batch; the queue catches up with every song after the rescan.
+        if (hold != null) refresh(song, listOfNotNull(updated), hold)
+        val path = pathOf(song.id)
+        logTiming(song, start, held, wrote, stored)
+        return WrittenSong(updated ?: song, updated != null, coverWritten, path)
     }
 
-    /** Rescans the song's file and waits for MediaStore; a timeout or error only delays the next step. */
-    private suspend fun awaitRescan(songId: Long) {
+    private fun logTiming(song: Song, start: Long, held: Long, wrote: Long, stored: Long?) {
+        val end = SystemClock.elapsedRealtime()
+        val room = stored?.let { "room ${it - wrote} ms, " }.orEmpty()
+        Log.d(TIMING_TAG, "song ${song.id}: hold ${held - start} ms, write ${wrote - held} ms, ${room}total ${end - start} ms")
+    }
+
+    /** The song's file path after the write (and rename), or null when it cannot be read; the sync catches up. */
+    private suspend fun pathOf(songId: Long): String? =
         try {
-            val path = withContext(io) { files.absolutePath(songId) } ?: return
-            if (withTimeoutOrNull(RESCAN_TIMEOUT_MS) { rescanner.rescanAndWait(path) } == null) {
-                Log.w(TAG, "Rescan after the tag edit of song $songId did not finish in $RESCAN_TIMEOUT_MS ms")
+            withContext(io) { files.absolutePath(songId) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Path of song $songId for the rescan could not be read", e)
+            null
+        }
+
+    /**
+     * After the last write: one MediaStore scan of every written file, then the cover bumps and the queue refresh.
+     * A timeout or error only delays the bumps; the sync after the batch reads the files again.
+     */
+    private suspend fun finishBatch(written: List<WrittenSong>) {
+        if (written.isEmpty()) return
+        val start = SystemClock.elapsedRealtime()
+        val paths = written.mapNotNull { it.path }
+        try {
+            val timeoutMs = rescanTimeoutMs(paths.size)
+            if (withTimeoutOrNull(timeoutMs) { rescanner.rescanAndWait(paths) } == null) {
+                Log.w(TAG, "Rescan after the tag edit of ${paths.size} songs did not finish in $timeoutMs ms")
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // The sync after the batch reads the file again.
-            Log.w(TAG, "Rescan after the tag edit of song $songId failed", e)
+            Log.w(TAG, "Rescan after the tag edit of ${paths.size} songs failed", e)
         }
+        val scanned = SystemClock.elapsedRealtime()
+        for (albumId in written.filter { it.coverWritten }.map { it.song.albumId }.distinct()) artworkVersions.bump(albumId)
+        val updated = written.filter { it.updated }.map { it.song }
+        if (updated.isNotEmpty()) {
+            try {
+                player.refreshSongs(updated, null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Refreshing the player after the tag edit batch failed", e)
+            }
+        }
+        Log.d(TIMING_TAG, "batch rescan of ${paths.size} files ${scanned - start} ms, refresh ${SystemClock.elapsedRealtime() - scanned} ms")
     }
 
     private suspend fun refresh(song: Song, updated: List<Song>, hold: EditHold?) {
@@ -213,10 +262,23 @@ class TagEditCoordinator @Inject constructor(
     private fun describe(e: Exception): String = e.message ?: e.javaClass.simpleName
 
     companion object {
-        /** How long a song waits for its MediaStore rescan before the batch goes on. */
+        /** How long a batch of one song waits for its MediaStore rescan before the cover bumps go ahead anyway. */
         const val RESCAN_TIMEOUT_MS = 5_000L
 
+        /** The longest a batch waits for its rescan, however many songs it has. */
+        const val MAX_RESCAN_TIMEOUT_MS = 30_000L
+
+        /** Extra wait per file after the first: MediaProvider scans the files of one request one by one. */
+        private const val RESCAN_TIMEOUT_PER_EXTRA_FILE_MS = 250L
+
+        /** The one timeout of a batch's rescan of [count] files. */
+        fun rescanTimeoutMs(count: Int): Long =
+            (RESCAN_TIMEOUT_MS + RESCAN_TIMEOUT_PER_EXTRA_FILE_MS * (count - 1).coerceAtLeast(0)).coerceAtMost(MAX_RESCAN_TIMEOUT_MS)
+
         private const val TAG = "TagEditCoordinator"
+
+        /** Per-step timings of the save path, for finding where the time goes on a phone. */
+        const val TIMING_TAG = "TagSaveTiming"
 
         /** The format of the song cannot store cover art, so the edit was written without the cover. */
         private const val COVER_SKIPPED = "cover art not saved: this format cannot store it"

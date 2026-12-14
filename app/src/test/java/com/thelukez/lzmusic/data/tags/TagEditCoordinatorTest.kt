@@ -253,10 +253,95 @@ class TagEditCoordinatorTest {
         coordinator.start(songs, titleEdit)
         coordinator.finished()
 
+        // The held song resumes right after its own write, not after the batch; the queue is refreshed once at the end.
         val hold = EditHold(songId = 2, index = 1, positionMs = 5_000, wasPlaying = true)
-        assertEquals(listOf(null, hold, null), player.refreshes.map { it.hold })
-        assertEquals(listOf(listOf(1L), listOf(2L), listOf(3L)), player.refreshes.map { call -> call.songs.map(Song::id) })
-        assertEquals("New", player.refreshes[1].songs.single().title)
+        assertEquals(listOf(hold, null), player.refreshes.map { it.hold })
+        assertEquals(listOf(listOf(2L), listOf(1L, 2L, 3L)), player.refreshes.map { call -> call.songs.map(Song::id) })
+        assertEquals("New", player.refreshes[0].songs.single().title)
+    }
+
+    @Test fun heldSongResumesBeforeTheBatchRescan() = runTest {
+        insertSongs()
+        playing(songId = 1, index = 0)
+        rescanner.scanDone = CompletableDeferred()
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(2), titleEdit)
+        rescanner.scanStarted.await()
+
+        assertEquals(listOf(EditHold(1, 0, 0, true)), player.refreshes.map { it.hold })
+        rescanner.scanDone!!.complete(Unit)
+        coordinator.finished()
+    }
+
+    /** Save speed: one MediaStore scan for the whole batch, after every song is written, instead of one per song. */
+    @Test fun batchIsRescannedOnceAfterTheLastWrite() = runTest {
+        insertSongs()
+        rescanner.scanDone = CompletableDeferred()
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        rescanner.scanStarted.await()
+
+        assertEquals(listOf("New", "New", "New"), songs.map { currentTitle(it.id) })
+        assertEquals(listOf("New", "New", "New"), songs.map { dao.getById(it.id)!!.title })
+        rescanner.scanDone!!.complete(Unit)
+        coordinator.finished()
+        assertEquals(listOf(songs.map { "/storage/emulated/0/Music/${it.displayName}" }), rescanner.waitedScans)
+    }
+
+    @Test fun failedSongsAreNotRescanned() = runTest {
+        insertSongs()
+        files.songs[2] = "not a tagged file".toByteArray()
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        coordinator.finished()
+
+        assertEquals(listOf(listOf("/storage/emulated/0/Music/song1.mp3", "/storage/emulated/0/Music/song3.mp3")), rescanner.waitedScans)
+    }
+
+    @Test fun batchWithoutWrittenSongsSkipsTheRescan() = runTest {
+        insertSongs()
+        engine.throwOnWrite = true
+        val coordinator = coordinator()
+
+        coordinator.start(songs, titleEdit)
+        coordinator.finished()
+
+        assertEquals(emptyList<List<String>>(), rescanner.waitedScans)
+        assertEquals(1, library.syncRequests)
+    }
+
+    @Test fun batchRescanHasOneOverallTimeout() = runTest {
+        insertSongs()
+        rescanner.scanDone = CompletableDeferred()
+        val coordinator = coordinator()
+        val startedAt = testScheduler.currentTime
+
+        coordinator.start(songs, TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+        val finished = coordinator.finished()
+
+        assertEquals(TagBatchState.Finished(3, emptyList()), finished)
+        assertEquals(TagEditCoordinator.rescanTimeoutMs(3), testScheduler.currentTime - startedAt)
+        assertEquals(listOf(1, 1, 1), songs.map { artworkVersions.versionOf(it.albumId) })
+    }
+
+    @Test fun rescanTimeoutGrowsWithTheBatchUpToACap() {
+        assertEquals(TagEditCoordinator.RESCAN_TIMEOUT_MS, TagEditCoordinator.rescanTimeoutMs(1))
+        assertTrue(TagEditCoordinator.rescanTimeoutMs(20) > TagEditCoordinator.rescanTimeoutMs(1))
+        assertEquals(TagEditCoordinator.MAX_RESCAN_TIMEOUT_MS, TagEditCoordinator.rescanTimeoutMs(MAX_SONGS_PER_EDIT))
+    }
+
+    @Test fun sharedAlbumIsBumpedOnce() = runTest {
+        val sameAlbum = listOf(song(1, albumId = 10), song(2, albumId = 10))
+        dao.upsert(sameAlbum.map { songEntity(it.id, albumId = it.albumId) })
+        val coordinator = coordinator()
+
+        coordinator.start(sameAlbum, TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+        coordinator.finished()
+
+        assertEquals(1, artworkVersions.versionOf(10))
     }
 
     @Test fun failedPlayingSongIsResumed() = runTest {
@@ -318,6 +403,26 @@ class TagEditCoordinatorTest {
 
         assertEquals(1, artworkVersions.versionOf(10))
         assertEquals(1, player.refreshes.size)
+    }
+
+    /** Task 11 guarantee in a batch: no cover is bumped while any song of the batch still waits for its scan. */
+    @Test fun batchCoverBumpsWaitForTheBatchRescan() = runTest {
+        insertSongs()
+        val scanDone = CompletableDeferred<Unit>()
+        rescanner.scanDone = scanDone
+        val coordinator = coordinator()
+
+        coordinator.start(songs, TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+        rescanner.scanStarted.await()
+
+        assertEquals(listOf(0, 0, 0), songs.map { artworkVersions.versionOf(it.albumId) })
+        assertEquals(emptyList<FakePlayerConnection.RefreshCall>(), player.refreshes)
+
+        scanDone.complete(Unit)
+        coordinator.finished()
+
+        assertEquals(listOf(1, 1, 1), songs.map { artworkVersions.versionOf(it.albumId) })
+        assertEquals(listOf(listOf(1L, 2L, 3L)), player.refreshes.map { call -> call.songs.map(Song::id) })
     }
 
     @Test fun rescanTimeoutDoesNotStopTheBatch() = runTest {

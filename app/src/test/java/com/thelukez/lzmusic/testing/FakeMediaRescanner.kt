@@ -6,6 +6,9 @@ import kotlinx.coroutines.CompletableDeferred
 class FakeMediaRescanner : MediaRescanner {
     val paths = mutableListOf<String>()
 
+    /** The paths of every [rescanAndWait] call, one list per call. */
+    val waitedScans = mutableListOf<List<String>>()
+
     /** When set, [rescanAndWait] suspends until it completes; otherwise the scan finishes at once. */
     var scanDone: CompletableDeferred<Unit>? = null
 
@@ -16,8 +19,9 @@ class FakeMediaRescanner : MediaRescanner {
         paths += absolutePath
     }
 
-    override suspend fun rescanAndWait(absolutePath: String) {
-        paths += absolutePath
+    override suspend fun rescanAndWait(absolutePaths: List<String>) {
+        paths += absolutePaths
+        waitedScans += absolutePaths
         scanStarted.complete(Unit)
         scanDone?.await()
     }
