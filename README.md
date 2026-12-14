@@ -9,7 +9,7 @@ The following plans are TBD:
 1. M1 (done)
 2. M3, M4 and M8 (done)
 3. M5, M6 (the sync part of M7 is done in Plan 3)
-4. Restoring playback state from M7, M9
+4. Restoring playback state from M7, M9 (done)
 5. M10
 
 ## TODO
@@ -33,9 +33,46 @@ The following plans are TBD:
 - Incremental library sync using MediaStore generations. Deleted and added files update without a rescan.
 - Back never pops the root screen.
 
+## Plan 4 features
+
+### Restore
+
+- The queue, the current song, the position, shuffle (with its exact order) and repeat are saved. After a force-stop or reboot the app opens on the last song, paused, at its saved position. Nothing plays and no notification shows until play is pressed.
+- A Bluetooth or headset play button (and the system resume card) resumes the saved queue at the saved position and plays, even while the app is stopped.
+- Songs that are gone from the library are dropped. If the current song is gone, the next surviving song becomes current at position 0.
+
+### Bluetooth resume
+
+- Playback resumption: with the app stopped, the play button on a headset or car starts the saved queue.
+
+### Tag editing
+
+- Open it from "Edit tags" in the song options sheet, in the Now Playing "more" sheet (library songs only), and in the selection action bar of the album, artist, folder, playlist and search screens.
+- Editable formats: MP3, FLAC, M4A and WAV. OGG is not editable: the spike showed JAudioTagger cannot write it, so the editor reports those files as unsupported. AAC and Opus are not supported either.
+- Fields: title, artist, album, album artist, track, disc, year, genre, cover art (replace or remove) and, for a single song, the file name. With several songs selected, fields with different values show "multiple values" and stay unchanged unless you edit them.
+- Every write is all-or-nothing per file: a backup, the edit on a copy, a check that nothing else in the file changed, then the write back. A failed check restores the original. The duration of the edited copy may differ from the original by at most 50 ms.
+- Limits: at most 500 songs per edit (a longer selection shows a toast), cover art is saved as JPEG quality 90 with the longest side at most 1200 px, a file name is at most 200 characters and cannot match another file in the same folder.
+- One system permission dialog per batch. If you deny it, nothing changes and the editor stays open.
+- Editing the playing song pauses it for about a second, then it continues at the same spot.
+- No undo. The editor closes if the app process was killed while it was open.
+- Phone check: pending.
+
 ## Tag editing notes (Plan 4)
 
 - MediaStore keeps one cover per album. After a cover edit, the other songs of that album show whatever MediaStore returns after the rescan, which may still be the old cover or the new one.
+
+## Small issues (Plan 4)
+
+None of these block use. Fix if needed later.
+
+- Clearing the queue and pressing play on a Bluetooth device within about a second can resume the old queue (the save is debounced by 1 s).
+- If a Bluetooth resume is dropped half way, shuffle and repeat stay changed and the start restore is skipped until the next app start.
+- A WAV file that has both an INFO chunk and an ID3 tag only gets the ID3 tag edited; the INFO title may stay old in other players.
+- FLAC cover pictures are written without width and height (0x0). Most players do not care.
+- A kill during the first steps of a tag write can leave a backup in `filesDir/tag-backups/` that is never swept.
+- A journal entry of a song that was deleted before recovery fails on every app start and blocks that song's ID from editing.
+- If closing the journal fails after a verified write, the next recovery restores the old file and the edit is lost.
+- After a cover edit, the player background colour can stay old until the song changes, and the other queue items of the same album keep the old cover in the notification.
 
 ## Small issues (Plan 3)
 
@@ -48,7 +85,6 @@ None of these block use. Fix if needed later.
 - `PlayCountTracker` has no unit test (fake `Player` + virtual clock). A count could in theory be lost if the service is torn down right as the threshold is crossed.
 - Select all in All songs saves every selected id in saved state; a very large library could hit `TransactionTooLargeException`. Consider a cap.
 - With an empty library the empty screen replaces every tab, user playlists included.
-- Selection wiring (top bar swap, back handler, action bar, picker) is copied in Album, Artist, Folder, Playlist and Search screens. Pull it into one helper before M9 adds Edit tags.
 - Edit tab order dialog: drag only, no accessibility move up/down actions.
 
 ## Known small issues (left over from Plan 2)

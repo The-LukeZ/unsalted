@@ -45,6 +45,7 @@ import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.components.formatDuration
+import com.thelukez.lzmusic.ui.components.rememberEditTagsOfSongs
 import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 import com.thelukez.lzmusic.ui.components.rememberSongOptions
 import com.thelukez.lzmusic.ui.components.songRowInteraction
@@ -64,6 +65,7 @@ fun AlbumDetailScreen(
         songs = state.songs,
         onPlay = viewModel::playSongs,
         onAddToQueue = viewModel::addToQueue,
+        onEditTags = rememberEditTagsOfSongs(),
     )
     val selection = chrome.selection
 

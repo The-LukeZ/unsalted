@@ -51,6 +51,7 @@ import com.thelukez.lzmusic.ui.components.SongRow
 import com.thelukez.lzmusic.ui.components.SongSelection
 import com.thelukez.lzmusic.ui.components.formatDuration
 import com.thelukez.lzmusic.ui.components.playlistLabel
+import com.thelukez.lzmusic.ui.components.rememberEditTagsOfSongs
 import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 import com.thelukez.lzmusic.ui.detail.DetailTopBar
 import com.thelukez.lzmusic.ui.detail.PlayShuffleButtons
@@ -87,6 +88,7 @@ fun PlaylistDetailScreen(
         onPlay = viewModel::playSongs,
         onAddToQueue = viewModel::addToQueue,
         onRemoveFromPlaylist = if (state.canRemove) ({ songs -> viewModel.remove(songs.map { it.id }) }) else null,
+        onEditTags = rememberEditTagsOfSongs(),
     )
     val selection = chrome.selection
     var showRename by rememberSaveable { mutableStateOf(false) }

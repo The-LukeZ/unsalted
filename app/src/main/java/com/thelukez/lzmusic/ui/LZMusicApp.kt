@@ -18,10 +18,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.thelukez.lzmusic.ui.components.ProvideEditTags
 import com.thelukez.lzmusic.ui.components.ProvideFavoriteToggle
 import com.thelukez.lzmusic.ui.detail.AlbumDetailScreen
 import com.thelukez.lzmusic.ui.detail.ArtistDetailScreen
@@ -72,6 +75,14 @@ fun LZMusicApp() {
 @Composable
 private fun LibraryNavHost() {
     val backStack = rememberNavBackStack(LibraryRoute)
+    // One "Edit tags" entry for every sheet and selection bar; the editor opens on top of the current screen.
+    ProvideEditTags(openEditor = { backStack.add(TagEditorRoute(it)) }) {
+        LibraryNavDisplay(backStack)
+    }
+}
+
+@Composable
+private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
     // Same activity-scoped instance as the one in PlayerLayer.
     val playerViewModel: PlayerViewModel = hiltViewModel()
     // Only visibility matters here; the rest of the player state would recompose the nav host.

@@ -50,6 +50,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.playback.AudioEffectSession
+import com.thelukez.lzmusic.ui.components.LocalEditTags
 import com.thelukez.lzmusic.ui.components.shareSong
 import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
 import kotlinx.coroutines.launch
@@ -167,6 +168,7 @@ private fun PlayerSheet(
     val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val dockHeight = MiniPlayerHeight + maxOf(bottomBarHeight, navigationBarHeight)
     val addToPlaylist = rememberAddToPlaylist()
+    val editTags = LocalEditTags.current
 
     fun collapse() {
         scope.launch { sheetState.animateTo(PlayerSheetValue.Collapsed) }
@@ -277,6 +279,16 @@ private fun PlayerSheet(
                 {
                     showOptions = false
                     addToPlaylist(listOf(item.songId))
+                }
+            },
+            onEditTags = editTags?.let { edit ->
+                current?.let { item ->
+                    {
+                        showOptions = false
+                        // The editor opens behind the Now Playing sheet, so bring the sheet down first.
+                        collapse()
+                        edit(listOf(item.songId))
+                    }
                 }
             },
             onGoToAlbum = {

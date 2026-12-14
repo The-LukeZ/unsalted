@@ -58,6 +58,7 @@ import com.thelukez.lzmusic.ui.components.RowSelection
 import com.thelukez.lzmusic.ui.components.SongRow
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
+import com.thelukez.lzmusic.ui.components.rememberEditTagsOfSongs
 import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 
 /** Artists and albums show this many rows until "Show all" is tapped. */
@@ -88,6 +89,7 @@ fun SearchScreen(
         songs = results.songs,
         onPlay = viewModel::playSongs,
         onAddToQueue = viewModel::addToQueue,
+        onEditTags = rememberEditTagsOfSongs(),
     )
     val selection = chrome.selection
 

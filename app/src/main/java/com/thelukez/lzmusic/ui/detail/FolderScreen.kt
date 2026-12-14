@@ -12,6 +12,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.ui.components.FolderRow
 import com.thelukez.lzmusic.ui.components.SongRow
+import com.thelukez.lzmusic.ui.components.rememberEditTagsOfSongs
 import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 
 /** Subfolders of [path] first, then the songs stored directly in it. */
@@ -30,6 +31,7 @@ fun FolderScreen(
         songs = state.songs,
         onPlay = viewModel::playSongs,
         onAddToQueue = viewModel::addToQueue,
+        onEditTags = rememberEditTagsOfSongs(),
     )
     val selection = chrome.selection
 

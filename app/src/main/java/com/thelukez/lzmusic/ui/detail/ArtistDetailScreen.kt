@@ -26,6 +26,7 @@ import com.thelukez.lzmusic.domain.model.Artist
 import com.thelukez.lzmusic.ui.components.AlbumCard
 import com.thelukez.lzmusic.ui.components.SongRow
 import com.thelukez.lzmusic.ui.components.artistLabel
+import com.thelukez.lzmusic.ui.components.rememberEditTagsOfSongs
 import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 
 @Composable
@@ -43,6 +44,7 @@ fun ArtistDetailScreen(
         songs = state.songs,
         onPlay = viewModel::playSongs,
         onAddToQueue = viewModel::addToQueue,
+        onEditTags = rememberEditTagsOfSongs(),
     )
     val selection = chrome.selection
 

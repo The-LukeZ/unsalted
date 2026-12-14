@@ -30,7 +30,8 @@ import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
  * [onRemoveFromPlaylist] are null where they do not apply, which hides their rows. Every action closes the sheet first.
  *
  * The first row adds the song to the favorites, or removes it when [isFavorite]. It flips the song through
- * [LocalToggleFavorite] and is hidden when the app root did not provide one.
+ * [LocalToggleFavorite] and is hidden when the app root did not provide one. The "Edit tags" row below Add to
+ * playlist works the same way through [LocalEditTags].
  */
 @Composable
 fun rememberSongOptions(
@@ -46,6 +47,7 @@ fun rememberSongOptions(
     var visible by remember { mutableStateOf(false) }
     val addToPlaylist = rememberAddToPlaylist()
     val toggleFavorite = LocalToggleFavorite.current
+    val editTags = LocalEditTags.current
     if (visible) {
         SongOptionsSheet(
             song = song,
@@ -64,6 +66,12 @@ fun rememberSongOptions(
             onAddToPlaylist = {
                 visible = false
                 addToPlaylist(listOf(song.id))
+            },
+            onEditTags = editTags?.let { edit ->
+                {
+                    visible = false
+                    edit(listOf(song.id))
+                }
             },
             onSelect = onSelect?.let { select ->
                 {
@@ -108,6 +116,7 @@ private fun SongOptionsSheet(
     onToggleFavorite: (() -> Unit)?,
     onAddToQueue: () -> Unit,
     onAddToPlaylist: () -> Unit,
+    onEditTags: (() -> Unit)?,
     onSelect: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
     onShare: () -> Unit,
@@ -140,6 +149,7 @@ private fun SongOptionsSheet(
         }
         SheetRow(R.drawable.ic_queue_add, R.string.add_to_queue, onAddToQueue)
         SheetRow(R.drawable.ic_queue_music, R.string.add_to_playlist, onAddToPlaylist)
+        if (onEditTags != null) SheetRow(R.drawable.ic_edit, R.string.edit_tags, onEditTags)
         if (onSelect != null) SheetRow(R.drawable.ic_check_circle, R.string.select, onSelect)
         if (onRemoveFromPlaylist != null) {
             SheetRow(R.drawable.ic_playlist_remove, R.string.remove_from_playlist, onRemoveFromPlaylist)
