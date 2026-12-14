@@ -193,7 +193,10 @@
     <string name="tag_name_exists">Another file in this folder has this name</string>
     <string name="tag_batch_running">Another edit is still running</string>
     <!-- %d is the most songs one edit may change. -->
-    <string name="tag_too_many_songs">At most %d songs can be edited at once</string>
+    <plurals name="tag_too_many_songs">
+        <item quantity="one">At most %d song can be edited at once</item>
+        <item quantity="other">At most %d songs can be edited at once</item>
+    </plurals>
     <string name="tag_image_unreadable">Couldn\'t read that image</string>
     <string name="tag_nothing_editable">None of these songs can be edited</string>
     <plurals name="tag_confirm_remove_cover">

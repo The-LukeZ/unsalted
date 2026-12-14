@@ -49,8 +49,8 @@ class TagBatchViewModel @Inject constructor(private val coordinator: TagEditCoor
 }
 
 /**
- * App-wide view of a tag edit batch: a progress banner above the mini-player while it runs (it takes no input,
- * so the rest of the app stays usable) with the screen kept on, then a summary dialog. [playerVisible] and
+ * App-wide view of a tag edit batch: a progress banner above the mini-player while it runs (only the banner
+ * itself takes touches, so the rest of the app stays usable) with the screen kept on, then a summary dialog. [playerVisible] and
  * [bottomBarHeight] place the banner like the docked mini-player is placed.
  */
 @Composable

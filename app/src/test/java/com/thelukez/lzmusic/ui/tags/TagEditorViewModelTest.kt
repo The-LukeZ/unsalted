@@ -11,6 +11,7 @@ import com.thelukez.lzmusic.data.tags.EditJournal
 import com.thelukez.lzmusic.data.tags.EditRecovery
 import com.thelukez.lzmusic.data.tags.FakeMediaFileAccess
 import com.thelukez.lzmusic.data.tags.FakeTagEngine
+import com.thelukez.lzmusic.data.tags.MAX_SONGS_PER_EDIT
 import com.thelukez.lzmusic.data.tags.SafeTagWriter
 import com.thelukez.lzmusic.data.tags.TagBatchState
 import com.thelukez.lzmusic.data.tags.TagEditCoordinator
@@ -67,14 +68,20 @@ class TagEditorViewModelTest {
         val tags: MutableMap<String, AudioTags> = mutableMapOf(),
         val withCover: MutableSet<String> = mutableSetOf(),
     ) : TagEngine {
+        /** Names of the files passed to [read] or [snapshot]. */
+        val reads = mutableListOf<String>()
+
         override fun supports(file: File) = file.extension.lowercase() in setOf("mp3", "flac")
-        override fun read(file: File) = tags[file.name] ?: throw TagEngineException("unreadable ${file.name}")
-        override fun snapshot(file: File) = TagSnapshot(
+        override fun read(file: File): AudioTags {
+            reads += file.name
+            return tags[file.name] ?: throw TagEngineException("unreadable ${file.name}")
+        }
+        override fun snapshot(file: File) = reads.add(file.name).let { TagSnapshot(
             format = "fake",
             rawFields = emptyMap(),
             pictures = if (file.name in withCover) listOf(Picture(PICTURE_TYPE_FRONT_COVER, "x")) else emptyList(),
             audioSha256 = "",
-        )
+        ) }
         override fun editedRawIds(before: File, after: File, edit: TagEdit) = error("not used")
         override fun write(file: File, edit: TagEdit) = error("not used")
     }
@@ -277,6 +284,33 @@ class TagEditorViewModelTest {
         assertNull(vm.confirmation.value)
         assertEquals(ArtworkChange.Remove, request?.edit?.artwork)
         assertEquals(2, request?.uris?.size)
+    }
+
+    @Test fun overLimitSelectionIsRefusedBeforeReading() = runTest {
+        val ids = (1L..MAX_SONGS_PER_EDIT + 1L).toList()
+        library.songsFlow.value = ids.map { song(it) }
+        for (id in ids) {
+            files.displayNames[id] = "song$id.mp3"
+            engine.tags["song$id.mp3"] = AudioTags(mapOf(TagField.Title to "Song $id"), trackTotal = null, discTotal = null)
+        }
+
+        val vm = viewModel(ids)
+
+        assertEquals(TagEditorMessage.TooManySongs, vm.message.value)
+        assertEquals(TagEditorState.Missing, vm.state.value)
+        assertNull(vm.saveRequest())
+        assertTrue("no file read", engine.reads.isEmpty())
+    }
+
+    @Test fun removeWithoutExistingCoverKeepsCover() = runTest {
+        addSong(song(1))
+        addSong(song(2))
+        val vm = viewModel(listOf(1, 2))
+        assertFalse(vm.ready().hasExistingCover)
+
+        vm.onRemoveCover()
+
+        assertEquals(ArtworkChange.Keep, vm.ready().cover)
     }
 
     @Test fun emptyEditReturnsNoRequest() = runTest {

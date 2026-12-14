@@ -52,7 +52,11 @@ sealed interface TagEditorState {
     /** Reading the tags of the selected songs: [read] of [total] done. */
     data class Loading(val read: Int, val total: Int) : TagEditorState
 
-    /** The selection is gone (lost draft after process death, or none of the songs is in the library). */
+    /**
+     * Nothing to edit, so the editor closes: the selection is gone (lost draft after process death, or none of
+     * the songs is in the library), or it has more than [MAX_SONGS_PER_EDIT] songs (with
+     * [TagEditorMessage.TooManySongs]).
+     */
     data object Missing : TagEditorState
 
     /**
@@ -140,6 +144,12 @@ class TagEditorViewModel @AssistedInject constructor(
         val byId = library.songsByIds(ids).associateBy { it.id }
         val songs = ids.distinct().mapNotNull { byId[it] }
         if (songs.isEmpty()) {
+            _state.value = TagEditorState.Missing
+            return
+        }
+        // Refused before any file is read, so the write request can never cover more than the limit.
+        if (songs.size > MAX_SONGS_PER_EDIT) {
+            _message.value = TagEditorMessage.TooManySongs
             _state.value = TagEditorState.Missing
             return
         }
@@ -239,7 +249,10 @@ class TagEditorViewModel @AssistedInject constructor(
         }
     }
 
-    fun onRemoveCover() = updateReady { it.copy(cover = ArtworkChange.Remove) }
+    /** Removes the songs' cover art; with no existing cover it only drops a picked image (back to Keep). */
+    fun onRemoveCover() = updateReady {
+        it.copy(cover = if (it.hasExistingCover) ArtworkChange.Remove else ArtworkChange.Keep)
+    }
 
     fun messageShown() {
         _message.value = null
@@ -247,7 +260,7 @@ class TagEditorViewModel @AssistedInject constructor(
 
     /**
      * The write request for the current edit, or null when there is none to make: invalid input (errors are
-     * shown), an empty edit (the editor closes), a running batch or too many songs (a message is shown), or a
+     * shown), an empty edit (the editor closes), a running batch (a message is shown), or a
      * cover change or cleared field on several songs, which waits for [confirmSave].
      */
     fun saveRequest(): SaveRequest? {
@@ -278,10 +291,6 @@ class TagEditorViewModel @AssistedInject constructor(
         }
         if (isBatchRunning.value) {
             _message.value = TagEditorMessage.BatchRunning
-            return null
-        }
-        if (editable.size > MAX_SONGS_PER_EDIT) {
-            _message.value = TagEditorMessage.TooManySongs
             return null
         }
         val cleared = edit.fields.filterValues { it == FieldChange.Clear }.keys.toList()

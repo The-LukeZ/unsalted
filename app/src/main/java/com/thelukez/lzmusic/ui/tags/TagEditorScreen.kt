@@ -73,7 +73,7 @@ fun TagEditorScreen(
     LaunchedEffect(message) {
         val text = when (message ?: return@LaunchedEffect) {
             TagEditorMessage.BatchRunning -> context.getString(R.string.tag_batch_running)
-            TagEditorMessage.TooManySongs -> context.getString(R.string.tag_too_many_songs, MAX_SONGS_PER_EDIT)
+            TagEditorMessage.TooManySongs -> context.resources.getQuantityString(R.plurals.tag_too_many_songs, MAX_SONGS_PER_EDIT, MAX_SONGS_PER_EDIT)
             TagEditorMessage.ImageUnreadable -> context.getString(R.string.tag_image_unreadable)
             TagEditorMessage.NothingEditable -> context.getString(R.string.tag_nothing_editable)
         }
