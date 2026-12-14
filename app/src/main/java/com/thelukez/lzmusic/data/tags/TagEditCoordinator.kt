@@ -111,6 +111,7 @@ class TagEditCoordinator @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            Log.w(TAG, "Recovering earlier tag edits failed", e)
             return listOf(TagFileProblem(RECOVERY_NAME, "recovering earlier edits failed: ${describe(e)}"))
         }
         return results.filterIsInstance<RecoveryResult.Failed>().map { failed ->
@@ -139,7 +140,7 @@ class TagEditCoordinator @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            TagWriteResult.Failed(TagWriteStep.Copy, describe(e), null)
+            TagWriteResult.Failed(TagWriteStep.Copy, describe(e), null, e)
         }
         var coverWritten = edit.artwork != ArtworkChange.Keep
         val (tags, displayName) = when (result) {
@@ -153,10 +154,12 @@ class TagEditCoordinator @Inject constructor(
             is TagWriteResult.RenameFailed -> {
                 // The tags are in the file, so the song counts as edited; it keeps its old name unless
                 // MediaStore reports the one it picked instead.
+                Log.w(TAG, "Rename after the tag edit of song ${song.id} (${song.displayName}): ${result.message}", result.cause)
                 problems += TagFileProblem(song.displayName, result.message)
                 result.tags to (result.actualName ?: song.displayName)
             }
             is TagWriteResult.Failed -> {
+                Log.w(TAG, "Tag edit of song ${song.id} (${song.displayName}) failed at ${result.step}: ${result.message}", result.cause)
                 val kept = result.backupKeptAt?.let { "; backup kept at ${it.path}" }.orEmpty()
                 problems += TagFileProblem(song.displayName, result.message + kept)
                 refresh(song, emptyList(), hold)

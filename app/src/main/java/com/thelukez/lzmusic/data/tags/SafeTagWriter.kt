@@ -25,13 +25,24 @@ sealed interface TagWriteResult {
      * The tags were written and verified, but the file did not get the requested name. [actualName] is the
      * name MediaStore reports when it adjusted the requested one; null when the rename threw.
      */
-    data class RenameFailed(val tags: AudioTags, val message: String, val actualName: String?) : TagWriteResult
+    data class RenameFailed(
+        val tags: AudioTags,
+        val message: String,
+        val actualName: String?,
+        val cause: Throwable? = null,
+    ) : TagWriteResult
 
     /**
      * Nothing changed, or the original was restored, unless [backupKeptAt] is set: then restoring failed,
-     * the original may be damaged and [backupKeptAt] holds its bytes from before the write.
+     * the original may be damaged and [backupKeptAt] holds its bytes from before the write. [cause] is the exception
+     * behind the failure, when there was one, for the log.
      */
-    data class Failed(val step: TagWriteStep, val message: String, val backupKeptAt: File?) : TagWriteResult
+    data class Failed(
+        val step: TagWriteStep,
+        val message: String,
+        val backupKeptAt: File?,
+        val cause: Throwable? = null,
+    ) : TagWriteResult
 }
 
 /**
@@ -48,7 +59,7 @@ class SafeTagWriter(
     private val backupDir: File,
     private val durationToleranceMs: Long = 250,
 ) {
-    private class StepFailure(val step: TagWriteStep, message: String) : Exception(message)
+    private class StepFailure(val step: TagWriteStep, message: String, cause: Throwable? = null) : Exception(message, cause)
 
     fun write(target: TagTarget, edit: TagEdit): TagWriteResult = synchronized(journal) {
         val id = target.songId
@@ -66,7 +77,7 @@ class SafeTagWriter(
             prepare(id, backup, editCopy, edit)
         } catch (e: StepFailure) {
             deleteQuietly(backup, editCopy)
-            return TagWriteResult.Failed(e.step, e.message.orEmpty(), null)
+            return TagWriteResult.Failed(e.step, e.message.orEmpty(), null, e.cause)
         }
 
         val stored = storeEdit(id, backup, editCopy)
@@ -84,7 +95,7 @@ class SafeTagWriter(
                 TagWriteResult.RenameFailed(tags, "renamed to \"$actual\" instead of \"$requested\"", actual)
             }
         } catch (e: Exception) {
-            TagWriteResult.RenameFailed(tags, "rename to \"$requested\" failed: ${describe(e)}", null)
+            TagWriteResult.RenameFailed(tags, "rename to \"$requested\" failed: ${describe(e)}", null, e)
         }
     }
 
@@ -156,7 +167,7 @@ class SafeTagWriter(
             sha256(backup).also { journal.open(id, backup, it) }
         } catch (e: Exception) {
             deleteQuietly(backup, editCopy)
-            return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be written: ${describe(e)}", null)
+            return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be written: ${describe(e)}", null, e)
         }
 
         val failure: StepFailure? = try {
@@ -178,12 +189,13 @@ class SafeTagWriter(
             val restored = try {
                 files.writeBack(backup, id)
                 files.sha256Of(id) == backupSha
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                failure.addSuppressed(e)
                 false
             }
             if (!restored) {
                 deleteQuietly(editCopy)
-                return TagWriteResult.Failed(TagWriteStep.Restore, "${failure.message}; restoring the original failed", backup)
+                return TagWriteResult.Failed(TagWriteStep.Restore, "${failure.message}; restoring the original failed", backup, failure.cause ?: failure)
             }
         }
 
@@ -192,12 +204,12 @@ class SafeTagWriter(
         } catch (e: Exception) {
             // The entry outlives this call, so the backup must too: recovery uses it on the next start.
             deleteQuietly(editCopy)
-            return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be closed: ${describe(e)}", backup)
+            return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be closed: ${describe(e)}", backup, e)
         }
         deleteQuietly(backup, editCopy)
         return failure?.let {
             val outcome = if (untouched) "original unchanged" else "original restored"
-            TagWriteResult.Failed(it.step, "${it.message}; $outcome", null)
+            TagWriteResult.Failed(it.step, "${it.message}; $outcome", null, it.cause)
         }
     }
 
@@ -215,7 +227,7 @@ class SafeTagWriter(
         } catch (e: StepFailure) {
             throw e
         } catch (e: Exception) {
-            throw StepFailure(step, describe(e))
+            throw StepFailure(step, describe(e), e)
         }
 
     private fun mkdirs(dir: File) {

@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.data.tags
 
+import android.util.Log
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.data.artwork.ArtworkVersions
@@ -36,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.shadows.ShadowLog
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 
@@ -144,6 +146,20 @@ class TagEditCoordinatorTest {
         assertEquals("New", currentTitle(1))
         assertEquals("New", currentTitle(3))
         assertEquals("Song 2", dao.getById(2)!!.title)
+    }
+
+    /** Phone bug: the app logged nothing when a write failed. */
+    @Test fun failedWriteIsLoggedWithItsException() = runTest {
+        insertSongs()
+        engine.throwOnWrite = true
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        coordinator.finished()
+
+        val log = ShadowLog.getLogsForTag("TagEditCoordinator").single { it.type == Log.WARN }
+        assertTrue(log.msg, log.msg.contains("song 1"))
+        assertTrue(log.throwable.toString(), log.throwable is TagEngineException)
     }
 
     @Test fun successUpdatesRoomAndRescans() = runTest {

@@ -147,6 +147,15 @@ class SafeTagWriterTest {
         assertNoTempFiles()
     }
 
+    /** Phone bug: a failed write left no stack trace, so the failure keeps its exception for the log. */
+    @Test fun failureKeepsTheExceptionThatCausedIt() {
+        engine.throwOnWrite = true
+
+        val result = writer.write(target, titleEdit) as TagWriteResult.Failed
+
+        assertTrue(result.cause.toString(), result.cause is TagEngineException)
+    }
+
     @Test fun unsupportedFormatLeavesOriginal() {
         val result = writer.write(TagTarget(ID, "song.ogg"), titleEdit)
 
