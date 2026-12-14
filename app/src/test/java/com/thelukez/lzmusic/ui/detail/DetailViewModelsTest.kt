@@ -43,6 +43,53 @@ class DetailViewModelsTest {
         assertNull(vm.uiState.value.album)
     }
 
+    /**
+     * Phone bug: after a tag edit, MediaStore filed the album's songs under a new album ID, so the open album screen
+     * found no album until it was reopened. The screen follows its songs to their new album instead.
+     */
+    @Test fun albumFollowsItsSongsToANewAlbumId() = runTest(main.dispatcher) {
+        val before = listOf(song(1, albumId = 10), song(2, albumId = 10))
+        val after = before.map { it.copy(albumId = 20, albumArtist = "Shakira") }
+        val repo = FakeLibraryRepository().apply {
+            albumFlow[10] = MutableStateFlow(com.thelukez.lzmusic.testing.album(10))
+            albumSongsFlow[10] = MutableStateFlow(before)
+            albumFlow[20] = MutableStateFlow(com.thelukez.lzmusic.testing.album(20))
+            albumSongsFlow[20] = MutableStateFlow(after)
+            songsFlow.value = before
+        }
+        val vm = AlbumDetailViewModel(10, repo, FakePlayerConnection(), FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        assertEquals(10L, vm.uiState.value.album?.id)
+
+        repo.songsFlow.value = after
+        repo.albumFlow.getValue(10).value = null
+        repo.albumSongsFlow.getValue(10).value = emptyList()
+        advanceUntilIdle()
+
+        assertEquals(20L, vm.uiState.value.album?.id)
+        assertEquals(after, vm.uiState.value.songs)
+    }
+
+    @Test fun albumWhoseSongsAreGoneStaysMissing() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply {
+            albumFlow[10] = MutableStateFlow(com.thelukez.lzmusic.testing.album(10))
+            albumSongsFlow[10] = MutableStateFlow(listOf(song(1, albumId = 10)))
+            songsFlow.value = listOf(song(1, albumId = 10))
+        }
+        val vm = AlbumDetailViewModel(10, repo, FakePlayerConnection(), FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+
+        repo.songsFlow.value = emptyList()
+        repo.albumFlow.getValue(10).value = null
+        repo.albumSongsFlow.getValue(10).value = emptyList()
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.isLoaded)
+        assertNull(vm.uiState.value.album)
+    }
+
     @Test fun unknownArtistKeyLoadsSongs() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply {
             artistSongsFlow[""] = MutableStateFlow(listOf(song(1, artist = null)))

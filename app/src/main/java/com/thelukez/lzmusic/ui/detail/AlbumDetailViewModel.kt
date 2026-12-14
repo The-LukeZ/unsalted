@@ -12,9 +12,14 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
 data class AlbumDetailUiState(
@@ -41,15 +46,46 @@ data class AlbumDetailUiState(
 @HiltViewModel(assistedFactory = AlbumDetailViewModel.Factory::class)
 class AlbumDetailViewModel @AssistedInject constructor(
     @Assisted albumId: Long,
-    repo: LibraryRepository,
+    private val repo: LibraryRepository,
     private val player: PlayerConnection,
     favorites: FavoritesRepository,
 ) : ViewModel() {
 
-    val uiState: StateFlow<AlbumDetailUiState> =
-        combine(repo.album(albumId), repo.albumSongs(albumId), favorites.favoriteIds) { album, songs, favoriteIds ->
-            AlbumDetailUiState(album = album, songs = songs, isLoaded = true, favoriteIds = favoriteIds)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlbumDetailUiState())
+    /** The album shown: the one opened, or the one its songs moved to (see [followSongs]). */
+    private val shownAlbumId = MutableStateFlow(albumId)
+
+    /** The songs the album showed last, so the screen can follow them when the album ID goes away. */
+    private var lastSongIds: List<Long> = emptyList()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val uiState: StateFlow<AlbumDetailUiState> = shownAlbumId
+        .flatMapLatest { id ->
+            combine(repo.album(id), repo.albumSongs(id), favorites.favoriteIds) { album, songs, favoriteIds ->
+                AlbumDetailUiState(album = album, songs = songs, isLoaded = true, favoriteIds = favoriteIds)
+            }
+        }
+        .filter { state -> !(state.album == null && followSongs()) }
+        .onEach { state -> if (state.songs.isNotEmpty()) lastSongIds = state.songs.map { it.id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlbumDetailUiState())
+
+    /**
+     * A tag edit (album or album artist) can make MediaStore file the album's songs under a new album ID, and the
+     * sync then empties this one. When the songs shown last are still in the library under another album, show
+     * that album instead (the one most of them are in). Returns true when it switched.
+     */
+    private suspend fun followSongs(): Boolean {
+        if (lastSongIds.isEmpty()) return false
+        val movedTo = repo.songsByIds(lastSongIds)
+            .map { it.albumId }
+            .filter { it != shownAlbumId.value }
+            .groupingBy { it }
+            .eachCount()
+            .maxByOrNull { it.value }
+            ?.key
+            ?: return false
+        shownAlbumId.value = movedTo
+        return true
+    }
 
     fun play(index: Int = 0) = player.playSongs(uiState.value.songs, index)
 
