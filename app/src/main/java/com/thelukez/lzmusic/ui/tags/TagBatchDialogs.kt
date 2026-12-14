@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.tags
 
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,9 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -48,10 +51,15 @@ class TagBatchViewModel @Inject constructor(private val coordinator: TagEditCoor
     fun dismissSummary() = coordinator.dismissSummary()
 }
 
+/** A batch with problems is summed up in a dialog; a clean one only in a toast that goes away by itself. */
+val TagBatchState.Finished.needsSummaryDialog: Boolean
+    get() = problems.isNotEmpty()
+
 /**
  * App-wide view of a tag edit batch: a progress banner above the mini-player while it runs (only the banner
- * itself takes touches, so the rest of the app stays usable) with the screen kept on, then a summary dialog. [playerVisible] and
- * [bottomBarHeight] place the banner like the docked mini-player is placed.
+ * itself takes touches, so the rest of the app stays usable) with the screen kept on, then the result: a toast
+ * when every song was saved, a summary dialog when there were problems. [playerVisible] and [bottomBarHeight]
+ * place the banner like the docked mini-player is placed.
  */
 @Composable
 fun TagBatchDialogs(
@@ -77,7 +85,15 @@ fun TagBatchDialogs(
         }
     }
 
-    (state as? TagBatchState.Finished)?.let { finished ->
+    val finished = state as? TagBatchState.Finished
+    val context = LocalContext.current
+    LaunchedEffect(finished) {
+        if (finished == null || finished.needsSummaryDialog) return@LaunchedEffect
+        val text = context.resources.getQuantityString(R.plurals.tag_batch_saved, finished.succeeded, finished.succeeded)
+        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        viewModel.dismissSummary()
+    }
+    if (finished != null && finished.needsSummaryDialog) {
         SummaryDialog(finished, onDismiss = viewModel::dismissSummary)
     }
 }
