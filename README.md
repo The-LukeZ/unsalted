@@ -68,7 +68,32 @@ The following plans are TBD:
 - Long titles and artist names scroll and fade out at the right edge, in the mini-player and on Now Playing. Text that fits stays still.
 - The playing song is highlighted in song lists (All songs, albums, playlists, search): a tint, an accent title and three bars that move while playing and stand still while paused.
 - Now Playing: artwork lower, seek bar right above the controls, and a compact Queue button last with a 16 dp gap below it. The controls are one joined bar with a taller white Play block in the middle (chosen from HTML mockups).
+- Drag down anywhere on Now Playing to close it. The content scrolls first; leftover drag moves the sheet. Letting go past 35 % of the way closes it (or opens it from the mini-player), also after holding still.
 - Checked on the phone, including the largest font size.
+
+## Small issues (Plan 5)
+
+None of these block use. Each one gets its own run later.
+
+### Behavior
+
+- While a song plays, the playing row in song lists redraws every frame (some battery use).
+- A long title does not restart scrolling when the next song has the same title or artist.
+- In narrow landscape windows (split screen) the Now Playing control buttons drop below 48 dp.
+- A playing row that is not selected during selection mode does not announce "Now playing" to TalkBack.
+- The playing-song highlight fades in on the first frame instead of being there from the start.
+- Grabbing the Now Playing sheet while it is still settling jitters briefly (the settle animation and the finger both move it until release).
+- A mouse wheel or trackpad scroll at the top of Now Playing pulls the sheet, and nothing settles it, so it can stay half open.
+- If a drag still holds the sheet when Now Playing disappears, it can cancel the step that marks the sheet as closed (narrow, unconfirmed race; the step runs at default priority).
+
+### Code and tests
+
+- `longTitleIsShownWhole` would also pass if the title were cut off with "…" (accessibility text always holds the full title).
+- The imports in `AlbumDetailScreen.kt` are out of order.
+- The helper that marks the sheet as closed (`SheetNestedScroll.kt`) copies foundation's `snapTo` extension, and its KDoc wrongly says `snapTo` does not exist.
+- Missing tests: seek-bar swipes (a vertical swipe must not seek, a horizontal one must not move the sheet), the landscape layout, a fling released at the top keeps the sheet open, the closed end of the drag, and the `PlayerLayer` wiring of the "mark as closed" step.
+- `RecordingConnection` in `NowPlayingScreenTest` does not filter by input source; add a comment.
+- `dispatchRawDelta` has no guard against an invalid (NaN) sheet position (not reachable today).
 
 ## Tag editing notes (Plan 4)
 
