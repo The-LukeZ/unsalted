@@ -1,12 +1,13 @@
 package com.thelukez.lzmusic.ui.player
 
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -38,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 class NowPlayingScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show(fontScale: Float = 1f, dragModifier: Modifier = Modifier) {
+    private fun show(fontScale: Float = 1f, nestedScrollConnection: NestedScrollConnection? = null) {
         val state = PlayerUiState(
             current = QueueItem(7, "Song", "Artist", "Album", 1, "artist", 180_000),
             isPlaying = true,
@@ -59,26 +61,73 @@ class NowPlayingScreenTest {
                         onOpenQueue = {},
                         onOpenSheet = {},
                         onOpenSleepTimer = {},
-                        dragModifier = dragModifier,
+                        nestedScrollConnection = nestedScrollConnection,
                     )
                 }
             }
         }
     }
 
-    @Test fun titleRowIsACollapseDragRegion() {
-        var dragged = 0f
-        show(
-            dragModifier = Modifier.draggable(
-                DraggableState { dragged += it },
-                Orientation.Vertical,
-            ),
+    /** A connection that takes every leftover downward drag, as the sheet does, and counts it. */
+    private class RecordingConnection : NestedScrollConnection {
+        var pulled = 0f
+
+        override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+            pulled += available.y
+            return available
+        }
+    }
+
+    @Test fun downwardDragAnywhereReachesTheSheet() {
+        val sheet = RecordingConnection()
+        show(nestedScrollConnection = sheet)
+        // The artwork sits above the title row with a 24 dp gap; aim at the middle of it.
+        val titleTop = compose.onNodeWithText("Song").getBoundsInRoot().top
+        val targets = listOf<Pair<String, () -> Unit>>(
+            "title" to { compose.onNodeWithText("Song").performTouchInput { swipeDown() } },
+            "artwork" to {
+                compose.onRoot().performTouchInput {
+                    val y = (titleTop - 24.dp - 150.dp).toPx()
+                    swipeDown(startY = y, endY = y + 120.dp.toPx())
+                }
+            },
+            "seek bar" to { compose.onNodeWithContentDescription("Seek bar").performTouchInput { swipeDown() } },
+            "queue button" to { compose.onNodeWithText("Queue").performTouchInput { swipeDown() } },
         )
-        compose.onNodeWithText("Song").performTouchInput { swipeDown() }
-        assertTrue("title drag $dragged", dragged > 0f)
-        dragged = 0f
-        compose.onNodeWithText("Artist").performTouchInput { swipeDown() }
-        assertTrue("artist drag $dragged", dragged > 0f)
+        for ((name, swipe) in targets) {
+            sheet.pulled = 0f
+            swipe()
+            compose.waitForIdle()
+            assertTrue("$name drag ${sheet.pulled}", sheet.pulled > 0f)
+        }
+    }
+
+    // A shorter screen, so the content overflows at 2x font and really scrolls.
+    @Config(qualifiers = "w412dp-h600dp")
+    @Test fun largeFontScrollsBeforeTheSheet() {
+        val sheet = RecordingConnection()
+        show(fontScale = 2f, nestedScrollConnection = sheet)
+        val column = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        val scrollPx = { column.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() }
+        compose.onNodeWithText("Queue").performScrollTo()
+        val scrolledBy = scrollPx()
+        assertTrue("scrolled by $scrolledBy", scrolledBy > 8f)
+        // A swipe shorter than the scroll offset only scrolls the content back up; the sheet stays put.
+        compose.onNodeWithText("Queue").performTouchInput {
+            val y = centerY
+            swipeDown(startY = y, endY = y + scrolledBy / 2)
+        }
+        compose.waitForIdle()
+        assertTrue("content scrolled back up", scrollPx() < scrolledBy)
+        assertEquals(0f, sheet.pulled, 0f)
+        // Keep going: the content reaches its top and the rest pulls the sheet.
+        repeat(10) {
+            if (sheet.pulled == 0f) {
+                compose.onRoot().performTouchInput { swipeDown() }
+                compose.waitForIdle()
+            }
+        }
+        assertTrue("sheet drag ${sheet.pulled}", sheet.pulled > 0f)
     }
 
     @Test fun queueIsLastWithSmallGap() {

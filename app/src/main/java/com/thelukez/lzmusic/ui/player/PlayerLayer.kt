@@ -68,7 +68,7 @@ private val SheetStateSaver = Saver<AnchoredDraggableState<PlayerSheetValue>, Bo
 
 /**
  * Full-size overlay above the navigation host. Collapsed, a [MiniPlayer] docks above the
- * navigation bar; swipe it up (or tap it) to expand, swipe down on Now Playing (except the seek bar and title) or
+ * navigation bar; swipe it up (or tap it) to expand, swipe down anywhere on Now Playing or
  * press back to collapse. Draws nothing while no song is loaded.
  *
  * [bottomBarHeight] is the height of a screen bottom bar under the mini-player (the Library tabs,
@@ -203,13 +203,20 @@ private fun PlayerSheet(
         // The queue belongs to the expanded player; closing the player closes it too.
         LaunchedEffect(showNowPlaying) { if (!showNowPlaying) showQueue = false }
 
-        // Drag only from the mini-player and the regions of Now Playing that NowPlayingScreen marks
-        // (top bar, artwork, controls and below), so the seek bar never competes with the sheet.
+        // The sheet's own drag: the mini-player and, in landscape, the Now Playing artwork use it. The
+        // rest of Now Playing reaches the sheet through the nested-scroll connection instead, so a
+        // drag down anywhere collapses it while the scrolling content (large font) scrolls first.
+        val flingBehavior = AnchoredDraggableDefaults.flingBehavior(sheetState, positionalThreshold = { it * 0.5f })
         val dragModifier = Modifier.anchoredDraggable(
             state = sheetState,
             orientation = Orientation.Vertical,
-            flingBehavior = AnchoredDraggableDefaults.flingBehavior(sheetState, positionalThreshold = { it * 0.5f }),
+            flingBehavior = flingBehavior,
         )
+        val sheetScroll = remember(sheetState, flingBehavior) {
+            sheetNestedScrollConnection(sheetState) { velocityY ->
+                scope.launch { sheetState.settleWith(flingBehavior, velocityY) }
+            }
+        }
 
         // Collapsed, the sheet's part below the mini-player is cut off so the bottom bar under it shows;
         // it is uncovered gradually while the sheet expands, so Now Playing still fills the screen.
@@ -255,6 +262,7 @@ private fun PlayerSheet(
                         onOpenSleepTimer = { showSleepTimer = true },
                         modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
                         dragModifier = dragModifier,
+                        nestedScrollConnection = sheetScroll,
                     )
                     if (showQueue) {
                         QueueScreen(onBack = { showQueue = false })

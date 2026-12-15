@@ -36,6 +36,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -70,12 +72,12 @@ data class NowPlayingActions(
  * The controls sit low: free height is split between a gap above the artwork and a gap between the
  * title row and the seek bar, and Queue comes last with a 16 dp margin below it.
  *
- * [dragModifier] is the sheet's collapse drag. It goes on everything except the seek bar, whose
- * drag only seeks: the top bar, the artwork, the title row, the gaps around them, and the region
- * from the playback controls down. While the content overflows and scrolls (large font, landscape)
- * the title row, the gap above the seek bar, the controls region and the landscape top bar give up
- * the drag so they can scroll; the portrait top bar, the gap above the artwork and the artwork keep
- * it, and the landscape artwork sits outside the scroll.
+ * A vertical drag anywhere on the screen collapses the sheet. [nestedScrollConnection] is the sheet's
+ * connection: it sits above the scrolling column, so the content scrolls first (when a large font
+ * makes it overflow) and the rest of a downward drag, from the content's top, pulls the sheet down.
+ * The seek bar only reacts to horizontal drags, so a vertical drag that starts on it collapses too.
+ * [dragModifier] is the sheet's own drag; it stays only on the landscape artwork, which sits outside
+ * the scroll.
  * [backgroundColor] is the animated album color, so the gradient fades on song change.
  * [positionMs] is read inside the seek bar only, [sleepRemainingMs] inside the sleep-timer indicator only.
  */
@@ -92,6 +94,7 @@ fun NowPlayingScreen(
     onOpenSleepTimer: () -> Unit,
     modifier: Modifier = Modifier,
     dragModifier: Modifier = Modifier,
+    nestedScrollConnection: NestedScrollConnection? = null,
 ) {
     val current = state.current ?: return
     val gradient = Brush.verticalGradient(
@@ -129,13 +132,12 @@ fun NowPlayingScreen(
             modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
-    val playbackRegion: @Composable (Modifier) -> Unit = { regionModifier ->
+    val playbackRegion: @Composable () -> Unit = {
         PlaybackRegion(
             isPlaying = state.isPlaying,
             playMode = state.playMode,
             actions = actions,
             onOpenQueue = onOpenQueue,
-            modifier = regionModifier,
         )
     }
 
@@ -149,9 +151,8 @@ fun NowPlayingScreen(
         // scrolls when a large font size makes it taller.
         val screenHeight = maxHeight
         val scrollState = rememberScrollState()
-        // A drag node inside the scrolling column would win every vertical drag in its region, so
-        // while the content overflows (large font, landscape) those regions scroll instead.
-        val scrollAwareDrag = if (isContentScrollable(scrollState.maxValue)) Modifier else dragModifier
+        // Above the scrolling column, so its scroll offers the leftover drag to the sheet.
+        val sheetScroll = if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier
         if (isLandscapeLayout(maxWidth, maxHeight)) {
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
@@ -167,40 +168,36 @@ fun NowPlayingScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .then(sheetScroll)
                         .verticalScroll(scrollState),
                 ) {
                     Column(modifier = Modifier.heightIn(min = screenHeight)) {
-                        Column(modifier = scrollAwareDrag) {
-                            topBar()
-                            trackInfo()
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        Spacer(Modifier.weight(1f).then(scrollAwareDrag))
+                        topBar()
+                        trackInfo()
+                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.weight(1f))
                         seekBar()
-                        playbackRegion(scrollAwareDrag)
+                        playbackRegion()
                     }
                 }
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
+            Column(modifier = Modifier.fillMaxSize().then(sheetScroll).verticalScroll(scrollState)) {
                 Column(modifier = Modifier.heightIn(min = screenHeight)) {
-                    Column(modifier = dragModifier) { topBar() }
-                    Spacer(Modifier.weight(1f).then(dragModifier))
+                    topBar()
+                    Spacer(Modifier.weight(1f))
                     artwork(
                         Modifier
-                            .then(dragModifier)
                             .padding(horizontal = 24.dp)
                             .fillMaxWidth()
                             .aspectRatio(1f),
                     )
-                    Column(modifier = scrollAwareDrag) {
-                        Spacer(Modifier.height(24.dp))
-                        trackInfo()
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    Spacer(Modifier.weight(1f).then(scrollAwareDrag))
+                    Spacer(Modifier.height(24.dp))
+                    trackInfo()
+                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.weight(1f))
                     seekBar()
-                    playbackRegion(scrollAwareDrag)
+                    playbackRegion()
                 }
             }
         }
@@ -245,16 +242,15 @@ private fun TrackInfoRow(
     }
 }
 
-/** Playback controls, then a compact tonal Queue button. The caller's [modifier] makes it a drag region. */
+/** Playback controls, then a compact tonal Queue button. */
 @Composable
 private fun PlaybackRegion(
     isPlaying: Boolean,
     playMode: PlayMode,
     actions: NowPlayingActions,
     onOpenQueue: () -> Unit,
-    modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp))
         PlayerControls(
             isPlaying = isPlaying,

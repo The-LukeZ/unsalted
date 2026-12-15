@@ -20,15 +20,4 @@ class NowPlayingLayoutTest {
     fun squareIsPortrait() {
         assertFalse(isLandscapeLayout(500.dp, 500.dp))
     }
-
-    @Test
-    fun overflowingContentIsScrollable() {
-        assertTrue(isContentScrollable(1))
-        assertTrue(isContentScrollable(Int.MAX_VALUE))
-    }
-
-    @Test
-    fun fittingContentIsNotScrollable() {
-        assertFalse(isContentScrollable(0))
-    }
 }
