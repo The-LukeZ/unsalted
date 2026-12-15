@@ -256,7 +256,7 @@ private fun PlaybackRegion(
             isPlaying = isPlaying,
             playMode = playMode,
             actions = actions,
-            modifier = Modifier.padding(horizontal = 8.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
         Spacer(Modifier.height(16.dp))
         FilledTonalButton(

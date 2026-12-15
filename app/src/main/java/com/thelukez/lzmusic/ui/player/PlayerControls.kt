@@ -1,15 +1,20 @@
 package com.thelukez.lzmusic.ui.player
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.FilledIconButton
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -22,12 +27,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.playback.PlayMode
@@ -105,7 +115,19 @@ fun SeekBar(
     }
 }
 
-/** Shuffle, previous, play/pause, next, repeat. Shuffle and repeat are tinted while active. */
+/** Side segment height and the taller Play block's height, in the stepped control bar. */
+private val SideHeight = 56.dp
+private val PlayHeight = 80.dp
+private val OuterCorner = 16.dp
+private val PlayCorner = 12.dp
+
+/** Play is this many times as wide as one side segment (108 : 68 in the mockup). */
+private const val PLAY_WEIGHT = 108f / 68f
+
+/**
+ * Shuffle, previous, play/pause, next, repeat as one joined bar: four 56 dp side segments with a
+ * taller 80 dp Play block stepping out of the middle. Shuffle and repeat are tinted while active.
+ */
 @Composable
 fun PlayerControls(
     isPlaying: Boolean,
@@ -115,62 +137,91 @@ fun PlayerControls(
 ) {
     val active = MaterialTheme.colorScheme.primary
     val shuffleState = stringResource(if (playMode.shuffle) R.string.state_on else R.string.state_off)
+    val (repeatIcon, repeatLabel) = when (playMode.repeat) {
+        RepeatMode.Off -> R.drawable.ic_repeat to R.string.button_repeat_off
+        RepeatMode.All -> R.drawable.ic_repeat to R.string.button_repeat_all
+        RepeatMode.One -> R.drawable.ic_repeat_one to R.string.button_repeat_one
+    }
     Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        modifier = modifier.fillMaxWidth().height(PlayHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(
+        ControlSegment(
+            icon = R.drawable.ic_shuffle,
+            label = stringResource(R.string.shuffle),
+            tint = if (playMode.shuffle) active else OnDarkVariant,
+            shape = RoundedCornerShape(topStart = OuterCorner, bottomStart = OuterCorner),
             onClick = actions.onToggleShuffle,
-            modifier = Modifier.semantics { stateDescription = shuffleState },
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_shuffle),
-                contentDescription = stringResource(R.string.shuffle),
-                tint = if (playMode.shuffle) active else OnDarkVariant,
-            )
-        }
-        IconButton(onClick = actions.onPrevious, modifier = Modifier.size(64.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_skip_previous),
-                contentDescription = stringResource(R.string.previous),
-                tint = OnDark,
-                modifier = Modifier.size(40.dp),
-            )
-        }
-        FilledIconButton(
+            modifier = Modifier.weight(1f).semantics { stateDescription = shuffleState },
+        )
+        Spacer(Modifier.width(2.dp))
+        ControlSegment(
+            icon = R.drawable.ic_skip_previous,
+            label = stringResource(R.string.previous),
+            tint = OnDark,
+            iconSize = 32.dp,
+            shape = RectangleShape,
+            onClick = actions.onPrevious,
+            modifier = Modifier.weight(1f),
+        )
+        ControlSegment(
+            icon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+            label = stringResource(if (isPlaying) R.string.pause else R.string.play),
+            tint = Color.Black,
+            iconSize = 44.dp,
+            height = PlayHeight,
+            container = OnDark,
+            shape = RoundedCornerShape(PlayCorner),
             onClick = actions.onTogglePlayPause,
-            modifier = Modifier.size(72.dp),
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = OnDark,
-                contentColor = Color.Black,
-            ),
-        ) {
-            Icon(
-                painter = painterResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
-                modifier = Modifier.size(40.dp),
-            )
-        }
-        IconButton(onClick = actions.onNext, modifier = Modifier.size(64.dp)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_skip_next),
-                contentDescription = stringResource(R.string.next),
-                tint = OnDark,
-                modifier = Modifier.size(40.dp),
-            )
-        }
-        IconButton(onClick = actions.onCycleRepeat) {
-            val (icon, label) = when (playMode.repeat) {
-                RepeatMode.Off -> R.drawable.ic_repeat to R.string.button_repeat_off
-                RepeatMode.All -> R.drawable.ic_repeat to R.string.button_repeat_all
-                RepeatMode.One -> R.drawable.ic_repeat_one to R.string.button_repeat_one
-            }
-            Icon(
-                painter = painterResource(icon),
-                contentDescription = stringResource(label),
-                tint = if (playMode.repeat != RepeatMode.Off) active else OnDarkVariant,
-            )
-        }
+            modifier = Modifier.weight(PLAY_WEIGHT),
+        )
+        ControlSegment(
+            icon = R.drawable.ic_skip_next,
+            label = stringResource(R.string.next),
+            tint = OnDark,
+            iconSize = 32.dp,
+            shape = RectangleShape,
+            onClick = actions.onNext,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(2.dp))
+        ControlSegment(
+            icon = repeatIcon,
+            label = stringResource(repeatLabel),
+            tint = if (playMode.repeat != RepeatMode.Off) active else OnDarkVariant,
+            shape = RoundedCornerShape(topEnd = OuterCorner, bottomEnd = OuterCorner),
+            onClick = actions.onCycleRepeat,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/** One clickable part of the control bar. */
+@Composable
+private fun ControlSegment(
+    @DrawableRes icon: Int,
+    label: String,
+    tint: Color,
+    shape: Shape,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 28.dp,
+    height: Dp = SideHeight,
+    container: Color = OnDark.copy(alpha = 0.14f),
+) {
+    Box(
+        modifier = modifier
+            .height(height)
+            .clip(shape)
+            .background(container)
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = label,
+            tint = tint,
+            modifier = Modifier.size(iconSize),
+        )
     }
 }

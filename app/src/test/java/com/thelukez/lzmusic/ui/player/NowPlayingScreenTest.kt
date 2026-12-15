@@ -92,10 +92,45 @@ class NowPlayingScreenTest {
         assertTrue(queue.right - queue.left < (root.right - root.left) / 2)
     }
 
-    @Test fun previousAndNextAre64dp() {
+    private val controls = listOf("Shuffle", "Previous", "Pause", "Next", "Repeat off")
+
+    @Test fun playIsATallerBlockBetweenEqualSideSegments() {
         show()
-        compose.onNodeWithContentDescription("Previous").assertHeightIsEqualTo(64.dp).assertWidthIsEqualTo(64.dp)
-        compose.onNodeWithContentDescription("Next").assertHeightIsEqualTo(64.dp).assertWidthIsEqualTo(64.dp)
+        val sides = controls - "Pause"
+        val sideWidth = compose.onNodeWithContentDescription("Previous").getBoundsInRoot().let { it.right - it.left }
+        for (label in sides) {
+            val node = compose.onNodeWithContentDescription(label)
+                .assertHeightIsEqualTo(56.dp)
+                .assertHasClickAction()
+            // Weighted widths round to whole pixels, so neighbours can differ by one.
+            val width = node.getBoundsInRoot().let { it.right - it.left }
+            assertTrue("$label width $width", width >= sideWidth - 1.dp && width <= sideWidth + 1.dp)
+        }
+        val play = compose.onNodeWithContentDescription("Pause")
+        play.assertHeightIsEqualTo(80.dp).assertHasClickAction()
+        val playBounds = play.getBoundsInRoot()
+        assertTrue(playBounds.right - playBounds.left > sideWidth)
+    }
+
+    @Test fun controlSegmentsAreJoined() {
+        show()
+        val bounds = controls.map { compose.onNodeWithContentDescription(it).getBoundsInRoot() }
+        // A thin gap between the outer pairs; Play touches Previous and Next.
+        val expected = listOf(2.dp, 0.dp, 0.dp, 2.dp)
+        bounds.zipWithNext().zip(expected).forEach { (pair, want) ->
+            val gap = pair.second.left - pair.first.right
+            assertTrue("gap $gap, want $want", gap >= want - 0.5.dp && gap <= want + 0.5.dp)
+        }
+    }
+
+    @Test fun controlBarSpansTheWidthWithMargins() {
+        show()
+        val root = compose.onRoot().getBoundsInRoot()
+        val shuffle = compose.onNodeWithContentDescription("Shuffle").getBoundsInRoot()
+        val repeat = compose.onNodeWithContentDescription("Repeat off").getBoundsInRoot()
+        for (margin in listOf(shuffle.left - root.left, root.right - repeat.right)) {
+            assertTrue("margin $margin", margin >= 15.5.dp && margin <= 16.5.dp)
+        }
     }
 
     @Test fun queueButtonReachableAtLargeFont() {
