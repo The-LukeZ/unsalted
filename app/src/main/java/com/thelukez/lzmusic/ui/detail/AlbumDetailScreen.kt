@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.detail
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -38,6 +40,8 @@ import com.thelukez.lzmusic.domain.model.Album
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.ui.components.ArtworkImage
 import com.thelukez.lzmusic.ui.components.FavoriteMarker
+import com.thelukez.lzmusic.ui.components.PlayingIndicator
+import com.thelukez.lzmusic.ui.components.RowPlayback
 import com.thelukez.lzmusic.ui.components.RowSelection
 import com.thelukez.lzmusic.ui.components.SongSelection
 import com.thelukez.lzmusic.ui.components.SwipeToQueueRow
@@ -48,6 +52,7 @@ import com.thelukez.lzmusic.ui.components.formatDuration
 import com.thelukez.lzmusic.ui.components.rememberEditTagsOfSongs
 import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 import com.thelukez.lzmusic.ui.components.rememberSongOptions
+import com.thelukez.lzmusic.ui.components.rememberRowPlayback
 import com.thelukez.lzmusic.ui.components.songRowInteraction
 
 @Composable
@@ -213,11 +218,12 @@ internal fun TrackRow(
         onSelect = onSelect,
         isFavorite = isFavorite,
     )
+    val playback = rememberRowPlayback(song.id)
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier, enabled = selection == null) { swipeModifier ->
         Row(
             modifier = swipeModifier
                 .fillMaxWidth()
-                .songRowInteraction(selection, onClick = onClick, onOpenOptions = openOptions)
+                .songRowInteraction(selection, onClick = onClick, onOpenOptions = openOptions, playback = playback)
                 .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -228,6 +234,10 @@ internal fun TrackRow(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.widthIn(min = 28.dp).size(20.dp),
                 )
+            } else if (playback != RowPlayback.None) {
+                Box(Modifier.widthIn(min = 28.dp), contentAlignment = Alignment.CenterEnd) {
+                    PlayingIndicator(playback)
+                }
             } else {
                 Text(
                     text = song.trackNumber?.toString() ?: "",
@@ -243,6 +253,7 @@ internal fun TrackRow(
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.bodyLarge,
+                    color = if (playback != RowPlayback.None) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

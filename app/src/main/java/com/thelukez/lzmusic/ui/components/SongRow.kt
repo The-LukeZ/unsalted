@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -18,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,14 +51,25 @@ internal fun Modifier.songRowInteraction(
     selection: RowSelection?,
     onClick: () -> Unit,
     onOpenOptions: () -> Unit,
+    playback: RowPlayback = RowPlayback.None,
 ): Modifier {
     val optionsLabel = stringResource(R.string.song_options)
     val checkedState = selection?.let {
         stringResource(if (it.selected) R.string.row_selected else R.string.row_not_selected)
     }
+    val nowPlayingState = stringResource(R.string.row_now_playing)
+    // The playing tint fades in and out; a selected row shows the selection colour instead.
+    val playingTint by animateColorAsState(
+        targetValue = if (playback != RowPlayback.None) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+        } else {
+            Color.Transparent
+        },
+        label = "playingTint",
+    )
     return this
         .background(
-            if (selection?.selected == true) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+            if (selection?.selected == true) MaterialTheme.colorScheme.secondaryContainer else playingTint,
         )
         .combinedClickable(
             onLongClickLabel = if (selection == null) optionsLabel else null,
@@ -64,10 +77,14 @@ internal fun Modifier.songRowInteraction(
             onClick = selection?.onToggle ?: onClick,
         )
         .then(
-            if (selection == null) Modifier else Modifier.semantics {
-                role = Role.Checkbox
-                toggleableState = ToggleableState(selection.selected)
-                stateDescription = checkedState.orEmpty()
+            when {
+                selection != null -> Modifier.semantics {
+                    role = Role.Checkbox
+                    toggleableState = ToggleableState(selection.selected)
+                    stateDescription = checkedState.orEmpty()
+                }
+                playback != RowPlayback.None -> Modifier.semantics { stateDescription = nowPlayingState }
+                else -> Modifier
             },
         )
 }
@@ -98,11 +115,12 @@ fun SongRow(
     val openOptions = rememberSongOptions(
         song, onAddToQueue, onOpenAlbum, onOpenArtist, onSelect, onRemoveFromPlaylist, isFavorite = isFavorite,
     )
+    val playback = rememberRowPlayback(song.id)
     SwipeToQueueRow(onAddToQueue = onAddToQueue, modifier = modifier, enabled = selection == null) { swipeModifier ->
         Row(
             modifier = swipeModifier
                 .fillMaxWidth()
-                .songRowInteraction(selection, onClick = onClick, onOpenOptions = openOptions)
+                .songRowInteraction(selection, onClick = onClick, onOpenOptions = openOptions, playback = playback)
                 .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -112,6 +130,17 @@ fun SongRow(
                     contentDescription = null,
                     modifier = Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)),
                 )
+                if (playback != RowPlayback.None && selection?.selected != true) {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.Black.copy(alpha = 0.4f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PlayingIndicator(playback, color = Color.White)
+                    }
+                }
                 if (selection?.selected == true) {
                     Icon(
                         painter = painterResource(R.drawable.ic_check),
@@ -130,6 +159,7 @@ fun SongRow(
                 Text(
                     text = song.title,
                     style = MaterialTheme.typography.bodyLarge,
+                    color = if (playback != RowPlayback.None) MaterialTheme.colorScheme.primary else Color.Unspecified,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

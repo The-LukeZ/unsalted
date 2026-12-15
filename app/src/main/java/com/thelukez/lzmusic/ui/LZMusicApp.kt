@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,8 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import com.thelukez.lzmusic.ui.components.LocalNowPlaying
+import com.thelukez.lzmusic.ui.components.NowPlayingMarker
 import com.thelukez.lzmusic.ui.components.ProvideEditTags
 import com.thelukez.lzmusic.ui.components.ProvideFavoriteToggle
 import com.thelukez.lzmusic.ui.detail.AlbumDetailScreen
@@ -90,6 +93,11 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
     val playerVisible by remember(playerViewModel) {
         playerViewModel.uiState.map { it.isVisible }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = playerViewModel.uiState.value.isVisible)
+    // The playing song for the song rows. The State itself is provided, never its value, so a song change
+    // recomposes only the rows whose highlight changes, not this nav host.
+    val nowPlaying = remember(playerViewModel) {
+        playerViewModel.uiState.map { NowPlayingMarker(it.current?.songId, it.isPlaying) }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = NowPlayingMarker())
     // Lists end above the mini-player, which replaces the navigation bar inset while it shows.
     // The padding modifier is always applied and only its value animates.
     val bottomInset by animateDpAsState(
@@ -109,83 +117,85 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
         label = "playerBottomBar",
     )
     Box(Modifier.fillMaxSize()) {
-        NavDisplay(
-            backStack = backStack,
-            // Never pops the root: with only the Library left, NavDisplay lets the back press leave the app.
-            onBack = { backStack.popAboveRoot() },
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
-            entryProvider = entryProvider {
-                entry<LibraryRoute> {
-                    LibraryScreen(
-                        onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                        onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                        onOpenFolder = { backStack.add(FolderRoute(it)) },
-                        onOpenPlaylist = { backStack.add(PlaylistRoute(it)) },
-                        onOpenSearch = { backStack.add(SearchRoute) },
-                        miniPlayerSpace = libraryMiniPlayerSpace,
-                        onBottomBarHeightChange = { libraryBarHeight = it },
-                    )
-                }
-                // Each screen closes only its own entry, so a repeated or late close (the back arrow tapped again
-                // while the screen slides out, a "playlist deleted" event) cannot pop another screen or the root.
-                entry<SearchRoute> {
-                    AbovePlayer(bottomInset) {
-                        SearchScreen(
-                            onBack = { backStack.popIfTop(SearchRoute) },
+        CompositionLocalProvider(LocalNowPlaying provides nowPlaying) {
+            NavDisplay(
+                backStack = backStack,
+                // Never pops the root: with only the Library left, NavDisplay lets the back press leave the app.
+                onBack = { backStack.popAboveRoot() },
+                entryDecorators = listOf(
+                    rememberSaveableStateHolderNavEntryDecorator(),
+                    rememberViewModelStoreNavEntryDecorator(),
+                ),
+                entryProvider = entryProvider {
+                    entry<LibraryRoute> {
+                        LibraryScreen(
                             onOpenAlbum = { backStack.add(AlbumRoute(it)) },
                             onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                        )
-                    }
-                }
-                entry<AlbumRoute> { route ->
-                    AbovePlayer(bottomInset) {
-                        AlbumDetailScreen(
-                            albumId = route.albumId,
-                            onBack = { backStack.popIfTop(route) },
-                            onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                        )
-                    }
-                }
-                entry<ArtistRoute> { route ->
-                    AbovePlayer(bottomInset) {
-                        ArtistDetailScreen(
-                            artistKey = route.artistKey,
-                            onBack = { backStack.popIfTop(route) },
-                            onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                        )
-                    }
-                }
-                entry<PlaylistRoute> { route ->
-                    AbovePlayer(bottomInset) {
-                        PlaylistDetailScreen(
-                            key = route.key,
-                            onBack = { backStack.popIfTop(route) },
-                            onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                            onOpenArtist = { backStack.add(ArtistRoute(it)) },
-                        )
-                    }
-                }
-                entry<FolderRoute> { route ->
-                    AbovePlayer(bottomInset) {
-                        FolderScreen(
-                            path = route.path,
-                            onBack = { backStack.popIfTop(route) },
                             onOpenFolder = { backStack.add(FolderRoute(it)) },
-                            onOpenAlbum = { backStack.add(AlbumRoute(it)) },
-                            onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                            onOpenPlaylist = { backStack.add(PlaylistRoute(it)) },
+                            onOpenSearch = { backStack.add(SearchRoute) },
+                            miniPlayerSpace = libraryMiniPlayerSpace,
+                            onBottomBarHeightChange = { libraryBarHeight = it },
                         )
                     }
-                }
-                entry<TagEditorRoute> { route ->
-                    AbovePlayer(bottomInset) {
-                        TagEditorScreen(draftKey = route.draftKey, onBack = { backStack.popIfTop(route) })
+                    // Each screen closes only its own entry, so a repeated or late close (the back arrow tapped again
+                    // while the screen slides out, a "playlist deleted" event) cannot pop another screen or the root.
+                    entry<SearchRoute> {
+                        AbovePlayer(bottomInset) {
+                            SearchScreen(
+                                onBack = { backStack.popIfTop(SearchRoute) },
+                                onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                                onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                            )
+                        }
                     }
-                }
-            },
-        )
+                    entry<AlbumRoute> { route ->
+                        AbovePlayer(bottomInset) {
+                            AlbumDetailScreen(
+                                albumId = route.albumId,
+                                onBack = { backStack.popIfTop(route) },
+                                onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                            )
+                        }
+                    }
+                    entry<ArtistRoute> { route ->
+                        AbovePlayer(bottomInset) {
+                            ArtistDetailScreen(
+                                artistKey = route.artistKey,
+                                onBack = { backStack.popIfTop(route) },
+                                onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                            )
+                        }
+                    }
+                    entry<PlaylistRoute> { route ->
+                        AbovePlayer(bottomInset) {
+                            PlaylistDetailScreen(
+                                key = route.key,
+                                onBack = { backStack.popIfTop(route) },
+                                onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                                onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                            )
+                        }
+                    }
+                    entry<FolderRoute> { route ->
+                        AbovePlayer(bottomInset) {
+                            FolderScreen(
+                                path = route.path,
+                                onBack = { backStack.popIfTop(route) },
+                                onOpenFolder = { backStack.add(FolderRoute(it)) },
+                                onOpenAlbum = { backStack.add(AlbumRoute(it)) },
+                                onOpenArtist = { backStack.add(ArtistRoute(it)) },
+                            )
+                        }
+                    }
+                    entry<TagEditorRoute> { route ->
+                        AbovePlayer(bottomInset) {
+                            TagEditorScreen(draftKey = route.draftKey, onBack = { backStack.popIfTop(route) })
+                        }
+                    }
+                },
+            )
+        }
         // Under the player layer, so the expanded Now Playing sheet covers the progress banner.
         TagBatchDialogs(playerVisible = playerVisible, bottomBarHeight = playerBottomBar)
         PlayerLayer(
