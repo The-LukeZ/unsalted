@@ -1,6 +1,10 @@
 package com.thelukez.lzmusic.ui.player
 
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.DraggableState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertHasClickAction
@@ -13,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.domain.model.QueueItem
@@ -32,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 class NowPlayingScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show(fontScale: Float = 1f) {
+    private fun show(fontScale: Float = 1f, dragModifier: Modifier = Modifier) {
         val state = PlayerUiState(
             current = QueueItem(7, "Song", "Artist", "Album", 1, "artist", 180_000),
             isPlaying = true,
@@ -53,10 +59,26 @@ class NowPlayingScreenTest {
                         onOpenQueue = {},
                         onOpenSheet = {},
                         onOpenSleepTimer = {},
+                        dragModifier = dragModifier,
                     )
                 }
             }
         }
+    }
+
+    @Test fun titleRowIsACollapseDragRegion() {
+        var dragged = 0f
+        show(
+            dragModifier = Modifier.draggable(
+                DraggableState { dragged += it },
+                Orientation.Vertical,
+            ),
+        )
+        compose.onNodeWithText("Song").performTouchInput { swipeDown() }
+        assertTrue("title drag $dragged", dragged > 0f)
+        dragged = 0f
+        compose.onNodeWithText("Artist").performTouchInput { swipeDown() }
+        assertTrue("artist drag $dragged", dragged > 0f)
     }
 
     @Test fun queueIsLastWithSmallGap() {
