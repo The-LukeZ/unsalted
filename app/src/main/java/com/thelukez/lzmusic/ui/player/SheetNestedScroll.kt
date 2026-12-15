@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -17,10 +18,30 @@ import androidx.compose.ui.unit.Velocity
  */
 internal const val SheetSettleThreshold = 0.35f
 
-/** The fling behavior for every drag that settles the sheet: its own drag and the nested scroll. */
+/**
+ * The fling behavior for every drag that settles the sheet: its own drag and the nested scroll.
+ *
+ * Foundation ignores the positional threshold at exactly 0 px/s and settles at the closest anchor
+ * (the 50 % midpoint). A finger held still before lifting reports exactly 0, so a zero release is
+ * given a 1 px/s push toward the other anchor, which brings the [SheetSettleThreshold] into play.
+ */
 @Composable
-internal fun rememberSheetFlingBehavior(state: AnchoredDraggableState<PlayerSheetValue>): TargetedFlingBehavior =
-    AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold = { it * SheetSettleThreshold })
+internal fun rememberSheetFlingBehavior(state: AnchoredDraggableState<PlayerSheetValue>): TargetedFlingBehavior {
+    val delegate = AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold = { it * SheetSettleThreshold })
+    return remember(state, delegate) {
+        object : TargetedFlingBehavior {
+            override suspend fun ScrollScope.performFling(
+                initialVelocity: Float,
+                onRemainingDistanceUpdated: (Float) -> Unit,
+            ): Float {
+                // Offsets grow toward Collapsed, so away from a settled Expanded is positive.
+                val towardOther = if (state.settledValue == PlayerSheetValue.Expanded) 1f else -1f
+                val velocity = if (initialVelocity == 0f) towardOther else initialVelocity
+                return with(delegate) { performFling(velocity, onRemainingDistanceUpdated) }
+            }
+        }
+    }
+}
 
 /**
  * Lets a vertical drag anywhere in a scrolling child move the player sheet. The content scrolls

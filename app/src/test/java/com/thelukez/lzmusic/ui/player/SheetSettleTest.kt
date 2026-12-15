@@ -13,44 +13,65 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-/** Where a slow release of the sheet settles, with the real state and fling behavior. */
+/** Where a release of the sheet settles, with the real state and fling behavior. */
 @RunWith(RobolectricTestRunner::class)
 class SheetSettleTest {
     @get:Rule val compose = createComposeRule()
 
-    private val state = AnchoredDraggableState(PlayerSheetValue.Expanded).also {
-        it.updateAnchors(
+    private lateinit var fling: FlingBehavior
+    private lateinit var scope: CoroutineScope
+
+    /**
+     * Starts the sheet at [from], drags it [travel] of the way toward the other anchor, releases it at
+     * [velocity] (px/s, toward that anchor) and returns where it settled.
+     */
+    private fun releasedAt(
+        travel: Float,
+        from: PlayerSheetValue = PlayerSheetValue.Expanded,
+        velocity: Float = 0f,
+    ): PlayerSheetValue {
+        val state = AnchoredDraggableState(from)
+        state.updateAnchors(
             DraggableAnchors {
                 PlayerSheetValue.Collapsed at 1000f
                 PlayerSheetValue.Expanded at 0f
             },
         )
-    }
-    private lateinit var fling: FlingBehavior
-    private lateinit var scope: CoroutineScope
-
-    /**
-     * Pulls the sheet [travel] of the way down, releases it at a crawl (1 px/s; exactly 0 would pick the
-     * closest anchor and skip the threshold) and returns where it settled.
-     */
-    private fun releasedAt(travel: Float): PlayerSheetValue {
+        val direction = if (from == PlayerSheetValue.Expanded) 1f else -1f
         compose.setContent {
             fling = rememberSheetFlingBehavior(state)
             scope = rememberCoroutineScope()
         }
         compose.runOnIdle {
-            state.dispatchRawDelta(1000f * travel)
-            scope.launch { state.settleWith(fling, 1f) }
+            state.dispatchRawDelta(direction * 1000f * travel)
+            scope.launch { state.settleWith(fling, direction * velocity) }
         }
         compose.waitForIdle()
         return state.currentValue
     }
 
     @Test fun releaseJustPastThirtyFivePercentCollapses() {
-        assertEquals(PlayerSheetValue.Collapsed, releasedAt(0.36f))
+        assertEquals(PlayerSheetValue.Collapsed, releasedAt(0.36f, velocity = 1f))
     }
 
     @Test fun releaseJustShortOfThirtyFivePercentReturnsToExpanded() {
+        assertEquals(PlayerSheetValue.Expanded, releasedAt(0.34f, velocity = 1f))
+    }
+
+    // A finger held still before lifting reports exactly 0 px/s; the threshold must still apply.
+    @Test fun stillReleaseJustPastThirtyFivePercentCollapses() {
+        assertEquals(PlayerSheetValue.Collapsed, releasedAt(0.36f))
+    }
+
+    @Test fun stillReleaseJustShortOfThirtyFivePercentReturnsToExpanded() {
         assertEquals(PlayerSheetValue.Expanded, releasedAt(0.34f))
+    }
+
+    @Test fun stillReleaseJustPastThirtyFivePercentUpExpands() {
+        assertEquals(PlayerSheetValue.Expanded, releasedAt(0.36f, from = PlayerSheetValue.Collapsed))
+    }
+
+    @Test fun stillReleaseJustShortOfThirtyFivePercentUpReturnsToCollapsed() {
+        assertEquals(PlayerSheetValue.Collapsed, releasedAt(0.34f, from = PlayerSheetValue.Collapsed))
     }
 }
