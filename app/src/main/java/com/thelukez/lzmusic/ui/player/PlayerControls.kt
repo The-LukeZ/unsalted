@@ -130,12 +130,12 @@ fun PlayerControls(
                 tint = if (playMode.shuffle) active else OnDarkVariant,
             )
         }
-        IconButton(onClick = actions.onPrevious, modifier = Modifier.size(56.dp)) {
+        IconButton(onClick = actions.onPrevious, modifier = Modifier.size(64.dp)) {
             Icon(
                 painter = painterResource(R.drawable.ic_skip_previous),
                 contentDescription = stringResource(R.string.previous),
                 tint = OnDark,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(40.dp),
             )
         }
         FilledIconButton(
@@ -152,12 +152,12 @@ fun PlayerControls(
                 modifier = Modifier.size(40.dp),
             )
         }
-        IconButton(onClick = actions.onNext, modifier = Modifier.size(56.dp)) {
+        IconButton(onClick = actions.onNext, modifier = Modifier.size(64.dp)) {
             Icon(
                 painter = painterResource(R.drawable.ic_skip_next),
                 contentDescription = stringResource(R.string.next),
                 tint = OnDark,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(40.dp),
             )
         }
         IconButton(onClick = actions.onCycleRepeat) {

@@ -28,7 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -67,11 +67,15 @@ data class NowPlayingActions(
  * The expanded player, in a portrait column or, when wider than tall, a landscape row (see
  * [isLandscapeLayout]). Both layouts use the same pieces and actions.
  *
- * [dragModifier] is the sheet's collapse drag. It goes on the top bar, the artwork and the region
- * from the playback controls down (including the empty space below), and never on the seek bar or
- * the title row: the seek bar drag only seeks. While the content overflows and scrolls (large font,
- * landscape) the controls region and the landscape top bar give up the drag so they can scroll;
- * the portrait top bar and artwork keep it, and the landscape artwork sits outside the scroll.
+ * The controls sit low: free height is split between a gap above the artwork and a gap between the
+ * title row and the seek bar, and Queue comes last with a 16 dp margin below it.
+ *
+ * [dragModifier] is the sheet's collapse drag. It goes on the top bar, the artwork, the empty
+ * space above the artwork and above the seek bar, and the region from the playback controls down,
+ * and never on the seek bar or the title row: the seek bar drag only seeks. While the content
+ * overflows and scrolls (large font, landscape) the gap above the seek bar, the controls region and
+ * the landscape top bar give up the drag so they can scroll; the portrait top bar, the gap above
+ * the artwork and the artwork keep it, and the landscape artwork sits outside the scroll.
  * [backgroundColor] is the animated album color, so the gradient fades on song change.
  * [positionMs] is read inside the seek bar only, [sleepRemainingMs] inside the sleep-timer indicator only.
  */
@@ -169,28 +173,30 @@ fun NowPlayingScreen(
                         Column(modifier = scrollAwareDrag) { topBar() }
                         trackInfo()
                         Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.weight(1f).then(scrollAwareDrag))
                         seekBar()
-                        playbackRegion(Modifier.weight(1f).then(scrollAwareDrag))
+                        playbackRegion(scrollAwareDrag)
                     }
                 }
             }
         } else {
             Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
                 Column(modifier = Modifier.heightIn(min = screenHeight)) {
-                    Column(modifier = dragModifier) {
-                        topBar()
-                        artwork(
-                            Modifier
-                                .padding(horizontal = 24.dp)
-                                .fillMaxWidth()
-                                .aspectRatio(1f),
-                        )
-                    }
+                    Column(modifier = dragModifier) { topBar() }
+                    Spacer(Modifier.weight(1f).then(dragModifier))
+                    artwork(
+                        Modifier
+                            .then(dragModifier)
+                            .padding(horizontal = 24.dp)
+                            .fillMaxWidth()
+                            .aspectRatio(1f),
+                    )
                     Spacer(Modifier.height(24.dp))
                     trackInfo()
                     Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.weight(1f).then(scrollAwareDrag))
                     seekBar()
-                    playbackRegion(Modifier.weight(1f).then(scrollAwareDrag))
+                    playbackRegion(scrollAwareDrag)
                 }
             }
         }
@@ -235,7 +241,7 @@ private fun TrackInfoRow(
     }
 }
 
-/** Playback controls and the queue button. The caller's [modifier] makes it a drag region. */
+/** Playback controls, then a compact tonal Queue button. The caller's [modifier] makes it a drag region. */
 @Composable
 private fun PlaybackRegion(
     isPlaying: Boolean,
@@ -252,16 +258,20 @@ private fun PlaybackRegion(
             actions = actions,
             modifier = Modifier.padding(horizontal = 8.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        TextButton(
+        Spacer(Modifier.height(16.dp))
+        FilledTonalButton(
             onClick = onOpenQueue,
-            colors = ButtonDefaults.textButtonColors(contentColor = OnDark),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = OnDark.copy(alpha = 0.12f),
+                contentColor = OnDark,
+            ),
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
             Icon(painter = painterResource(R.drawable.ic_queue_music), contentDescription = null)
             Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.queue))
         }
+        Spacer(Modifier.height(16.dp))
     }
 }
 

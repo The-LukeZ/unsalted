@@ -1,0 +1,105 @@
+package com.thelukez.lzmusic.ui.player
+
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsEqualTo
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.thelukez.lzmusic.domain.model.QueueItem
+import com.thelukez.lzmusic.ui.theme.LZMusicTheme
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Now Playing portrait layout: controls low, Queue last and compact, artwork pushed down a bit. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w412dp-h915dp")
+class NowPlayingScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun show(fontScale: Float = 1f) {
+        val state = PlayerUiState(
+            current = QueueItem(7, "Song", "Artist", "Album", 1, "artist", 180_000),
+            isPlaying = true,
+            durationMs = 180_000,
+        )
+        val actions = NowPlayingActions({}, {}, {}, {}, {}, {}, {})
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                LZMusicTheme {
+                    NowPlayingScreen(
+                        state = state,
+                        backgroundColor = Color.DarkGray,
+                        positionMs = { 0L },
+                        sleepRemainingMs = { null },
+                        actions = actions,
+                        onCollapse = {},
+                        onOpenQueue = {},
+                        onOpenSheet = {},
+                        onOpenSleepTimer = {},
+                    )
+                }
+            }
+        }
+    }
+
+    @Test fun queueIsLastWithSmallGap() {
+        show()
+        val root = compose.onRoot().getBoundsInRoot()
+        val queue = compose.onNodeWithText("Queue").getBoundsInRoot()
+        val play = compose.onNodeWithContentDescription("Pause").getBoundsInRoot()
+        assertTrue(play.bottom <= queue.top)
+        // The system bar inset is 0 in Robolectric.
+        assertTrue(root.bottom - queue.bottom <= 24.dp)
+    }
+
+    @Test fun seekBarSitsRightAboveTheControls() {
+        show()
+        val seek = compose.onNodeWithContentDescription("Seek bar").getBoundsInRoot()
+        val play = compose.onNodeWithContentDescription("Pause").getBoundsInRoot()
+        assertTrue(play.top - seek.bottom <= 48.dp)
+    }
+
+    @Test fun artworkIsPushedDown() {
+        show()
+        // The 412 dp wide frame gives a 364 dp artwork with a 24 dp gap under it; any extra space
+        // between the top bar and the title means the artwork came down.
+        val collapse = compose.onNodeWithContentDescription("Collapse").getBoundsInRoot()
+        val title = compose.onNodeWithText("Song").getBoundsInRoot()
+        assertTrue(title.top - collapse.bottom >= 364.dp + 24.dp + 24.dp)
+    }
+
+    @Test fun queueButtonIsCompact() {
+        show()
+        val root = compose.onRoot().getBoundsInRoot()
+        val queue = compose.onNodeWithText("Queue").getBoundsInRoot()
+        assertTrue(queue.right - queue.left < (root.right - root.left) / 2)
+    }
+
+    @Test fun previousAndNextAre64dp() {
+        show()
+        compose.onNodeWithContentDescription("Previous").assertHeightIsEqualTo(64.dp).assertWidthIsEqualTo(64.dp)
+        compose.onNodeWithContentDescription("Next").assertHeightIsEqualTo(64.dp).assertWidthIsEqualTo(64.dp)
+    }
+
+    @Test fun queueButtonReachableAtLargeFont() {
+        show(fontScale = 2f)
+        compose.onNodeWithText("Queue").performScrollTo().assertIsDisplayed().assertHasClickAction()
+    }
+}
