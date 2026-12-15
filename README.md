@@ -16,9 +16,11 @@ The following plans are TBD:
 
 - The minimized player at the bottom (the one that can be swiped up for the full "Now Playing" view) should horizontally scroll title and artist when they are too long, with a fade-out on the right (opacity-fade-out)
   This minimized "player bar" also has to be taller
-- The now playing view should be more clear buttons and they should be more at the bottom - "Queue" as the lowest element with just a bit of spacing to the bottom of the screen.
-- Crossfade setting (number input for seconds) - the next song starts playing early automtically; when stopping when crossfading, treat "old" song as played fully -> when resuming only the "new" song still plays.
+- The now playing view should be more clear buttons and they should be more at the bottom - "Queue" as the lowest element with just a bit of spacing to the bottom of the screen. Give me some html/css examples for me to decide.
+- a settings menu (new view/activity) with, not limited to:
+  - Crossfade setting (number input for seconds) - the next song starts playing early automtically; when stopping when crossfading, treat "old" song as played fully -> when resuming only the "new" song still plays.
 - Pause/Play Button in minimized player bar has to be slightly bigger
+- A song row should be highlighted with an animation to show which song is playing. like a visualizer when playing and an "idle" state for when the song is paused.
 
 ## Plan 3 features
 
