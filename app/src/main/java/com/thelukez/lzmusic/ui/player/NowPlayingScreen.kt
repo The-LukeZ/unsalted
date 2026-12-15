@@ -42,11 +42,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.playback.PlayMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
+import com.thelukez.lzmusic.ui.components.MarqueeText
 import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.theme.OnDark
@@ -210,19 +210,15 @@ private fun TrackInfoRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(
+            MarqueeText(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 color = OnDark,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
-            Text(
+            MarqueeText(
                 text = artistLabel(artist),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnDarkVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         IconButton(onClick = onToggleFavorite) {
