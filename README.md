@@ -66,7 +66,14 @@ The following plans are TBD:
 - One system permission dialog per batch. If you deny it, nothing changes and the editor stays open.
 - Editing the playing song pauses it for about a second, then it continues at the same spot.
 - No undo. The editor closes if the app process was killed while it was open.
-- Phone check: pending.
+- Phone check (24090RA29G, Android 16, 2026-12-14/15):
+  - First real write (MP3 title + rename): pass.
+  - MP3: title and cover pass. M4A: pass (cover, track 3/12 kept, rename). FLAC: title and cover pass after a fix. WAV: title pass; the cover is not offered because WAV cannot store a cover.
+  - Multi-select album artist: pass. Rename and duplicate-name rejection: pass.
+  - Editing the playing or the paused song: pass (short pause, continues at the same spot). Denying the system dialog: pass.
+  - Each song shows its own cover after a cover edit: pass.
+  - Save time is about 1.3 to 1.6 s per MP3, mostly the audio check (two decodes of the audio to prove it is unchanged).
+  - Car test (ID3 tags read by the car): pending, to be done with the release build.
 
 ## Tag editing notes (Plan 4)
 
@@ -84,6 +91,12 @@ None of these block use. Fix if needed later.
 - A journal entry of a song that was deleted before recovery fails on every app start and blocks that song's ID from editing.
 - If closing the journal fails after a verified write, the next recovery restores the old file and the edit is lost.
 - After a cover edit, the player background colour can stay old until the song changes, and the other queue items of the same album keep the old cover in the notification.
+- The song list may stutter briefly after a cold start in the debug build (each row reads its file's cover). Recheck on a release build.
+- The album grid, album header and playlist tiles show the album cover, not a per-song cover (by design).
+- Other apps (for example Xiaomi Music) may show old tags until they rescan their own library.
+- Pressing play while a song's tags are being saved restarts that song's preparation.
+- After removing a cover, the per-song fallback thumbnail from Android may stay stale for a while (unverified).
+- OGG files are not editable.
 
 ## Small issues (Plan 3)
 
