@@ -1,12 +1,26 @@
 package com.thelukez.lzmusic.ui.player
 
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
+
+/**
+ * How far the sheet must be pulled, as a share of its travel, before a slow release settles it at
+ * the other anchor. Below 0.5 so a one-thumb pull from about 40 % of the screen height still closes it.
+ */
+internal const val SheetSettleThreshold = 0.35f
+
+/** The fling behavior for every drag that settles the sheet: its own drag and the nested scroll. */
+@Composable
+internal fun rememberSheetFlingBehavior(state: AnchoredDraggableState<PlayerSheetValue>): TargetedFlingBehavior =
+    AnchoredDraggableDefaults.flingBehavior(state, positionalThreshold = { it * SheetSettleThreshold })
 
 /**
  * Lets a vertical drag anywhere in a scrolling child move the player sheet. The content scrolls
@@ -43,6 +57,9 @@ internal fun sheetNestedScrollConnection(
         }
 
     override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+        // Scrollable calls this after onPreFling even when that took everything; settling again
+        // with 0 would cancel the settle that carries the fling's velocity.
+        if (available.y == 0f) return Velocity.Zero
         onFling(available.y)
         return available
     }

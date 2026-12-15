@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
@@ -206,7 +205,7 @@ private fun PlayerSheet(
         // The sheet's own drag: the mini-player and, in landscape, the Now Playing artwork use it. The
         // rest of Now Playing reaches the sheet through the nested-scroll connection instead, so a
         // drag down anywhere collapses it while the scrolling content (large font) scrolls first.
-        val flingBehavior = AnchoredDraggableDefaults.flingBehavior(sheetState, positionalThreshold = { it * 0.5f })
+        val flingBehavior = rememberSheetFlingBehavior(sheetState)
         val dragModifier = Modifier.anchoredDraggable(
             state = sheetState,
             orientation = Orientation.Vertical,

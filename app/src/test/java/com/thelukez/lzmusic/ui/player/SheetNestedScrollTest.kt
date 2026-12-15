@@ -61,6 +61,17 @@ class SheetNestedScrollTest {
         assertEquals(listOf(900f), flings)
     }
 
+    @Test fun emptyPostFlingAfterPreFlingKeepsTheVelocity() {
+        pullDown(120f)
+        runBlocking {
+            connection.onPreFling(Velocity(0f, 900f))
+            // Scrollable always calls onPostFling next, with nothing left when onPreFling took it all.
+            val taken = connection.onPostFling(Velocity.Zero, Velocity.Zero)
+            assertEquals(Velocity.Zero, taken)
+        }
+        assertEquals(listOf(900f), flings)
+    }
+
     @Test fun flingWhileExpandedPassesThrough() {
         val taken = runBlocking { connection.onPreFling(Velocity(0f, -900f)) }
         assertEquals(Velocity.Zero, taken)
