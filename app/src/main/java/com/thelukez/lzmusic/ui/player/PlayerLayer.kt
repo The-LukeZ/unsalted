@@ -200,7 +200,13 @@ private fun PlayerSheet(
         val showMiniPlayer by remember { derivedStateOf { progress() < 1f } }
         val showNowPlaying by remember { derivedStateOf { progress() > 0f } }
         // The queue belongs to the expanded player; closing the player closes it too.
-        LaunchedEffect(showNowPlaying) { if (!showNowPlaying) showQueue = false }
+        LaunchedEffect(showNowPlaying) {
+            if (!showNowPlaying) {
+                showQueue = false
+                // A drag that reached the Collapsed bound hid Now Playing without a release.
+                sheetState.snapToCollapsedIfStale()
+            }
+        }
 
         // The sheet's own drag: the mini-player and, in landscape, the Now Playing artwork use it. The
         // rest of Now Playing reaches the sheet through the nested-scroll connection instead, so a

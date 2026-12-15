@@ -74,4 +74,33 @@ class SheetSettleTest {
     @Test fun stillReleaseJustShortOfThirtyFivePercentUpReturnsToCollapsed() {
         assertEquals(PlayerSheetValue.Collapsed, releasedAt(0.34f, from = PlayerSheetValue.Collapsed))
     }
+
+    // A long drag down reaches the Collapsed bound while the finger is still down: Now Playing hides, no
+    // fling arrives, and settledValue stays Expanded. Hiding must settle it, so a still pull up from the
+    // mini-player to 50 % open does not get nudged shut.
+    @Test fun stillReleaseUpAfterDragReachedCollapsedBoundExpands() {
+        val state = AnchoredDraggableState(PlayerSheetValue.Expanded)
+        state.updateAnchors(
+            DraggableAnchors {
+                PlayerSheetValue.Collapsed at 1000f
+                PlayerSheetValue.Expanded at 0f
+            },
+        )
+        compose.setContent {
+            fling = rememberSheetFlingBehavior(state)
+            scope = rememberCoroutineScope()
+        }
+        compose.runOnIdle {
+            state.dispatchRawDelta(1200f)
+            scope.launch { state.snapToCollapsedIfStale() }
+        }
+        compose.waitForIdle()
+        assertEquals(PlayerSheetValue.Collapsed, state.settledValue)
+        compose.runOnIdle {
+            state.dispatchRawDelta(-500f)
+            scope.launch { state.settleWith(fling, 0f) }
+        }
+        compose.waitForIdle()
+        assertEquals(PlayerSheetValue.Expanded, state.currentValue)
+    }
 }

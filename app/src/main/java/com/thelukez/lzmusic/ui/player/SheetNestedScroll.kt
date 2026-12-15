@@ -106,3 +106,13 @@ internal suspend fun AnchoredDraggableState<PlayerSheetValue>.settleWith(
         with(flingBehavior) { scope.performFling(velocityY) }
     }
 }
+
+/**
+ * Settles [settledValue] at Collapsed when the sheet was dragged to its Collapsed bound without a
+ * release. Then Now Playing leaves composition under the finger, no fling arrives, no anchoredDrag runs,
+ * and [settledValue] stays Expanded, so the next still release is nudged toward the wrong anchor.
+ */
+internal suspend fun AnchoredDraggableState<PlayerSheetValue>.snapToCollapsedIfStale() {
+    if (settledValue == PlayerSheetValue.Collapsed) return
+    anchoredDrag(PlayerSheetValue.Collapsed) { anchor, _ -> dragTo(anchor.positionOf(PlayerSheetValue.Collapsed)) }
+}
