@@ -74,6 +74,12 @@ class SongCoverLoaderTest {
         assertTrue(loader.load(songId = 7, width = 64, height = 64) === thumbnail)
     }
 
+    @Test fun ioFailureWhileReadingTheEmbeddedPictureFallsBackToTheThumbnail() {
+        val loader = SongCoverLoader(embeddedPicture = { throw java.io.IOException("close failed") }, thumbnail = mediaStoreThumbnail)
+
+        assertTrue(loader.load(songId = 7, width = 64, height = 64) === thumbnail)
+    }
+
     @Test fun undecodableEmbeddedPictureFallsBackToTheThumbnail() {
         val loader = SongCoverLoader(embeddedPicture = { byteArrayOf(1, 2, 3) }, thumbnail = mediaStoreThumbnail)
 

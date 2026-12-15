@@ -49,8 +49,9 @@ class SongCoverLoader(
         val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
         val bytes = try {
             embeddedPicture(uri)
-        } catch (e: RuntimeException) {
-            // setDataSource throws IllegalArgumentException/RuntimeException for files it cannot open.
+        } catch (e: Exception) {
+            // setDataSource throws IllegalArgumentException/RuntimeException for files it cannot open, and close()
+            // can throw IOException after a good read: either way fall back to the thumbnail.
             null
         }
         return bytes?.let { decodeSampled(it, width, height) } ?: thumbnail(uri, Size(width, height))
