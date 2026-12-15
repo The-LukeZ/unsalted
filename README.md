@@ -52,7 +52,7 @@ The following plans are TBD:
 ### Restore
 
 - The queue, the current song, the position, shuffle (with its exact order) and repeat are saved. After a force-stop or reboot the app opens on the last song, paused, at its saved position. Nothing plays and no notification shows until play is pressed.
-- A Bluetooth or headset play button (and the system resume card) resumes the saved queue at the saved position and plays, even while the app is stopped. With the app stopped, the play button on a headset or car starts the saved queue.
+- A Bluetooth or headset play button (and the system resume card) resumes the saved queue at the saved position and plays, even while the app is stopped.
 - Songs that are gone from the library are dropped. If the current song is gone, the next surviving song becomes current at position 0.
 - Phone check: restore after a force-stop was tested. Restore after a reboot and Bluetooth or car resume after a reboot were not tested on the phone yet; fix if issues appear.
 
@@ -72,12 +72,12 @@ The following plans are TBD:
   - Multi-select album artist: pass. Rename and duplicate-name rejection: pass.
   - Editing the playing or the paused song: pass (short pause, continues at the same spot). Denying the system dialog: pass.
   - Each song shows its own cover after a cover edit: pass.
-  - Save time is about 1.3 to 1.6 s per MP3, mostly the audio check (two decodes of the audio to prove it is unchanged).
+  - Save time is about 1.3 to 1.6 s per MP3, mostly the audio check (two reads of the audio samples to prove they are unchanged).
   - Car test (ID3 tags read by the car): pending, to be done with the release build.
 
 ## Tag editing notes (Plan 4)
 
-- MediaStore keeps one cover per album. After a cover edit, the other songs of that album show whatever MediaStore returns after the rescan, which may still be the old cover or the new one.
+- Songs show their own embedded cover. Album views (grid, header, album search results, playlist tiles) use MediaStore's album thumbnail, which may still show the old cover or another song's cover after a cover edit.
 
 ## Small issues (Plan 4)
 
@@ -86,11 +86,9 @@ None of these block use. Fix if needed later.
 - Clearing the queue and pressing play on a Bluetooth device within about a second can resume the old queue (the save is debounced by 1 s).
 - If a Bluetooth resume is dropped half way, shuffle and repeat stay changed and the start restore is skipped until the next app start.
 - A WAV file that has both an INFO chunk and an ID3 tag only gets the ID3 tag edited; the INFO title may stay old in other players.
-- FLAC cover pictures are written without width and height (0x0). Most players do not care.
 - A kill during the first steps of a tag write can leave a backup in `filesDir/tag-backups/` that is never swept.
-- A journal entry of a song that was deleted before recovery fails on every app start and blocks that song's ID from editing.
+- A journal entry of a song that was deleted before recovery fails on every app start, blocks that song's ID from editing, and shows as a problem in the summary of every later edit batch.
 - If closing the journal fails after a verified write, the next recovery restores the old file and the edit is lost.
-- After a cover edit, the player background colour can stay old until the song changes, and the other queue items of the same album keep the old cover in the notification.
 - The song list may stutter briefly after a cold start in the debug build (each row reads its file's cover). Recheck on a release build.
 - The album grid, album header and playlist tiles show the album cover, not a per-song cover (by design).
 - Other apps (for example Xiaomi Music) may show old tags until they rescan their own library.
