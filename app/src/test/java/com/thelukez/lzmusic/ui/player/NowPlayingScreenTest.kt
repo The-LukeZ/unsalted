@@ -107,7 +107,7 @@ class NowPlayingScreenTest {
             assertTrue("$label width $width", width >= sideWidth - 1.dp && width <= sideWidth + 1.dp)
         }
         val play = compose.onNodeWithContentDescription("Pause")
-        play.assertHeightIsEqualTo(80.dp).assertHasClickAction()
+        play.assertHeightIsEqualTo(72.dp).assertHasClickAction()
         val playBounds = play.getBoundsInRoot()
         assertTrue(playBounds.right - playBounds.left > sideWidth)
     }

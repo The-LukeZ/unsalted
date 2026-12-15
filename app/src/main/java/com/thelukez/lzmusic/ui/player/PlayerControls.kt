@@ -117,16 +117,16 @@ fun SeekBar(
 
 /** Side segment height and the taller Play block's height, in the stepped control bar. */
 private val SideHeight = 56.dp
-private val PlayHeight = 80.dp
+private val PlayHeight = 72.dp
 private val OuterCorner = 16.dp
-private val PlayCorner = 12.dp
+private val PlayCorner = 8.dp
 
 /** Play is this many times as wide as one side segment (108 : 68 in the mockup). */
 private const val PLAY_WEIGHT = 108f / 68f
 
 /**
  * Shuffle, previous, play/pause, next, repeat as one joined bar: four 56 dp side segments with a
- * taller 80 dp Play block stepping out of the middle. Shuffle and repeat are tinted while active.
+ * taller 72 dp Play block stepping out of the middle. Shuffle and repeat are tinted while active.
  */
 @Composable
 fun PlayerControls(
