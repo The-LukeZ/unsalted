@@ -146,8 +146,11 @@ class MediaControllerPlayerConnectionTest {
         assertTrue("position ${player.currentPosition}", player.currentPosition >= 5_000)
     }
 
-    /** Save speed: a paused current song is not stopped before the write, so the save does not wait for the player. */
-    @Test fun pausedCurrentSongIsNotStopped() {
+    /**
+     * A paused ExoPlayer keeps buffering and a seek re-reads the file, so a paused prepared song is stopped before the
+     * write too. Nothing plays, so the stop is not waited for.
+     */
+    @Test fun pausedCurrentSongIsStoppedBeforeTheWrite() {
         player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
         player.prepare()
         connect()
@@ -156,9 +159,10 @@ class MediaControllerPlayerConnectionTest {
 
         val hold = runBlocking { connection.holdForEdit(11) }
 
-        assertEquals(EditHold(songId = 11, index = 1, positionMs = 5_000, wasPlaying = false, stopped = false), hold)
+        assertEquals(EditHold(songId = 11, index = 1, positionMs = 5_000, wasPlaying = false), hold)
         settle()
-        assertTrue(player.playbackState != Player.STATE_IDLE)
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+        assertFalse(player.playWhenReady)
     }
 
     /** The service's player must not read the file while it is written: a playing song is still stopped first. */
@@ -173,7 +177,6 @@ class MediaControllerPlayerConnectionTest {
 
         assertEquals(11L, hold!!.songId)
         assertTrue(hold.wasPlaying)
-        assertTrue(hold.stopped)
         settle()
         assertEquals(Player.STATE_IDLE, player.playbackState)
         assertFalse(player.playWhenReady)
@@ -191,27 +194,19 @@ class MediaControllerPlayerConnectionTest {
         assertTrue(player.playWhenReady)
     }
 
-    /**
-     * A paused song kept its file open during the write, and the tag may have moved the audio: the refresh opens it
-     * again at the same spot, still paused.
-     */
-    @Test fun refreshReopensAPausedSongThatWasNotStopped() {
+    /** After the write the paused song is opened again at the same spot, still paused. */
+    @Test fun refreshReopensAPausedSongAtTheSamePositionStillPaused() {
         player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
         player.prepare()
         connect()
         settle()
         val hold = runBlocking { connection.holdForEdit(11) }!!
-        val states = mutableListOf<Int>()
-        player.addListener(object : Player.Listener {
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                states += playbackState
-            }
-        })
+        settle()
+        assertEquals(Player.STATE_IDLE, player.playbackState)
 
         runBlocking { connection.refreshSongs(listOf(songs[1].copy(title = "Edited")), hold) }
         settle()
 
-        assertTrue(states.toString(), Player.STATE_IDLE in states)
         assertTrue(player.playbackState != Player.STATE_IDLE)
         assertFalse(player.playWhenReady)
         assertEquals(1, player.currentMediaItemIndex)
@@ -219,15 +214,16 @@ class MediaControllerPlayerConnectionTest {
         assertEquals("Edited", player.getMediaItemAt(1).mediaMetadata.title.toString())
     }
 
-    /** Pressing play during the write of a paused song: the reopened song keeps playing. */
-    @Test fun refreshKeepsASongPlayingThatStartedDuringTheWrite() {
+    /** A playing song is stopped and waited for, then resumed playing at the same spot. */
+    @Test fun refreshResumesAPlayingSongAtTheSamePosition() {
         player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
         player.prepare()
+        player.play()
         connect()
         settle()
         val hold = runBlocking { connection.holdForEdit(11) }!!
-        player.play()
         settle()
+        assertEquals(Player.STATE_IDLE, player.playbackState)
 
         runBlocking { connection.refreshSongs(listOf(songs[1]), hold) }
         settle()
@@ -235,20 +231,37 @@ class MediaControllerPlayerConnectionTest {
         assertTrue(player.playbackState != Player.STATE_IDLE)
         assertTrue(player.playWhenReady)
         assertEquals(1, player.currentMediaItemIndex)
+        assertTrue("position ${player.currentPosition}", player.currentPosition >= 5_000)
     }
 
-    @Test fun refreshLeavesAStoppedPlayerAloneForAnUnstoppedHold() {
+    /** An idle player reads nothing, so it is not held and the refresh does not start it. */
+    @Test fun idleCurrentSongIsNotHeld() {
         player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        connect()
+        settle()
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+
+        assertEquals(null, runBlocking { connection.holdForEdit(11) })
+        settle()
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+    }
+
+    /** An ended song reads nothing either: no stop, no reopen. */
+    @Test fun endedCurrentSongIsNotHeld() {
+        player.setMediaItems(listOf(songs[1].toMediaItem()), 0, 0)
         player.prepare()
         connect()
         settle()
-        val hold = runBlocking { connection.holdForEdit(11) }!!
-        player.stop()
-        settle()
+        player.play()
+        repeat(50) {
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(1))
+            settle()
+        }
+        player.pause()
+        assertEquals(Player.STATE_ENDED, player.playbackState)
 
-        runBlocking { connection.refreshSongs(listOf(songs[1]), hold) }
+        assertEquals(null, runBlocking { connection.holdForEdit(11) })
         settle()
-
-        assertEquals(Player.STATE_IDLE, player.playbackState)
+        assertEquals(Player.STATE_ENDED, player.playbackState)
     }
 }

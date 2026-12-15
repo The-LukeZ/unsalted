@@ -21,6 +21,8 @@ import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.song
 import com.thelukez.lzmusic.testing.songEntity
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
@@ -91,7 +93,7 @@ class TagEditCoordinatorTest {
         dao.upsert(songs.map { songEntity(it.id, albumId = it.albumId) })
     }
 
-    private fun TestScope.coordinator() = TagEditCoordinator(
+    private fun TestScope.coordinator(scope: CoroutineScope = backgroundScope) = TagEditCoordinator(
         writer = writer,
         recovery = recovery,
         songDao = dao,
@@ -100,7 +102,7 @@ class TagEditCoordinatorTest {
         player = player,
         artworkVersions = artworkVersions,
         library = library,
-        scope = backgroundScope,
+        scope = scope,
         io = UnconfinedTestDispatcher(testScheduler),
     )
 
@@ -260,7 +262,7 @@ class TagEditCoordinatorTest {
         assertEquals("New", player.refreshes[0].songs.single().title)
     }
 
-    /** A paused current song is not stopped, but its hold still reaches the player right after the write, to reopen it. */
+    /** A paused current song is held too (the player stops it), and its hold reaches the player right after the write, to reopen it. */
     @Test fun pausedCurrentSongIsReopenedAfterItsWrite() = runTest {
         insertSongs()
         playing(songId = 2, index = 1)
@@ -270,7 +272,7 @@ class TagEditCoordinatorTest {
         coordinator.start(songs, titleEdit)
         coordinator.finished()
 
-        val reopen = EditHold(songId = 2, index = 1, positionMs = 0, wasPlaying = false, stopped = false)
+        val reopen = EditHold(songId = 2, index = 1, positionMs = 0, wasPlaying = false)
         assertEquals(listOf(reopen, null), player.refreshes.map { it.hold })
     }
 
@@ -461,6 +463,27 @@ class TagEditCoordinatorTest {
 
         assertEquals(listOf(1, 1, 1), songs.map { artworkVersions.albumVersion(it.albumId) })
         assertEquals(listOf(listOf(1L, 2L, 3L)), player.refreshes.map { call -> call.songs.map(Song::id) })
+    }
+
+    /**
+     * A cancelled batch still finishes what it wrote: the bump and the queue refresh of the songs already written
+     * (review Minor). The cancellation is not swallowed: the next song is never written.
+     */
+    @Test fun cancelledBatchStillFinishesTheSongsAlreadyWritten() = runTest {
+        insertSongs()
+        val job = Job()
+        val coordinator = coordinator(CoroutineScope(job + UnconfinedTestDispatcher(testScheduler)))
+        // Cancel during the write of song 2, after song 1 is fully written.
+        files.onWriteBack = { _, songId -> if (songId == 2L) job.cancel() }
+
+        coordinator.start(songs, TagEdit(emptyMap(), artwork = ArtworkChange.Replace(byteArrayOf(1, 2, 3))))
+        coordinator.finished()
+
+        assertEquals(listOf(1, 0, 0), songs.map { artworkVersions.albumVersion(it.albumId) })
+        assertEquals(listOf(listOf(1L)), player.refreshes.map { call -> call.songs.map(Song::id) })
+        assertEquals(listOf(listOf("/storage/emulated/0/Music/song1.mp3")), rescanner.waitedScans)
+        assertEquals("Song 3", currentTitle(3))
+        assertTrue(job.isCancelled)
     }
 
     @Test fun rescanTimeoutDoesNotStopTheBatch() = runTest {

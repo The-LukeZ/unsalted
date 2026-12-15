@@ -17,6 +17,7 @@ import com.thelukez.lzmusic.playback.PlayerConnection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,12 +92,18 @@ class TagEditCoordinator @Inject constructor(
         val written = mutableListOf<WrittenSong>()
         val batchStart = SystemClock.elapsedRealtime()
         try {
-            problems += recoverEarlierEdits()
-            songs.forEachIndexed { i, song ->
-                editOne(song, edit, problems)?.let { written += it }
-                _state.value = TagBatchState.Running(i + 1, songs.size)
+            try {
+                problems += recoverEarlierEdits()
+                songs.forEachIndexed { i, song ->
+                    editOne(song, edit, problems)?.let { written += it }
+                    _state.value = TagBatchState.Running(i + 1, songs.size)
+                }
+            } finally {
+                // Also after a cancellation or an Error: the songs already written still get their bump and queue
+                // refresh. NonCancellable lets the rescan wait run in a cancelled scope (it has its own timeout);
+                // the cancellation itself still propagates once this block ends.
+                withContext(NonCancellable) { finishBatch(written) }
             }
-            finishBatch(written)
         } finally {
             val succeeded = written.size
             Log.d(TIMING_TAG, "batch of ${songs.size}: $succeeded written in ${SystemClock.elapsedRealtime() - batchStart} ms")
