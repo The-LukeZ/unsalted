@@ -14,10 +14,12 @@ The following plans are TBD:
 
 ## TODO
 
-### Settings
+nothing here...
+
+## Backlog
 
 - Add a settings menu in a new view or activity. Include a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song.
-- Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
+  - Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
 
 ## Plan 3 features
 
