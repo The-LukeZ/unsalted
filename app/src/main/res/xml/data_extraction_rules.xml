@@ -1,19 +1,16 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   The tag-edit journal and its backups name MediaStore IDs and absolute paths of one device. Restored on
+   another device they could overwrite an unrelated song, and one large backup can fail the whole cloud backup.
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="file" path="tag-journal" />
+        <exclude domain="file" path="tag-backups" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="file" path="tag-journal" />
+        <exclude domain="file" path="tag-backups" />
     </device-transfer>
-    -->
 </data-extraction-rules>
