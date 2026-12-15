@@ -14,23 +14,10 @@ The following plans are TBD:
 
 ## TODO
 
-### Mini-player
-
-- Increase the mini-player bar height and make its Pause/Play button slightly larger.
-- For long titles and artist names, scroll the text horizontally and fade it out at the right edge. Apply this to both the mini-player and expanded Now Playing view.
-
-### Now Playing screen
-
-- Make the controls clearer and position them closer to the bottom. Place Queue last, with only a small gap below it.
-- Prepare HTML/CSS layout examples to compare before choosing the design.
-
 ### Settings
 
 - Add a settings menu in a new view or activity. Include a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song.
-
-### Song list
-
-- Animate a highlight on the currently playing song row, with a visualizer-like state during playback and a distinct idle state while paused.
+- Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
 
 ## Plan 3 features
 
@@ -74,6 +61,14 @@ The following plans are TBD:
   - Each song shows its own cover after a cover edit: pass.
   - Save time is about 1.3 to 1.6 s per MP3, mostly the audio check (two reads of the audio samples to prove they are unchanged).
   - Car test (ID3 tags read by the car): pending, to be done with the release build.
+
+## Plan 5 features
+
+- Mini-player: 72 dp tall with a square 56 dp white Play/Pause block.
+- Long titles and artist names scroll and fade out at the right edge, in the mini-player and on Now Playing. Text that fits stays still.
+- The playing song is highlighted in song lists (All songs, albums, playlists, search): a tint, an accent title and three bars that move while playing and stand still while paused.
+- Now Playing: artwork lower, seek bar right above the controls, and a compact Queue button last with a 16 dp gap below it. The controls are one joined bar with a taller white Play block in the middle (chosen from HTML mockups).
+- Checked on the phone, including the largest font size.
 
 ## Tag editing notes (Plan 4)
 
