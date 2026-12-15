@@ -14,13 +14,23 @@ The following plans are TBD:
 
 ## TODO
 
-- The minimized player at the bottom (the one that can be swiped up for the full "Now Playing" view) should horizontally scroll title and artist when they are too long, with a fade-out on the right (opacity-fade-out)
-  This minimized "player bar" also has to be taller
-- The now playing view should be more clear buttons and they should be more at the bottom - "Queue" as the lowest element with just a bit of spacing to the bottom of the screen. Give me some html/css examples for me to decide.
-- a settings menu (new view/activity) with, not limited to:
-  - Crossfade setting (number input for seconds) - the next song starts playing early automtically; when stopping when crossfading, treat "old" song as played fully -> when resuming only the "new" song still plays.
-- Pause/Play Button in minimized player bar has to be slightly bigger
-- A song row should be highlighted with an animation to show which song is playing. like a visualizer when playing and an "idle" state for when the song is paused.
+### Mini-player
+
+- Increase the mini-player bar height and make its Pause/Play button slightly larger.
+- For long titles and artist names, scroll the text horizontally and fade it out at the right edge. Apply this to both the mini-player and expanded Now Playing view.
+
+### Now Playing screen
+
+- Make the controls clearer and position them closer to the bottom. Place Queue last, with only a small gap below it.
+- Prepare HTML/CSS layout examples to compare before choosing the design.
+
+### Settings
+
+- Add a settings menu in a new view or activity. Include a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song.
+
+### Song list
+
+- Animate a highlight on the currently playing song row, with a visualizer-like state during playback and a distinct idle state while paused.
 
 ## Plan 3 features
 
