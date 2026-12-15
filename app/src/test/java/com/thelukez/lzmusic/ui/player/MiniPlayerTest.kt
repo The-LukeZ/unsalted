@@ -48,7 +48,7 @@ class MiniPlayerTest {
         compose.onNodeWithTag("mini").assertHeightIsEqualTo(72.dp)
     }
 
-    @Test fun playPauseIsAWideBlockLikeNowPlaying() {
-        compose.onNodeWithContentDescription("Pause").assertHeightIsEqualTo(56.dp).assertWidthIsEqualTo(72.dp)
+    @Test fun playPauseIsASquareBlock() {
+        compose.onNodeWithContentDescription("Pause").assertHeightIsEqualTo(56.dp).assertWidthIsEqualTo(56.dp)
     }
 }

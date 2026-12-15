@@ -88,10 +88,10 @@ fun MiniPlayer(
                     color = OnDarkVariant,
                 )
             }
-            // A small copy of Now Playing's Play block: white, rounded, wider than tall.
+            // Styled like Now Playing's Play block (white, rounded), but square.
             Box(
                 modifier = Modifier
-                    .size(width = 72.dp, height = 56.dp)
+                    .size(56.dp)
                     .clip(RoundedCornerShape(12.dp))
                     .background(OnDark)
                     .clickable(role = Role.Button, onClick = onTogglePlayPause),
