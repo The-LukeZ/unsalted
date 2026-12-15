@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +25,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -68,7 +67,7 @@ fun MiniPlayer(
             .clickable(onClickLabel = stringResource(R.string.open_now_playing), onClick = onClick),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 4.dp).height(MiniPlayerHeight),
+            modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp).height(MiniPlayerHeight),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -89,14 +88,19 @@ fun MiniPlayer(
                     color = OnDarkVariant,
                 )
             }
-            IconButton(
-                onClick = onTogglePlayPause,
-                modifier = Modifier.size(56.dp),
-                colors = IconButtonDefaults.iconButtonColors(contentColor = OnDark),
+            // A small copy of Now Playing's Play block: white, rounded, wider than tall.
+            Box(
+                modifier = Modifier
+                    .size(width = 72.dp, height = 56.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(OnDark)
+                    .clickable(role = Role.Button, onClick = onTogglePlayPause),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
                     contentDescription = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
+                    tint = Color.Black,
                     modifier = Modifier.size(32.dp),
                 )
             }
