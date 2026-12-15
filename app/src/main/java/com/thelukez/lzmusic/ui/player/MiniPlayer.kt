@@ -38,7 +38,7 @@ import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.theme.OnDark
 import com.thelukez.lzmusic.ui.theme.OnDarkVariant
 
-val MiniPlayerHeight = 64.dp
+val MiniPlayerHeight = 72.dp
 private val ProgressHeight = 2.dp
 
 /** Space the docked mini-player takes from the bottom of the screen: its height plus the navigation bar. */
@@ -76,7 +76,7 @@ fun MiniPlayer(
             SongArtworkImage(
                 songId = current.songId,
                 contentDescription = null,
-                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -96,11 +96,13 @@ fun MiniPlayer(
             }
             IconButton(
                 onClick = onTogglePlayPause,
+                modifier = Modifier.size(56.dp),
                 colors = IconButtonDefaults.iconButtonColors(contentColor = OnDark),
             ) {
                 Icon(
                     painter = painterResource(if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
                     contentDescription = stringResource(if (state.isPlaying) R.string.pause else R.string.play),
+                    modifier = Modifier.size(32.dp),
                 )
             }
         }
