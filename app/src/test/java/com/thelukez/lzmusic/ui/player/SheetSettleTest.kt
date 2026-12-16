@@ -9,6 +9,7 @@ import androidx.compose.foundation.MutatePriority
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -194,6 +195,25 @@ class SheetSettleTest {
         compose.mainClock.advanceTimeBy(2_000)
         assertEquals(1000f, state.offset, 0f)
         assertEquals(PlayerSheetValue.Collapsed, state.settledValue)
+    }
+
+    // A drag after the grab has its own release (foundation's fling); settling again would cancel it.
+    @Test fun dragAfterGrabIsNotSettledAgain() {
+        val state = AnchoredDraggableState(PlayerSheetValue.Expanded)
+        showGrabbableSheet(state)
+        compose.runOnUiThread {
+            state.dispatchRawDelta(600f)
+            settler.settle(0f)
+        }
+        compose.mainClock.advanceTimeBy(48)
+        compose.onNodeWithTag("sheet").performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 200f))
+            up()
+        }
+        val letGoAt = state.offset
+        compose.mainClock.advanceTimeBy(2_000)
+        assertEquals(letGoAt, state.offset, 0f)
     }
 
     private val wheel = MouseWheelTracker()

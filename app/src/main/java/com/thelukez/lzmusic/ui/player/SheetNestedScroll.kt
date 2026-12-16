@@ -199,8 +199,9 @@ internal class SheetSettler(
     }
 
     /**
-     * After a grab that stopped a settle and let go without moving the sheet, settles it again from where it
-     * is, so a tap cannot leave it half open. A drag has its own release, so this does nothing then.
+     * After a grab that stopped a settle and let go without a drag (a tap), settles it again from where it
+     * is, so a tap cannot leave it half open. [grabStopsSettle] calls it only for a tap: a drag has its own
+     * release, and foundation's own fling is not visible here (it runs without an animation target).
      */
     suspend fun settleIfLeftBetweenAnchors() {
         withFrameNanos { }
@@ -217,12 +218,17 @@ internal class SheetSettler(
 internal fun Modifier.grabStopsSettle(settler: SheetSettler): Modifier = pointerInput(settler) {
     coroutineScope {
         awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             val interrupted = settler.stop()
+            var dragged = false
             do {
                 val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (event.changes.any { (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) {
+                    dragged = true
+                }
             } while (event.changes.any { it.pressed })
-            if (interrupted) launch { settler.settleIfLeftBetweenAnchors() }
+            // A drag releases through its own fling (foundation's or the nested one); settling again would cancel it.
+            if (interrupted && !dragged) launch { settler.settleIfLeftBetweenAnchors() }
         }
     }
 }

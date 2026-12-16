@@ -227,6 +227,7 @@ private fun ControlSegment(
 ) {
     Box(
         modifier = modifier
+            // The width of a weighted segment is set by the Row, so MinBarWidth is what guarantees 48 dp.
             .sizeIn(minWidth = MinTarget, minHeight = MinTarget)
             .height(height)
             .clip(shape)
