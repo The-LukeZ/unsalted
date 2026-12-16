@@ -4,7 +4,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.ui.components.SheetRow
 import kotlinx.coroutines.launch
@@ -33,10 +37,16 @@ fun NowPlayingSheet(
     val sheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
     // Removing the sheet at once would skip its exit animation: slide it out, then run the action.
+    // Only the first tap counts: a second one during the slide would run its action too, or cancel the first.
+    // The action removes the sheet, so the flag is never reset.
+    var hiding by remember { mutableStateOf(false) }
     fun hideThen(action: () -> Unit): () -> Unit = {
-        scope.launch {
-            sheetState.hide()
-            action()
+        if (!hiding) {
+            hiding = true
+            scope.launch {
+                sheetState.hide()
+                action()
+            }
         }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {

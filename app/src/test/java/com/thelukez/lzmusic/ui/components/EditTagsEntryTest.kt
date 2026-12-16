@@ -167,14 +167,18 @@ class EditTagsEntryTest {
         compose.onAllNodesWithText("Go to artist").assertCountEquals(0)
     }
 
-    @Test fun goToAlbumAndArtistShownForLibraryItem() {
+    @Test fun goToAlbumShownForLibraryItem() {
         var album = 0
-        var artist = 0
-        setNowPlayingSheet(onGoToAlbum = { album++ }, onGoToArtist = { artist++ })
+        setNowPlayingSheet(onGoToAlbum = { album++ })
         // A row runs its action once the sheet has slid out.
         compose.onNodeWithText("Go to album").performClick()
         compose.waitForIdle()
         assertEquals(1, album)
+    }
+
+    @Test fun goToArtistShownForLibraryItem() {
+        var artist = 0
+        setNowPlayingSheet(onGoToArtist = { artist++ })
         compose.onNodeWithText("Go to artist").performClick()
         compose.waitForIdle()
         assertEquals(1, artist)
