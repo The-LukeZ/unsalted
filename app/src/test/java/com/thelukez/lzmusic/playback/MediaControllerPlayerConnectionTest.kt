@@ -239,6 +239,48 @@ class MediaControllerPlayerConnectionTest {
         assertTrue("position ${player.currentPosition}", player.currentPosition >= 5_000)
     }
 
+    /** Phone bug: play pressed while a tag write holds the song restarted preparation, so the player read the file mid-write. */
+    @Test fun playDuringHoldIsQueuedUntilTheRefresh() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        connect()
+        settle()
+        val hold = runBlocking { connection.holdForEdit(11) }!!
+        settle()
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+
+        connection.togglePlayPause()
+        settle()
+
+        assertEquals(Player.STATE_IDLE, player.playbackState)
+        assertFalse(player.playWhenReady)
+
+        runBlocking { connection.refreshSongs(listOf(songs[1]), hold) }
+        settle()
+
+        assertTrue(player.playbackState != Player.STATE_IDLE)
+        assertTrue(player.playWhenReady)
+        assertEquals(1, player.currentMediaItemIndex)
+        assertTrue("position ${player.currentPosition}", player.currentPosition >= 5_000)
+    }
+
+    /** A hold nobody released (the batch was cancelled) must not swallow play for ever. */
+    @Test fun playAfterAnExpiredHoldStartsAtOnce() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
+        player.prepare()
+        connect()
+        settle()
+        runBlocking { connection.holdForEdit(11) }!!
+        settle()
+        nowMs += 30_001
+
+        connection.togglePlayPause()
+        settle()
+
+        assertTrue(player.playbackState != Player.STATE_IDLE)
+        assertTrue(player.playWhenReady)
+    }
+
     /** An idle player reads nothing, so it is not held and the refresh does not start it. */
     @Test fun idleCurrentSongIsNotHeld() {
         player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)

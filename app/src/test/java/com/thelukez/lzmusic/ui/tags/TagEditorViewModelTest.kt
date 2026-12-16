@@ -107,8 +107,9 @@ class TagEditorViewModelTest {
             .allowMainThreadQueries()
             .build()
         val journal = EditJournal(temp.newFolder())
-        writer = SafeTagWriter(FakeTagEngine(), files, probe, journal, temp.newFolder(), temp.newFolder())
-        recovery = EditRecovery(journal, files)
+        val backupDir = temp.newFolder()
+        writer = SafeTagWriter(FakeTagEngine(), files, probe, journal, temp.newFolder(), backupDir)
+        recovery = EditRecovery(journal, files, backupDir)
     }
 
     @After fun tearDown() = db.close()

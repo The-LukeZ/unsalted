@@ -7,6 +7,9 @@ import com.thelukez.lzmusic.domain.tags.TagEdit
 import com.thelukez.lzmusic.domain.tags.TagField
 import com.thelukez.lzmusic.domain.tags.sha256Hex
 import com.thelukez.lzmusic.domain.tags.verifyEdit
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.wav.WavTag
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -45,6 +48,54 @@ class JAudioTaggerEngineTest {
             editedRawIds = engine.editedRawIds(before, song, titleEdit),
         )
         assertEquals(emptyList<Any>(), problems)
+    }
+
+    /** A WAV with both chunks: INFO-only players show the INFO title, so both must read the new value. */
+    @Test fun wavInfoTitleUpdatedWithId3() {
+        val song = wavFile("both.wav", infoTitle = "Original", id3Title = "Original")
+        val before = song.copyTo(File(temp.root, "before.wav"))
+        val beforeSnapshot = engine.snapshot(before)
+        val beforeTags = engine.read(before)
+
+        engine.write(song, titleEdit)
+
+        assertEquals("Spike", engine.read(song).values[TagField.Title])
+        assertEquals("Spike", wavInfoTitle(song))
+        assertEquals("wav:info+id3v2.3", engine.snapshot(song).format)
+        val problems = verifyEdit(
+            before = beforeSnapshot,
+            after = engine.snapshot(song),
+            beforeTags = beforeTags,
+            afterTags = engine.read(song),
+            edit = titleEdit,
+            editedRawIds = engine.editedRawIds(before, song, titleEdit),
+        )
+        assertEquals(emptyList<Any>(), problems)
+    }
+
+    /** A field INFO cannot store (disc number) is written to the ID3 tag only, and the edit still succeeds. */
+    @Test fun wavInfoSkipsFieldsItCannotStore() {
+        val song = wavFile("both.wav", infoTitle = "Original", id3Title = "Original")
+        val edit = TagEdit(mapOf(TagField.Disc to FieldChange.Set("2"), TagField.Title to FieldChange.Set("Spike")))
+
+        engine.write(song, edit)
+
+        assertEquals("2", engine.read(song).values[TagField.Disc])
+        assertEquals("Spike", wavInfoTitle(song))
+    }
+
+    @Test fun wavInfoTitleIsClearedWithId3() {
+        val song = wavFile("both.wav", infoTitle = "Original", id3Title = "Original")
+
+        engine.write(song, TagEdit(mapOf(TagField.Title to FieldChange.Clear)))
+
+        assertEquals(null, engine.read(song).values[TagField.Title])
+        assertEquals("", wavInfoTitle(song))
+    }
+
+    private fun wavInfoTitle(song: File): String {
+        val tag = AudioFileIO.read(song).tag as WavTag
+        return runCatching { tag.infoTag.getFirst(FieldKey.TITLE) }.getOrDefault("").trimEnd('\u0000')
     }
 
     @Test fun wavWithoutId3ChunkGainsNone() {

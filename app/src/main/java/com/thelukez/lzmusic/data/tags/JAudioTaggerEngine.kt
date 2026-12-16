@@ -115,13 +115,13 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
     override fun write(file: File, edit: TagEdit) = guard(file) {
         val audioFile = AudioFileIO.read(file)
         val tag = editableTag(audioFile) ?: throw TagEngineException("no editable tag")
+        // A WAV with both an INFO chunk and an ID3 chunk shows the INFO fields in players that ignore ID3: the
+        // fields go to both. An INFO-only or ID3-only WAV has just the one tag, which is edited above.
+        val infoTag = (audioFile.tag as? WavTag)?.takeIf { it.isExistingInfoTag && it.isExistingId3Tag }?.infoTag
         for ((field, change) in edit.fields) {
             val key = FIELD_KEYS.getValue(field)
-            when (change) {
-                FieldChange.Keep -> Unit
-                is FieldChange.Set -> tag.setField(key, change.value)
-                FieldChange.Clear -> tag.deleteField(key)
-            }
+            applyField(tag, key, change)
+            if (infoTag != null) applyFieldIfSupported(infoTag, key, change)
         }
         when (val artwork = edit.artwork) {
             ArtworkChange.Keep -> Unit
@@ -136,6 +136,51 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
             }
         }
         audioFile.commit()
+        if (infoTag != null) verifyInfoTag(file, edit)
+    }
+
+    private fun applyField(tag: Tag, key: FieldKey, change: FieldChange) {
+        when (change) {
+            FieldChange.Keep -> Unit
+            is FieldChange.Set -> tag.setField(key, change.value)
+            FieldChange.Clear -> tag.deleteField(key)
+        }
+    }
+
+    /** WAV INFO stores fewer fields than ID3 (no disc number, for one): those are left to the ID3 tag. */
+    private fun applyFieldIfSupported(tag: Tag, key: FieldKey, change: FieldChange) {
+        try {
+            applyField(tag, key, change)
+        } catch (_: KeyNotFoundException) {
+        } catch (_: UnsupportedOperationException) {
+        }
+    }
+
+    /** Reads the written WAV again: the INFO tag must hold what the edit set, as the ID3 tag is verified by the caller. */
+    private fun verifyInfoTag(file: File, edit: TagEdit) {
+        val info = (AudioFileIO.read(file).tag as? WavTag)?.takeIf { it.isExistingInfoTag }?.infoTag
+            ?: throw TagEngineException("${file.name}: INFO chunk missing after the write")
+        for ((field, change) in edit.fields) {
+            val key = FIELD_KEYS.getValue(field)
+            if (key !in INFO_FIELD_KEYS) continue
+            val actual = info.firstOrNull(key)?.takeIf { it.isNotEmpty() }
+            val expected = when (change) {
+                FieldChange.Keep -> continue
+                is FieldChange.Set -> change.value
+                FieldChange.Clear -> null
+            }
+            if (!sameInfoValue(field, expected, actual)) {
+                throw TagEngineException("${file.name}: INFO ${field.name} reads \"$actual\" after the write, expected \"$expected\"")
+            }
+        }
+    }
+
+    private fun sameInfoValue(field: TagField, expected: String?, actual: String?): Boolean {
+        if (expected == actual) return true
+        if (expected == null || actual == null) return false
+        if (field != TagField.Track && field != TagField.Year) return false
+        val a = expected.substringBefore('/').trim().toIntOrNull()
+        return a != null && a == actual.substringBefore('/').trim().toIntOrNull()
     }
 
     /** The tag [write] edits, or null when the file has none of its default type. */
@@ -278,6 +323,9 @@ class JAudioTaggerEngine @Inject constructor() : TagEngine {
             TagField.Year to FieldKey.YEAR,
             TagField.Genre to FieldKey.GENRE,
         )
+
+        /** The fields a WAV INFO tag can store. */
+        val INFO_FIELD_KEYS = FIELD_KEYS.values.filter { it != FieldKey.DISC_NO }.toSet()
 
         const val ID3V1_SIZE = 128
         const val LYRICS3_MARKER_SIZE = 9

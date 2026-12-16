@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.data.tags
 
 import java.io.File
+import java.io.FileNotFoundException
 import java.io.IOException
 
 /** In-memory [MediaFileAccess]: each song is a byte array. Any operation can be made to fail once or always. */
@@ -63,7 +64,7 @@ class FakeMediaFileAccess : MediaFileAccess {
         }
     }
 
-    private fun bytes(songId: Long): ByteArray = songs[songId] ?: throw IOException("no song $songId")
+    private fun bytes(songId: Long): ByteArray = songs[songId] ?: throw FileNotFoundException("no song $songId")
 
     override fun copyTo(songId: Long, target: File, unsyncedCopy: File?) {
         copyCount++

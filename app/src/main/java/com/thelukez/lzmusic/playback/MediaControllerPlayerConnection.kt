@@ -86,6 +86,16 @@ class MediaControllerPlayerConnection internal constructor(
     private var pendingHold: EditHold? = null
     private var pendingHoldAtMs = 0L
 
+    /**
+     * The hold of the song a tag write is stopping, from [holdForEdit] until the [refreshSongs] that resumes it, and
+     * when it started. Play commands for that song are not run meanwhile; see [togglePlayPause].
+     */
+    private var activeHold: EditHold? = null
+    private var activeHoldAtMs = 0L
+
+    /** True when play was pressed during the hold: the held song plays after the write even if it was paused. */
+    private var playQueuedDuringHold = false
+
     override val state: StateFlow<PlayerState> = _state
     override val queue: StateFlow<List<QueueEntry>> = _queue
     override val audioSessionId: StateFlow<Int?> = _audioSessionId
@@ -216,6 +226,13 @@ class MediaControllerPlayerConnection internal constructor(
     }
 
     override fun togglePlayPause() = withController {
+        val hold = activeHold?.takeIf { clock() - activeHoldAtMs <= PENDING_HOLD_MAX_AGE_MS }
+        if (hold != null && it.playbackState == Player.STATE_IDLE && it.currentMediaItem?.mediaId == hold.songId.toString()) {
+            // The writer is changing this song's file: preparing now would reopen it mid-write. The player shows
+            // paused during the hold, so a tap always means play; the refresh runs it once the write is done.
+            playQueuedDuringHold = true
+            return@withController
+        }
         when {
             it.isPlaying -> it.pause()
             it.playbackState == Player.STATE_ENDED -> {
@@ -277,6 +294,9 @@ class MediaControllerPlayerConnection internal constructor(
         }
         val playing = connected.playWhenReady
         val hold = EditHold(songId, connected.currentMediaItemIndex, connected.currentPosition, playing)
+        activeHold = hold
+        activeHoldAtMs = clock()
+        playQueuedDuringHold = false
         connected.pause()
         connected.stop()
         // A paused prepared song keeps buffering and a seek re-reads its file, so it is stopped too, but nothing
@@ -287,6 +307,7 @@ class MediaControllerPlayerConnection internal constructor(
 
     override suspend fun refreshSongs(songs: List<Song>, hold: EditHold?) = withContext(Dispatchers.Main.immediate) {
         val connected = controller
+        if (hold != null && hold == activeHold) activeHold = null
         if (connected != null) {
             connected.refresh(songs, hold)
         } else {
@@ -314,6 +335,8 @@ class MediaControllerPlayerConnection internal constructor(
             }
         }
         if (hold == null) return
+        val resumePlaying = hold.wasPlaying || playQueuedDuringHold
+        playQueuedDuringHold = false
         if (playbackState != Player.STATE_IDLE) return
         val mediaId = hold.songId.toString()
         val index = hold.index.takeIf { it < mediaItemCount && getMediaItemAt(it).mediaId == mediaId }
@@ -321,7 +344,7 @@ class MediaControllerPlayerConnection internal constructor(
             ?: return
         prepare()
         seekTo(index, hold.positionMs)
-        if (hold.wasPlaying) play()
+        if (resumePlaying) play()
     }
 
     private suspend fun Player.awaitIdle() {

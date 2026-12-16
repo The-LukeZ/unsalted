@@ -31,6 +31,9 @@ abstract class TagsModule {
         /** The largest duration change seen on the device spike was 0 ms; the rule is that plus 50 ms. */
         private const val DURATION_TOLERANCE_MS = 50L
 
+        /** Where [SafeTagWriter] keeps its backups, and [EditRecovery] sweeps orphans from. */
+        private const val BACKUP_DIR = "tag-backups"
+
         @Provides
         @Singleton
         fun provideMediaFileAccess(@ApplicationContext context: Context): MediaFileAccess =
@@ -52,8 +55,11 @@ abstract class TagsModule {
 
         @Provides
         @Singleton
-        fun provideEditRecovery(journal: EditJournal, files: MediaFileAccess): EditRecovery =
-            EditRecovery(journal, files)
+        fun provideEditRecovery(
+            @ApplicationContext context: Context,
+            journal: EditJournal,
+            files: MediaFileAccess,
+        ): EditRecovery = EditRecovery(journal, files, File(context.filesDir, BACKUP_DIR))
 
         @Provides
         @Singleton
@@ -69,7 +75,7 @@ abstract class TagsModule {
             probe = probe,
             journal = journal,
             workDir = File(context.cacheDir, "tag-edit"),
-            backupDir = File(context.filesDir, "tag-backups"),
+            backupDir = File(context.filesDir, BACKUP_DIR),
             durationToleranceMs = DURATION_TOLERANCE_MS,
             timingLog = { Log.d(SafeTagWriter.TIMING_TAG, it) },
         )

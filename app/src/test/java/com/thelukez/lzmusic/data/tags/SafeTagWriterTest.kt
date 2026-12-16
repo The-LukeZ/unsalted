@@ -15,6 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
 
 class SafeTagWriterTest {
     @get:Rule val temp = TemporaryFolder()
@@ -22,6 +23,7 @@ class SafeTagWriterTest {
     private lateinit var files: FakeMediaFileAccess
     private lateinit var engine: FakeTagEngine
     private lateinit var journal: EditJournal
+    private lateinit var journalDir: File
     private lateinit var workDir: File
     private lateinit var backupDir: File
     private lateinit var writer: SafeTagWriter
@@ -53,7 +55,8 @@ class SafeTagWriterTest {
         files.songs[ID] = original
         files.displayNames[ID] = "song.mp3"
         engine = FakeTagEngine()
-        journal = EditJournal(temp.newFolder())
+        journalDir = temp.newFolder()
+        journal = EditJournal(journalDir)
         workDir = temp.newFolder()
         backupDir = temp.newFolder()
         writer = SafeTagWriter(engine, files, probe, journal, workDir, backupDir)
@@ -292,7 +295,9 @@ class SafeTagWriterTest {
         assertEquals(backupDir, kept!!.parentFile)
         assertArrayEquals(original, kept.readBytes())
         assertEquals(emptyList<String>(), workDir.list()!!.toList())
-        assertEquals(listOf(JournalEntry(ID, kept, sha256(original))), journal.pending())
+        val entry = journal.pending().single()
+        assertEquals(Triple(ID, kept, sha256(original)), Triple(entry.songId, entry.backup, entry.expectedSha256))
+        assertNotNull(entry.editedSha256)
     }
 
     @Test fun keptBackupIsNeverOverwritten() {
@@ -366,7 +371,8 @@ class SafeTagWriterTest {
 
     /**
      * Save speed: the backup is hashed once (for the check against the original and for the journal) and the edit
-     * copy is hashed while it is written back; the original is still read twice, before and after the write-back.
+     * copy once (for the journal, before the write-back); the original is still read twice, before and after the
+     * write-back.
      */
     @Test fun localFilesAreHashedOnce() {
         val hashed = mutableListOf<String>()
@@ -377,7 +383,7 @@ class SafeTagWriterTest {
 
         assertTrue(writer.write(target, titleEdit) is TagWriteResult.Success)
 
-        assertEquals(listOf("$ID-backup.mp3"), hashed)
+        assertEquals(listOf("$ID-backup.mp3", "$ID-edit.mp3"), hashed)
         assertEquals(2, files.sha256OfCount)
     }
 
@@ -414,7 +420,34 @@ class SafeTagWriterTest {
         assertEquals(ID, entry.songId)
         assertEquals(File(backupDir, "$ID-backup.mp3"), entry.backup)
         assertEquals(sha256(original), entry.expectedSha256)
+        assertEquals(sha256(FakeTagEngine.encode(mapOf(TagField.Title to "New", TagField.Artist to "Someone"), "audio body bytes".toByteArray())), entry.editedSha256)
         assertEquals(emptyList<JournalEntry>(), journal.pending())
+    }
+
+    /**
+     * The edit was written and verified, then closing the journal failed. The entry stays, so the next recovery finds
+     * the original holding the edited bytes and must keep the edit, not undo it from the backup.
+     */
+    @Test fun failedJournalCloseAfterVerifiedWriteKeepsEdit() {
+        val failing = object : EditJournal(journalDir) {
+            override fun close(songId: Long) = throw IOException("injected close failure")
+        }
+        writer = SafeTagWriter(engine, files, probe, failing, workDir, backupDir)
+
+        val result = writer.write(target, titleEdit)
+
+        assertFailed(result, TagWriteStep.WriteBack)
+        assertEquals("New", currentTitle())
+        val backup = File(backupDir, "$ID-backup.mp3")
+        assertTrue(backup.exists())
+        assertEquals(1, journal.pending().size)
+
+        val results = EditRecovery(journal, files, backupDir).recover()
+
+        assertEquals(listOf<RecoveryResult>(RecoveryResult.AlreadyIntact(ID)), results)
+        assertEquals("New", currentTitle())
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+        assertFalse(backup.exists())
     }
 
     @Test fun recoveryRestoresHalfWrittenOriginal() {
@@ -422,7 +455,7 @@ class SafeTagWriterTest {
         journal.open(ID, backup, sha256(original))
         files.songs[ID] = "half written".toByteArray()
 
-        val results = EditRecovery(journal, files).recover()
+        val results = EditRecovery(journal, files, backupDir).recover()
 
         assertEquals(listOf<RecoveryResult>(RecoveryResult.Restored(ID)), results)
         assertOriginalUntouched()
@@ -435,7 +468,7 @@ class SafeTagWriterTest {
         journal.open(ID, backup, sha256(original))
         files.failAlways(FakeMediaFileAccess.Op.WriteBack)
 
-        val results = EditRecovery(journal, files).recover()
+        val results = EditRecovery(journal, files, backupDir).recover()
 
         assertEquals(listOf<RecoveryResult>(RecoveryResult.AlreadyIntact(ID)), results)
         assertOriginalUntouched()
@@ -449,7 +482,7 @@ class SafeTagWriterTest {
         files.songs[ID] = "half written".toByteArray()
         files.failAlways(FakeMediaFileAccess.Op.WriteBack)
 
-        val result = EditRecovery(journal, files).recover().single()
+        val result = EditRecovery(journal, files, backupDir).recover().single()
 
         assertTrue(result.toString(), result is RecoveryResult.Failed)
         assertEquals(backup, (result as RecoveryResult.Failed).backupKeptAt)

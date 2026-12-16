@@ -56,6 +56,7 @@ class TagEditCoordinatorTest {
     private lateinit var journal: EditJournal
     private lateinit var writer: SafeTagWriter
     private lateinit var recovery: EditRecovery
+    private lateinit var backupDir: File
     private val rescanner = FakeMediaRescanner()
     private val player = FakePlayerConnection()
     private val artworkVersions = ArtworkVersions()
@@ -83,8 +84,9 @@ class TagEditCoordinatorTest {
             files.displayNames[song.id] = song.displayName
         }
         journal = EditJournal(temp.newFolder())
-        writer = SafeTagWriter(engine, files, probe, journal, temp.newFolder(), temp.newFolder())
-        recovery = EditRecovery(journal, files)
+        backupDir = temp.newFolder()
+        writer = SafeTagWriter(engine, files, probe, journal, temp.newFolder(), backupDir)
+        recovery = EditRecovery(journal, files, backupDir)
     }
 
     @After fun tearDown() = db.close()
@@ -571,6 +573,21 @@ class TagEditCoordinatorTest {
         val problem = finished.problems.single()
         assertEquals("song1.mp3", problem.displayName)
         assertTrue(problem.message, "missing-backup.mp3" in problem.message)
+    }
+
+    /** The song of an open entry was deleted: the entry closes and its backup goes, with nothing in the summary. */
+    @Test fun deletedSongOfAnEarlierEditIsNotReported() = runTest {
+        insertSongs()
+        val backup = File(backupDir, "9-backup.mp3").apply { writeBytes(original(1)) }
+        journal.open(9, backup, sha256(original(1)))
+        val coordinator = coordinator()
+
+        coordinator.start(songs.take(1), titleEdit)
+        val finished = coordinator.finished()
+
+        assertEquals(TagBatchState.Finished(1, emptyList()), finished)
+        assertEquals(emptyList<JournalEntry>(), journal.pending())
+        assertFalse(backup.exists())
     }
 
     @Test fun secondStartWhileRunningIsRejected() = runTest {

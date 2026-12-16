@@ -221,7 +221,9 @@ class SafeTagWriter(
      */
     private fun storeEdit(id: Long, backup: File, editCopy: File, backupSha: String, timer: StepTimer): TagWriteResult.Failed? {
         try {
-            journal.open(id, backup, backupSha)
+            // The edited file's hash goes in too: a kill after a complete write-back (before the entry is closed)
+            // leaves the original holding the verified edit, which recovery must keep.
+            journal.open(id, backup, backupSha, hashFile(editCopy))
         } catch (e: Exception) {
             deleteQuietly(backup, editCopy)
             return TagWriteResult.Failed(TagWriteStep.WriteBack, "journal could not be written: ${describe(e)}", null, e)
