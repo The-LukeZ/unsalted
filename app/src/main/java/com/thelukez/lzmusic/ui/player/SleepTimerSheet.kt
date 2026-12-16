@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.ui.player
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,9 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
+import com.thelukez.lzmusic.playback.SleepTimer
 
 private val PresetMinutes = listOf(15, 30, 45, 60)
 
@@ -111,10 +114,11 @@ private fun CustomMinutesDialog(onConfirm: (Int) -> Unit, onDismiss: () -> Unit)
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(stringResource(R.string.sleep_custom_field)) },
-                supportingText = { Text(stringResource(R.string.sleep_custom_hint)) },
+                supportingText = { Text(stringResource(R.string.sleep_custom_hint, SleepTimer.MAX_MINUTES)) },
                 isError = text.isNotBlank() && minutes == null,
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { minutes?.let(onConfirm) }),
             )
         },
         confirmButton = {

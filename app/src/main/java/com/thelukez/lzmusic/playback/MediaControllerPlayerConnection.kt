@@ -109,7 +109,7 @@ class MediaControllerPlayerConnection internal constructor(
 
     /** One bundle carries both the audio session id and the sleep timer state. */
     private fun applySessionExtras(extras: Bundle) {
-        _audioSessionId.value = AudioEffectSession.sessionIdFrom(extras)
+        _audioSessionId.value = AudioEffectSession.sessionIdFrom(extras, known = _audioSessionId.value)
         _sleepTimer.value = sleepTimerStateFrom(extras)
     }
 

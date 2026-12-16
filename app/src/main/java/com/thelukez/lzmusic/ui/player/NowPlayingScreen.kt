@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.playback.PlayMode
@@ -350,6 +351,12 @@ private fun SleepTimerIndicator(
     ) {
         Icon(painter = painterResource(R.drawable.ic_timer), contentDescription = null, tint = OnDark)
         Spacer(Modifier.size(4.dp))
-        Text(text = label, style = MaterialTheme.typography.labelLarge, color = OnDark)
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = OnDark,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

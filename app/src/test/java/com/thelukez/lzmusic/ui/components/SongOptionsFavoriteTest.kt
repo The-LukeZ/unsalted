@@ -4,6 +4,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isHeading
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.hasText
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import org.robolectric.shadows.ShadowToast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -118,5 +124,48 @@ class SongOptionsFavoriteTest {
         compose.waitForIdle()
 
         assertEquals(listOf(3L), toggled)
+    }
+
+    @Test fun optionsSheetSurvivesRotation() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent {
+            LZMusicTheme {
+                SongRow(song = song(7, title = "Hold Me"), onClick = {}, onAddToQueue = {}, modifier = Modifier.testTag("row"))
+            }
+        }
+        compose.onNodeWithTag("row").performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertTrue(sheetShown())
+
+        restoration.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+
+        assertTrue(sheetShown())
+    }
+
+    @Test fun headerHasHeadingSemantics() {
+        setSongRow(isFavorite = false)
+
+        compose.onNode(isHeading() and hasText("Hold Me")).assertExists()
+    }
+
+    @Test fun queuedToastSharedHelper() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        showAddedToQueueToast(context)
+        assertEquals("Added to queue", ShadowToast.getTextOfLatestToast())
+        ShadowToast.reset()
+
+        var adds = 0
+        compose.setContent {
+            LZMusicTheme {
+                SongRow(song = song(7, title = "Hold Me"), onClick = {}, onAddToQueue = { adds++ }, modifier = Modifier.testTag("row"))
+            }
+        }
+        compose.onNodeWithTag("row").performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add to queue").performClick()
+        compose.waitForIdle()
+        assertEquals(1, adds)
+        assertEquals("Added to queue", ShadowToast.getTextOfLatestToast())
     }
 }

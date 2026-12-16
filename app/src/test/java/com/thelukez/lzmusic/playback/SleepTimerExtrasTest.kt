@@ -32,4 +32,14 @@ class SleepTimerExtrasTest {
         assertEquals(false, canUseOwnUiCommands(false, "com.example.auto", own))
         assertEquals(false, canUseOwnUiCommands(false, "$own.evil", own))
     }
+
+    @Test fun extrasWithoutSessionKeepKnownId() {
+        val withoutId = sleepTimerExtrasOnly()
+        assertEquals(42, AudioEffectSession.sessionIdFrom(withoutId, known = 42))
+        assertEquals(null, AudioEffectSession.sessionIdFrom(withoutId, known = null))
+        assertEquals(7, AudioEffectSession.sessionIdFrom(serviceSessionExtras(7, SleepTimerState.Off), known = 42))
+        assertEquals(42, AudioEffectSession.sessionIdFrom(null, known = 42))
+    }
+
+    private fun sleepTimerExtrasOnly() = SleepTimerState.EndOfTrack.toExtras()
 }

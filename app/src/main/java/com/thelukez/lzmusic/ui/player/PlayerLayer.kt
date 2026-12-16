@@ -126,11 +126,14 @@ fun PlayerLayer(
  * [launch] must start the panel for a result: the AOSP equalizer (MusicFX) finishes at once when it
  * has no calling package, which is only set for activities started for a result.
  */
-private fun openPhoneEqualizer(context: Context, sessionId: Int?, launch: (Intent) -> Unit) {
+internal fun openPhoneEqualizer(context: Context, sessionId: Int?, launch: (Intent) -> Unit) {
     try {
         launch(AudioEffectSession.panelIntent(context.packageName, sessionId))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show()
+    } catch (e: SecurityException) {
+        Log.w("PlayerLayer", "Not allowed to open the phone's equalizer", e)
+        Toast.makeText(context, R.string.equalizer_failed, Toast.LENGTH_SHORT).show()
     } catch (e: RuntimeException) {
         Log.w("PlayerLayer", "Could not open the phone's equalizer", e)
         Toast.makeText(context, R.string.equalizer_unavailable, Toast.LENGTH_SHORT).show()

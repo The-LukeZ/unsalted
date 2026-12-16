@@ -33,4 +33,25 @@ class SwipeToQueueTest {
 
     @Test fun unmeasuredRowNeverAdds() =
         assertFalse(swipeReachesThreshold(offsetPx = 100f, widthPx = 0f, velocityPx = 5_000f))
+
+    @Test fun hapticOncePerThresholdCrossing() {
+        val gate = SwipeHapticGate()
+        assertFalse(gate.shouldFire(reached = false))
+        assertTrue(gate.shouldFire(reached = true))
+        // Back below and over again without releasing: no second tick.
+        assertFalse(gate.shouldFire(reached = false))
+        assertFalse(gate.shouldFire(reached = true))
+        assertFalse(gate.shouldFire(reached = true))
+        // A fling commit after the tick already fired does not tick again.
+        assertFalse(gate.shouldFire(reached = true))
+        gate.reset()
+        assertTrue(gate.shouldFire(reached = true))
+    }
+
+    @Test fun flingCommitTicksOnceWhenNothingFiredYet() {
+        val gate = SwipeHapticGate()
+        assertFalse(gate.shouldFire(reached = false))
+        assertTrue(gate.fireOnce())
+        assertFalse(gate.fireOnce())
+    }
 }

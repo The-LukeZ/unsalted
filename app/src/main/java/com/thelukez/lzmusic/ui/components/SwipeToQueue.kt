@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.components
 
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -68,6 +72,40 @@ internal fun swipeReachesThreshold(offsetPx: Float, widthPx: Float, velocityPx: 
     return velocityPx >= FLING_VELOCITY_PX && offsetPx >= widthPx * FLING_MIN_FRACTION
 }
 
+/** The one "Added to queue" confirmation, shared by the swipe, the accessibility action and the options sheet. */
+fun showAddedToQueueToast(context: Context) {
+    Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
+}
+
+/**
+ * Fill color of the list a [SwipeToQueueRow] sits in. Unspecified means the theme background, which is what
+ * a screen's Scaffold uses. A list on another container color provides it here so the sliding row stays
+ * opaque against it.
+ */
+val LocalListContainerColor = compositionLocalOf { Color.Unspecified }
+
+/**
+ * Decides when the threshold tick fires: once per swipe, however often the drag crosses the threshold
+ * back and forth before release. [reset] on the next touch.
+ */
+internal class SwipeHapticGate {
+    private var fired = false
+
+    /** Feed the drag state on every move; true once, the first time [reached] is seen. */
+    fun shouldFire(reached: Boolean): Boolean = reached && fireOnce()
+
+    /** True the first time only, for a fling commit that never crossed the threshold. */
+    fun fireOnce(): Boolean {
+        if (fired) return false
+        fired = true
+        return true
+    }
+
+    fun reset() {
+        fired = false
+    }
+}
+
 /**
  * Wraps a song row so a start-to-end swipe adds the song to the queue. The row slides over a "queue add"
  * background and springs back on release; it never leaves the list. Past the threshold [onAddToQueue] runs
@@ -76,13 +114,15 @@ internal fun swipeReachesThreshold(offsetPx: Float, widthPx: Float, velocityPx: 
  * Only start-to-end drags are claimed: an end-to-start drag is left unconsumed, so the library pager still
  * switches tabs. [content] gets a modifier that must go on the row's clickable node, carrying the
  * "Add to queue" custom accessibility action. While [enabled] is false (selection mode) the swipe and the
- * accessibility action are off.
+ * accessibility action are off. [containerColor] fills the sliding row; it defaults to the hosting list's
+ * container color ([LocalListContainerColor]), else the theme background.
  */
 @Composable
 fun SwipeToQueueRow(
     onAddToQueue: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    containerColor: Color = LocalListContainerColor.current.takeOrElse { MaterialTheme.colorScheme.background },
     content: @Composable (rowModifier: Modifier) -> Unit,
 ) {
     val context = LocalContext.current
@@ -92,6 +132,7 @@ fun SwipeToQueueRow(
     val currentOnAdd by rememberUpdatedState(onAddToQueue)
     val currentHaptic by rememberUpdatedState(haptic)
     val currentRtl by rememberUpdatedState(rtl)
+    val hapticGate = remember { SwipeHapticGate() }
 
     // Distance toward the end of the row, in px, always >= 0 (the sign of the direction is applied when drawing).
     var offset by remember { mutableFloatStateOf(0f) }
@@ -100,7 +141,7 @@ fun SwipeToQueueRow(
 
     fun commit() {
         currentOnAdd()
-        Toast.makeText(context, R.string.added_to_queue, Toast.LENGTH_SHORT).show()
+        showAddedToQueueToast(context)
     }
 
     val addLabel = stringResource(R.string.add_to_queue)
@@ -112,7 +153,7 @@ fun SwipeToQueueRow(
         Modifier
     }
 
-    val surface = MaterialTheme.colorScheme.background
+    val surface = containerColor
     val revealColor by animateColorAsState(
         if (pastThreshold) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer,
         label = "swipeToQueueReveal",
@@ -139,6 +180,7 @@ fun SwipeToQueueRow(
                         }
                     } ?: return@awaitEachGesture
                     springBack?.cancel()
+                    hapticGate.reset()
                     val maxOffset = size.width.toFloat()
                     val threshold = maxOffset * SWIPE_THRESHOLD_FRACTION
                     val tracker = VelocityTracker()
@@ -152,7 +194,7 @@ fun SwipeToQueueRow(
                         tracker.addPointerInputChange(change)
                         offset = (offset + deltaX * dir).coerceIn(0f, maxOffset)
                         val reached = offset >= threshold
-                        if (reached && !pastThreshold) {
+                        if (hapticGate.shouldFire(reached)) {
                             currentHaptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                         }
                         pastThreshold = reached
@@ -160,7 +202,7 @@ fun SwipeToQueueRow(
                     val velocity = tracker.calculateVelocity().x * dir
                     if (finished && swipeReachesThreshold(offset, maxOffset, velocity)) {
                         // A fling commits below the threshold: still give the one tick per add.
-                        if (!pastThreshold) {
+                        if (hapticGate.fireOnce()) {
                             currentHaptic.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                         }
                         commit()

@@ -35,4 +35,7 @@ object AudioEffectSession {
 
     fun sessionIdFrom(extras: Bundle?): Int? =
         extras?.takeIf { it.containsKey(EXTRA_SESSION_ID) }?.getInt(EXTRA_SESSION_ID)
+
+    /** The id in [extras], else [known]: extras that carry only other state must not forget the session. */
+    fun sessionIdFrom(extras: Bundle?, known: Int?): Int? = sessionIdFrom(extras) ?: known
 }

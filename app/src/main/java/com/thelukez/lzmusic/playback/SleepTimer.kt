@@ -106,6 +106,8 @@ class SleepTimer(
     }
 
     companion object {
+        /** Longest timer the custom field accepts, in minutes. */
+        const val MAX_MINUTES = 720
         const val FADE_MS = 10_000L
         const val FADE_STEP_MS = 100L
     }
