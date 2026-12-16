@@ -139,7 +139,6 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Library and sync
 
-- Rename rescan (13h): one `scanFile` call per song (batch them); no `OnScanCompletedListener` logging when the scan is refused; `@Suppress("DEPRECATION")` missing on `Media.DATA`; dead `CancellationException` catch; full-library maps built on every sync; missing tests (throwing rescanner, blank path, filter-rejected rename).
 - `AlbumDetailScreen` still resolves the tapped song's index in the screen lambda (other lists do it in the ViewModel).
 - Share: `contentResolver.getType` is still a main-thread MediaStore call from the UI; carry the MIME type in `Song` instead.
 - `ArtworkColorSource` caches a transient load failure as "no artwork" forever; no `runCatching` around Palette/bitmap work.

@@ -5,6 +5,8 @@ import android.database.Cursor
 import android.net.Uri
 import android.provider.MediaStore
 import android.provider.MediaStore.Audio.Media
+import android.util.Log
+import com.thelukez.lzmusic.BuildConfig
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -12,8 +14,38 @@ class ContentResolverMediaStoreSource @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : MediaStoreSource {
 
-    override suspend fun queryAllSongs(): List<MediaStoreSong> =
-        querySongs(Media.getContentUri(MediaStore.VOLUME_EXTERNAL), "${Media.IS_MUSIC} != 0", null)
+    override suspend fun queryAllSongs(): List<MediaStoreSong> {
+        if (BuildConfig.DEBUG) logNonMusicRows()
+        return querySongs(Media.getContentUri(MediaStore.VOLUME_EXTERNAL), "${Media.IS_MUSIC} != 0", null)
+    }
+
+    /**
+     * Debug builds only: audio rows the `IS_MUSIC` query leaves out (ringtones, recordings, audiobooks ...), with the
+     * flags that explain it. They never reach the library filter, so they would not show in its own log.
+     */
+    private fun logNonMusicRows() {
+        try {
+            val columns = arrayOf(
+                Media._ID, Media.RELATIVE_PATH, Media.DISPLAY_NAME,
+                Media.IS_RINGTONE, Media.IS_NOTIFICATION, Media.IS_ALARM, Media.IS_PODCAST,
+                Media.IS_AUDIOBOOK, Media.IS_RECORDING,
+            )
+            val cursor = context.contentResolver.query(
+                Media.getContentUri(MediaStore.VOLUME_EXTERNAL), columns, "${Media.IS_MUSIC} = 0", null, null,
+            ) ?: return
+            cursor.use { c ->
+                while (c.moveToNext()) {
+                    val flags = columns.drop(3).filter { c.getInt(c.getColumnIndexOrThrow(it)) != 0 }
+                    Log.d(
+                        TAG,
+                        "Not music, left out of the library: song ${c.getLong(0)} ${c.getString(1)}${c.getString(2)} $flags",
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not log the rows that are not music", e)
+        }
+    }
 
     override suspend fun volumes(): List<VolumeState> =
         MediaStore.getExternalVolumeNames(context).map {
@@ -37,6 +69,7 @@ class ContentResolverMediaStoreSource @Inject constructor(
         }
     }
 
+    @Suppress("DEPRECATION") // DATA is the only way to get the path the rescan of a renamed file needs.
     private fun querySongs(uri: Uri, selection: String, selectionArgs: Array<String>?): List<MediaStoreSong> {
         val cursor = context.contentResolver.query(uri, PROJECTION, selection, selectionArgs, null)
             ?: error("MediaStore query returned no cursor")
@@ -78,6 +111,9 @@ class ContentResolverMediaStoreSource @Inject constructor(
     private fun Cursor.longOr0(i: Int): Long = if (isNull(i)) 0L else getLong(i)
 
     private companion object {
+        const val TAG = "MediaStoreSource"
+
+        @Suppress("DEPRECATION") // See querySongs.
         val PROJECTION = arrayOf(
             Media._ID, Media.TITLE, Media.ARTIST, Media.ALBUM, Media.ALBUM_ARTIST, Media.ALBUM_ID,
             Media.DURATION, Media.TRACK, Media.CD_TRACK_NUMBER, Media.DISC_NUMBER, Media.YEAR,

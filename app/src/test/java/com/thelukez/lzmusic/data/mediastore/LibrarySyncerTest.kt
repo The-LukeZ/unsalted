@@ -113,6 +113,71 @@ class LibrarySyncerTest {
         assertTrue(rescanner.paths.isEmpty())
     }
 
+    @Test fun renamedSongsRescannedInOneCall() = runTest {
+        val syncer = syncer()
+        source.songs = (1L..3L).map { mediaStoreSong(it, displayName = "old$it.mp3") }
+        syncer.syncAll()
+        source.songs = (1L..3L).map { mediaStoreSong(it, displayName = "new$it.mp3", generationModified = 2) }
+        syncer.syncAll()
+        assertEquals(
+            listOf(
+                listOf(
+                    "/storage/emulated/0/Music/new1.mp3",
+                    "/storage/emulated/0/Music/new2.mp3",
+                    "/storage/emulated/0/Music/new3.mp3",
+                ),
+            ),
+            rescanner.waitedScans,
+        )
+    }
+
+    @Test fun throwingRescannerDoesNotFailSync() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3"))
+        syncer.syncAll()
+        rescanner.failure = java.io.IOException("scanner died")
+        source.songs = listOf(mediaStoreSong(1, displayName = "new.mp3", generationModified = 2))
+        assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
+        assertEquals("new.mp3", dao.getAll().single().displayName)
+    }
+
+    @Test fun hangingRescannerDoesNotBlockSync() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3"))
+        syncer.syncAll()
+        rescanner.scanDone = kotlinx.coroutines.CompletableDeferred()
+        source.songs = listOf(mediaStoreSong(1, displayName = "new.mp3", generationModified = 2))
+        assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
+        assertEquals(1, rescanner.waitedScans.size)
+    }
+
+    @Test fun blankPathIsNotRescanned() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3"))
+        syncer.syncAll()
+        source.songs = listOf(mediaStoreSong(1, displayName = "new.mp3", dataPath = "  ", generationModified = 2))
+        syncer.syncAll()
+        assertTrue(rescanner.waitedScans.isEmpty())
+    }
+
+    @Test fun filterRejectedRenameIsRemoved() = runTest {
+        val file = File(tmp.root, "settings.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val settings = SettingsRepository(dataStore)
+        settings.setExcludedFolders(setOf("Skip/"))
+        stateStore = SyncStateStore(dataStore)
+        val syncer = LibrarySyncer(source, dao, settings, rescanner, stateStore, StandardTestDispatcher(testScheduler))
+        source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3", relativePath = "Music/"), mediaStoreSong(2))
+        syncer.syncAll()
+        source.songs = listOf(
+            mediaStoreSong(1, displayName = "new.mp3", relativePath = "Skip/", generationModified = 2),
+            mediaStoreSong(2),
+        )
+        assertEquals(SyncResult.Success(0, 0, 1, full = false), syncer.syncAll())
+        assertEquals(listOf(2L), dao.getAll().map { it.id })
+        assertTrue(rescanner.waitedScans.isEmpty())
+    }
+
     @Test fun firstSyncFillsRoomAndAppliesFilter() = runTest {
         val syncer = syncer()
         source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2, durationMs = 5_000))

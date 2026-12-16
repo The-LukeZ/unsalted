@@ -14,8 +14,14 @@ data class LibraryFilter(
     private val folderPrefixes: List<String> =
         excludedFolders.map { if (it.endsWith('/')) it else "$it/" }
 
-    fun accepts(song: SongEntity): Boolean {
-        if (song.durationMs > 0 && song.durationMs < minDurationMs) return false
-        return folderPrefixes.none { song.relativePath.startsWith(it, ignoreCase = true) }
+    fun accepts(song: SongEntity): Boolean = rejectionReason(song) == null
+
+    /** Why [song] is left out of the library, for the debug log; null when it is accepted. */
+    fun rejectionReason(song: SongEntity): String? {
+        if (song.durationMs > 0 && song.durationMs < minDurationMs) {
+            return "duration ${song.durationMs} ms < $minDurationMs ms"
+        }
+        val folder = folderPrefixes.firstOrNull { song.relativePath.startsWith(it, ignoreCase = true) }
+        return folder?.let { "folder $it" }
     }
 }

@@ -15,14 +15,14 @@ class FakeMediaRescanner : MediaRescanner {
     /** Completes when [rescanAndWait] is first called. */
     val scanStarted = CompletableDeferred<Unit>()
 
-    override fun rescan(absolutePath: String) {
-        paths += absolutePath
-    }
+    /** When set, [rescanAndWait] throws it after recording the request. */
+    var failure: Exception? = null
 
     override suspend fun rescanAndWait(absolutePaths: List<String>) {
         paths += absolutePaths
         waitedScans += absolutePaths
         scanStarted.complete(Unit)
+        failure?.let { throw it }
         scanDone?.await()
     }
 }

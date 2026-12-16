@@ -2,9 +2,11 @@ package com.thelukez.lzmusic.data.mediastore
 
 import android.os.SystemClock
 import android.util.Log
+import com.thelukez.lzmusic.BuildConfig
 import com.thelukez.lzmusic.data.db.SongDao
 import com.thelukez.lzmusic.data.db.SongEntity
 import com.thelukez.lzmusic.data.repository.SettingsRepository
+import com.thelukez.lzmusic.data.tags.TagEditCoordinator
 import com.thelukez.lzmusic.di.IoDispatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -87,10 +90,11 @@ class LibrarySyncer @Inject constructor(
         // Storage not ready (e.g. right after boot) can look like an empty library; never wipe on that.
         if (rows.isEmpty() && existing.isNotEmpty()) return SyncResult.Failed("MediaStore returned no songs")
 
-        val incoming = rows.map { it.toEntity() }.filter(filter::accepts)
+        val (incoming, rejected) = rows.map { it.toEntity() }.partition(filter::accepts)
+        logRejected(rejected, filter)
         val diff = computeSyncDiff(existing, incoming)
         dao.applySync(diff.upserts, diff.deleteIds)
-        rescanRenamed(existing, incoming, rows)
+        rescanRenamed(lazy { existing.associateBy { it.id } }, diff.upserts, rows)
         return successOf(existing, diff.upserts, diff.deleteIds.size, full = true)
     }
 
@@ -107,6 +111,7 @@ class LibrarySyncer @Inject constructor(
 
         val existingById = existing.associateBy { it.id }
         val (accepted, rejected) = changedRows.map { it.toEntity() }.partition(filter::accepts)
+        logRejected(rejected, filter)
         // A changed row can be identical to Room's (the boundary generation is read again); skip those.
         // An id missing from allIds was deleted while we read.
         val upserts = accepted.filter { it.id in allIds && existingById[it.id] != it }
@@ -114,7 +119,7 @@ class LibrarySyncer @Inject constructor(
         rejected.mapNotNullTo(deleteIds) { it.id.takeIf(existingById::containsKey) }
         existing.mapNotNullTo(deleteIds) { it.id.takeIf { id -> id !in allIds } }
         dao.applySync(upserts, deleteIds.toList())
-        rescanRenamed(existing, upserts, changedRows)
+        rescanRenamed(lazyOf(existingById), upserts, changedRows)
         return successOf(existing, upserts, deleteIds.size, full = false)
     }
 
@@ -126,24 +131,41 @@ class LibrarySyncer @Inject constructor(
 
     /**
      * MediaProvider updates the name and path of a renamed or moved file but does not rescan it, so
-     * the title it derived from the old name stays stale. Ask the system to rescan such files.
+     * the title it derived from the old name stays stale. Ask the system to rescan such files, in one request.
      * Runs after Room holds the new name, so the sync that MediaStore's own update triggers sees
-     * no name change and does not rescan again.
+     * no name change and does not rescan again. A slow or failing scan never fails the sync.
      */
-    private fun rescanRenamed(existing: List<SongEntity>, incoming: List<SongEntity>, rows: List<MediaStoreSong>) {
-        val existingById = existing.associateBy { it.id }
-        val pathById = rows.associate { it.id to it.dataPath }
-        for (song in incoming) {
-            val old = existingById[song.id] ?: continue
-            if (old.displayName == song.displayName && old.relativePath == song.relativePath) continue
-            val path = pathById[song.id]?.takeIf { it.isNotBlank() } ?: continue
-            try {
-                rescanner.rescan(path)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Rescan request failed for song ${song.id}", e)
+    private suspend fun rescanRenamed(
+        existingById: Lazy<Map<Long, SongEntity>>,
+        changed: List<SongEntity>,
+        rows: List<MediaStoreSong>,
+    ) {
+        // Only the rows that changed can be renamed; the full-library map is built just then.
+        if (changed.isEmpty()) return
+        val renamedIds = changed.mapNotNullTo(HashSet()) { song ->
+            val old = existingById.value[song.id] ?: return@mapNotNullTo null
+            song.id.takeIf { old.displayName != song.displayName || old.relativePath != song.relativePath }
+        }
+        if (renamedIds.isEmpty()) return
+        val paths = rows.filter { it.id in renamedIds }.mapNotNull { it.dataPath?.takeIf(String::isNotBlank) }
+        if (paths.isEmpty()) return
+        try {
+            val timeoutMs = TagEditCoordinator.rescanTimeoutMs(paths.size)
+            if (withTimeoutOrNull(timeoutMs) { rescanner.rescanAndWait(paths) } == null) {
+                Log.w(TAG, "Rescan of ${paths.size} renamed songs did not finish in $timeoutMs ms")
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Rescan request for ${paths.size} renamed songs failed", e)
+        }
+    }
+
+    /** Debug builds only: names every row the filter leaves out and why, to explain a smaller library than expected. */
+    private fun logRejected(rejected: List<SongEntity>, filter: LibraryFilter) {
+        if (!BuildConfig.DEBUG) return
+        for (song in rejected) {
+            Log.d(TAG, "Filtered out song ${song.id} ${song.relativePath}${song.displayName}: ${filter.rejectionReason(song)}")
         }
     }
 

@@ -1,7 +1,9 @@
 package com.thelukez.lzmusic.data.mediastore
 
 import com.thelukez.lzmusic.testing.songEntity
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -17,6 +19,13 @@ class LibraryFilterTest {
         assertFalse(f.accepts(songEntity(1, relativePath = "Music/WhatsApp/")))
         assertFalse(f.accepts(songEntity(2, relativePath = "music/whatsapp/Audio/")))
         assertTrue(f.accepts(songEntity(3, relativePath = "Music/WhatsApp Backup/")))
+    }
+
+    @Test fun rejectionReasonNamesTheRuleThatRejected() {
+        val f = LibraryFilter(excludedFolders = setOf("Music/Voice/"))
+        assertNull(f.rejectionReason(songEntity(1)))
+        assertEquals("duration 29999 ms < 30000 ms", f.rejectionReason(songEntity(2, durationMs = 29_999)))
+        assertEquals("folder Music/Voice/", f.rejectionReason(songEntity(3, relativePath = "Music/Voice/2024/")))
     }
 
     @Test fun excludedFolderMatchesWholeSegmentsOnly() {
