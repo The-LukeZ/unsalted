@@ -304,18 +304,18 @@ private fun PlayerSheet(
                     }
                 }
             },
-            onGoToAlbum = {
-                showOptions = false
-                current?.let {
+            onGoToAlbum = current?.let { item ->
+                {
+                    showOptions = false
                     collapse()
-                    onOpenAlbum(it.albumId)
+                    onOpenAlbum(item.albumId)
                 }
             },
-            onGoToArtist = {
-                showOptions = false
-                current?.let {
+            onGoToArtist = current?.let { item ->
+                {
+                    showOptions = false
                     collapse()
-                    onOpenArtist(it.artistKey)
+                    onOpenArtist(item.artistKey)
                 }
             },
             onShare = {

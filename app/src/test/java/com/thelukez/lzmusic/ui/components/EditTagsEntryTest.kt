@@ -124,7 +124,11 @@ class EditTagsEntryTest {
         assertNull(ShadowToast.getLatestToast())
     }
 
-    private fun setNowPlayingSheet(onEditTags: (() -> Unit)?) {
+    private fun setNowPlayingSheet(
+        onEditTags: (() -> Unit)? = null,
+        onGoToAlbum: (() -> Unit)? = {},
+        onGoToArtist: (() -> Unit)? = {},
+    ) {
         compose.setContent {
             LZMusicTheme {
                 NowPlayingSheet(
@@ -132,8 +136,8 @@ class EditTagsEntryTest {
                     onSleepTimer = {},
                     onAddToPlaylist = null,
                     onEditTags = onEditTags,
-                    onGoToAlbum = {},
-                    onGoToArtist = {},
+                    onGoToAlbum = onGoToAlbum,
+                    onGoToArtist = onGoToArtist,
                     onShare = {},
                     showClearQueue = false,
                     onClearQueue = {},
@@ -150,6 +154,26 @@ class EditTagsEntryTest {
 
         compose.onNodeWithText("Share").assertExists()
         compose.onAllNodesWithText("Edit tags").assertCountEquals(0)
+    }
+
+    @Test fun goToAlbumHiddenForNonLibraryItem() {
+        // PlayerLayer passes null for both when the current item has no library song.
+        setNowPlayingSheet(onGoToAlbum = null, onGoToArtist = null)
+
+        compose.onNodeWithText("Share").assertExists()
+        compose.onAllNodesWithText("Go to album").assertCountEquals(0)
+        compose.onAllNodesWithText("Go to artist").assertCountEquals(0)
+    }
+
+    @Test fun goToAlbumAndArtistShownForLibraryItem() {
+        var album = 0
+        var artist = 0
+        setNowPlayingSheet(onGoToAlbum = { album++ }, onGoToArtist = { artist++ })
+        compose.onNodeWithText("Go to album").performClick()
+        compose.onNodeWithText("Go to artist").performClick()
+
+        assertEquals(1, album)
+        assertEquals(1, artist)
     }
 
     @Test fun nowPlayingRowShownForLibraryItem() {

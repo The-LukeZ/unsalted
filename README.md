@@ -137,8 +137,6 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Playback and queue
 
-- "Go to album/artist" on queue items from other apps opens an empty screen.
-- `MediaControllerPlayerConnection`: a failed connect drops queued commands without a log; command queue/release logic has no unit tests; the position ticker keeps running with a frozen value after `onStop`.
 - `queueEntries()` is recomputed on every timeline change on the main thread; not measured on 10k-song queues.
 
 ### Library and sync

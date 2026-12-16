@@ -9,7 +9,7 @@ import com.thelukez.lzmusic.ui.components.SheetRow
 /**
  * The "more options" sheet of the Now Playing screen. The caller decides what each row does and
  * when to close the sheet; [onDismiss] runs on swipe-down and tap outside. [onAddToPlaylist] is null when the
- * current item has no library song, which hides the row; [onEditTags] follows the same rule.
+ * current item has no library song, which hides the row; [onEditTags], [onGoToAlbum] and [onGoToArtist] follow the same rule.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -18,8 +18,8 @@ fun NowPlayingSheet(
     onSleepTimer: () -> Unit,
     onAddToPlaylist: (() -> Unit)?,
     onEditTags: (() -> Unit)?,
-    onGoToAlbum: () -> Unit,
-    onGoToArtist: () -> Unit,
+    onGoToAlbum: (() -> Unit)?,
+    onGoToArtist: (() -> Unit)?,
     onShare: () -> Unit,
     showClearQueue: Boolean,
     onClearQueue: () -> Unit,
@@ -30,8 +30,8 @@ fun NowPlayingSheet(
         SheetRow(R.drawable.ic_timer, R.string.sheet_sleep_timer, onSleepTimer)
         if (onAddToPlaylist != null) SheetRow(R.drawable.ic_queue_music, R.string.add_to_playlist, onAddToPlaylist)
         if (onEditTags != null) SheetRow(R.drawable.ic_edit, R.string.edit_tags, onEditTags)
-        SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
-        SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)
+        if (onGoToAlbum != null) SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
+        if (onGoToArtist != null) SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)
         SheetRow(R.drawable.ic_share, R.string.share, onShare)
         if (showClearQueue) SheetRow(R.drawable.ic_playlist_remove, R.string.clear_user_queue, onClearQueue)
     }

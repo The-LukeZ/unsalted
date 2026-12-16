@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
+import android.util.Log
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -130,6 +131,7 @@ class MediaControllerPlayerConnection internal constructor(
                 throw e
             } catch (e: Exception) {
                 // Service refused or failed: drop queued commands and allow a retry on the next start.
+                Log.w(TAG, "Connecting to the playback service failed", e)
                 deferred.cancel()
                 if (connection === deferred) connection = null
                 return@launch
@@ -166,7 +168,8 @@ class MediaControllerPlayerConnection internal constructor(
         }
         controller = null
         _audioSessionId.value = null
-        _state.update { it.copy(isConnected = false) }
+        // Not playing any more as far as position collectors can tell, so their ticker stops.
+        _state.update { it.copy(isConnected = false, isPlaying = false) }
     }
 
     private fun withController(block: (MediaController) -> Unit) {
@@ -337,6 +340,7 @@ class MediaControllerPlayerConnection internal constructor(
     }
 
     private companion object {
+        const val TAG = "PlayerConnection"
         const val POSITION_INTERVAL_MS = 250L
         const val HOLD_TIMEOUT_MS = 2_000L
 

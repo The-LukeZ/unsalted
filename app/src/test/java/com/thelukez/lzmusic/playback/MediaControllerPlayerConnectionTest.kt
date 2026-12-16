@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.playback
 
 import android.content.Context
 import android.os.Looper
+import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.Player
@@ -10,12 +11,15 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.test.utils.FakeMediaSourceFactory
 import androidx.test.core.app.ApplicationProvider
+import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import com.thelukez.lzmusic.data.artwork.ArtworkVersions
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.song
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowLog
 import kotlin.random.Random
 
 /** The connection against a real session in this process, connected through its controller seam. */
@@ -263,6 +268,87 @@ class MediaControllerPlayerConnectionTest {
         assertEquals(null, runBlocking { connection.holdForEdit(11) })
         settle()
         assertEquals(Player.STATE_ENDED, player.playbackState)
+    }
+
+    private fun connectionWith(future: ListenableFuture<MediaController>) =
+        MediaControllerPlayerConnection(artworkVersions, { future }, { nowMs })
+
+    private fun buildRealController(): ListenableFuture<MediaController> =
+        MediaController.Builder(context, session.token).buildAsync()
+
+    private fun mediaIds() = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+
+    @Test fun failedConnectLogsAndDropsQueuedCommands() {
+        val future = SettableFuture.create<MediaController>()
+        val failing = connectionWith(future)
+        ShadowLog.clear()
+        failing.onStart(owner)
+        failing.playSongs(songs, 0)
+        future.setException(IllegalStateException("service refused"))
+        settle()
+
+        assertEquals(0, player.mediaItemCount)
+        assertFalse(failing.state.value.isConnected)
+        val warnings = ShadowLog.getLogs().filter { it.type == Log.WARN }
+        assertEquals(1, warnings.size)
+        assertEquals("service refused", warnings.single().throwable?.message)
+    }
+
+    @Test fun commandsQueuedBeforeConnectRunInOrder() {
+        connection.onStart(owner)
+        connection.playSongs(songs.take(2), 0)
+        connection.playSongs(songs.drop(2), 0)
+        settle()
+
+        // The later command replaces the earlier one only if they ran in the order they were issued.
+        assertEquals(listOf("12", "13"), mediaIds())
+    }
+
+    @Test fun releaseOnStopCancelsPendingConnect() {
+        val future = SettableFuture.create<MediaController>()
+        val pending = connectionWith(future)
+        pending.onStart(owner)
+        pending.playSongs(songs, 0)
+        pending.onStop(owner)
+        future.setFuture(buildRealController())
+        settle()
+
+        assertEquals(0, player.mediaItemCount)
+        assertFalse(pending.state.value.isConnected)
+        assertTrue(future.isCancelled)
+    }
+
+    @Test fun tickerStopsOnStop() {
+        player.setMediaItems(songs.map { it.toMediaItem() }, 0, 0)
+        player.prepare()
+        player.play()
+        connect()
+        settle()
+        assertTrue(connection.state.value.isPlaying)
+        val seen = mutableListOf<Long>()
+        val collector = CoroutineScope(Dispatchers.Main.immediate).launch { connection.positionMs().collect { seen += it } }
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        assertTrue("ticks ${seen.size}", seen.size > 2)
+
+        connection.onStop(owner)
+        settle()
+        val afterStop = seen.size
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+
+        assertEquals(afterStop, seen.size)
+        collector.cancel()
+    }
+
+    /** Only logs: the phone's main thread cannot be measured here; the phone value is taken at final verification. */
+    @Test fun queueEntriesOnTenThousandItemsLogsDuration() {
+        player.setMediaItems((0L until 10_000L).map { song(it + 1_000).toMediaItem() }, 0, 0)
+        player.shuffleModeEnabled = true
+        val start = System.nanoTime()
+        val entries = player.queueEntries()
+        val elapsedMs = (System.nanoTime() - start) / 1_000_000.0
+        println("queueEntries() on 10000 items (shuffled): $elapsedMs ms (Robolectric JVM)")
+
+        assertEquals(10_000, entries.size)
     }
 
     @Test fun clearUserQueueReportsFalseWithoutAController() {
