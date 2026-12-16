@@ -225,14 +225,15 @@ private fun PlayerSheet(
             }
         }
 
+        // The pointer modifiers sit on the player itself (the mini-player, and Now Playing with the queue),
+        // not on the full-screen Box: a pointerInput node is hit by every pointer in its bounds, which would
+        // block the screen under the layer from all touches.
         // Collapsed, the sheet's part below the mini-player is cut off so the bottom bar under it shows;
         // it is uncovered gradually while the sheet expands, so Now Playing still fills the screen.
         val bottomBarPx = with(density) { bottomBarHeight.toPx() }
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .trackMouseWheel(wheel)
-                .grabStopsSettle(settler)
                 .drawWithContent {
                     clipRect(bottom = size.height - bottomBarPx * (1f - progress())) {
                         this@drawWithContent.drawContent()
@@ -259,26 +260,29 @@ private fun PlayerSheet(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
                             .graphicsLayer { alpha = (1f - 2f * progress()).coerceIn(0f, 1f) }
+                            .grabStopsSettle(settler)
                             .then(dragModifier),
                     )
                 }
                 if (showNowPlaying) {
-                    NowPlayingScreen(
-                        state = uiState,
-                        backgroundColor = background,
-                        positionMs = positionMs,
-                        sleepRemainingMs = sleepRemainingMs,
-                        actions = actions,
-                        onCollapse = ::collapse,
-                        onOpenQueue = { showQueue = true },
-                        onOpenSheet = { showOptions = true },
-                        onOpenSleepTimer = { showSleepTimer = true },
-                        modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
-                        dragModifier = dragModifier,
-                        nestedScrollConnection = sheetScroll,
-                    )
-                    if (showQueue) {
-                        QueueScreen(onBack = { showQueue = false })
+                    Box(Modifier.fillMaxSize().trackMouseWheel(wheel).grabStopsSettle(settler)) {
+                        NowPlayingScreen(
+                            state = uiState,
+                            backgroundColor = background,
+                            positionMs = positionMs,
+                            sleepRemainingMs = sleepRemainingMs,
+                            actions = actions,
+                            onCollapse = ::collapse,
+                            onOpenQueue = { showQueue = true },
+                            onOpenSheet = { showOptions = true },
+                            onOpenSleepTimer = { showSleepTimer = true },
+                            modifier = Modifier.graphicsLayer { alpha = (2f * progress() - 1f).coerceIn(0f, 1f) },
+                            dragModifier = dragModifier,
+                            nestedScrollConnection = sheetScroll,
+                        )
+                        if (showQueue) {
+                            QueueScreen(onBack = { showQueue = false })
+                        }
                     }
                 }
             }

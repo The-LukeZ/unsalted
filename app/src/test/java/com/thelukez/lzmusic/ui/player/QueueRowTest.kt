@@ -98,7 +98,11 @@ class QueueRowTest {
             pixels = compose.onNodeWithTag("row").captureToImage().toPixelMap()
             // Compared with a tolerance: the pixel's float color is not bit-equal to Color(0xFFFAFAFA).
             val blank = pixels.near(pixels.width / 2, pixels.height / 2, Color(0xFFFAFAFA))
-            if (blank) Thread.sleep(100)
+            if (blank) {
+                // A blank window gets no new frame by itself: ask for one, then give the renderer time.
+                compose.mainClock.advanceTimeByFrame()
+                Thread.sleep(100)
+            }
         } while (blank && ++attempts < 30)
         return pixels
     }

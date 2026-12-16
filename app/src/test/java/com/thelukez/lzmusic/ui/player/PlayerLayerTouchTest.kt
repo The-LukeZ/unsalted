@@ -1,0 +1,80 @@
+package com.thelukez.lzmusic.ui.player
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import com.thelukez.lzmusic.domain.model.QueueItem
+import com.thelukez.lzmusic.playback.PlayerState
+import com.thelukez.lzmusic.testing.FakeArtworkColorSource
+import com.thelukez.lzmusic.testing.FakeFavoritesRepository
+import com.thelukez.lzmusic.testing.FakePlayerConnection
+import com.thelukez.lzmusic.ui.theme.LZMusicTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * The player layer fills the screen above the navigation host, but only the player itself is its own: a touch
+ * outside the mini-player must reach the screen below (the Library tabs and lists were dead with a song loaded).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w412dp-h915dp")
+class PlayerLayerTouchTest {
+    @get:Rule val compose = createComposeRule()
+
+    private var belowClicks = 0
+
+    private fun show() {
+        val conn = FakePlayerConnection()
+        conn.stateFlow.value = PlayerState(
+            isConnected = true,
+            current = QueueItem(7, "Song", "Artist", "Album", 1, "artist", 180_000),
+            currentIndex = 0,
+            durationMs = 180_000,
+        )
+        val viewModel = PlayerViewModel(conn, FakeFavoritesRepository(), FakeArtworkColorSource()) { 0L }
+        compose.setContent {
+            LZMusicTheme {
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().testTag("below").pointerInput(Unit) { detectTapGestures { belowClicks++ } })
+                    PlayerLayer(onOpenAlbum = {}, onOpenArtist = {}, viewModel = viewModel)
+                }
+            }
+        }
+    }
+
+    private fun isNowPlayingShown() =
+        compose.onAllNodesWithContentDescription("Collapse").fetchSemanticsNodes().isNotEmpty()
+
+    @Test fun collapsedTouchOutsideTheMiniPlayerReachesTheScreenBelow() {
+        show()
+        compose.onNodeWithTag("below").performTouchInput { click(Offset(width / 2f, 40f)) }
+        compose.waitForIdle()
+        assertEquals(1, belowClicks)
+    }
+
+    @Test fun collapsedTouchOnTheMiniPlayerOpensNowPlayingAndNotTheScreenBelow() {
+        show()
+        compose.onNodeWithText("Song").performClick()
+        compose.waitForIdle()
+        assertTrue(isNowPlayingShown())
+        assertEquals(0, belowClicks)
+    }
+}
