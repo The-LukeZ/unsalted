@@ -17,6 +17,8 @@ import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.data.artwork.AlbumArt
 import com.thelukez.lzmusic.data.artwork.CoverVersions
 import com.thelukez.lzmusic.data.artwork.SongArt
+import com.thelukez.lzmusic.ui.theme.OnDarkVariant
+import com.thelukez.lzmusic.ui.theme.SurfaceContainerHigh
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -33,11 +35,19 @@ fun ArtworkImage(albumId: Long, contentDescription: String?, modifier: Modifier 
     CoverImage(AlbumArt(albumId, version), contentDescription, modifier)
 }
 
-/** A song's own cover (its embedded picture), for song rows, the queue and the player. */
+/**
+ * A song's own cover (its embedded picture), for song rows, the queue and the player. [darkPlaceholder] keeps the
+ * no-art placeholder dark whatever the theme, for the always-dark player surfaces.
+ */
 @Composable
-fun SongArtworkImage(songId: Long, contentDescription: String?, modifier: Modifier = Modifier) {
+fun SongArtworkImage(
+    songId: Long,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    darkPlaceholder: Boolean = false,
+) {
     val version = LocalArtworkVersions.current?.collectAsState()?.value?.song(songId) ?: 0
-    CoverImage(SongArt(songId, version), contentDescription, modifier)
+    CoverImage(SongArt(songId, version), contentDescription, modifier, darkPlaceholder)
 }
 
 /**
@@ -45,15 +55,20 @@ fun SongArtworkImage(songId: Long, contentDescription: String?, modifier: Modifi
  * over it.
  */
 @Composable
-private fun CoverImage(model: Any, contentDescription: String?, modifier: Modifier) {
+private fun CoverImage(
+    model: Any,
+    contentDescription: String?,
+    modifier: Modifier,
+    darkPlaceholder: Boolean = false,
+) {
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = modifier.background(if (darkPlaceholder) SurfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = painterResource(R.drawable.ic_music_note),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (darkPlaceholder) OnDarkVariant else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxSize(0.4f),
         )
         AsyncImage(

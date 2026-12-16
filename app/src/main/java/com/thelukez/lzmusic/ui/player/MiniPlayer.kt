@@ -75,6 +75,7 @@ fun MiniPlayer(
                 songId = current.songId,
                 contentDescription = null,
                 modifier = Modifier.size(56.dp).clip(RoundedCornerShape(6.dp)),
+                darkPlaceholder = true,
             )
             Column(modifier = Modifier.weight(1f)) {
                 MarqueeText(

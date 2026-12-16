@@ -103,9 +103,7 @@ fun NowPlayingScreen(
     nestedScrollConnection: NestedScrollConnection? = null,
 ) {
     val current = state.current ?: return
-    val gradient = Brush.verticalGradient(
-        listOf(backgroundColor, MaterialTheme.colorScheme.background),
-    )
+    val gradient = Brush.verticalGradient(playerGradientColors(backgroundColor))
     val topBar: @Composable () -> Unit = {
         TopBar(
             sleepTimer = state.sleepTimer,
@@ -120,6 +118,7 @@ fun NowPlayingScreen(
             songId = current.songId,
             contentDescription = null,
             modifier = artworkModifier.clip(RoundedCornerShape(12.dp)).testTag(ARTWORK_TAG),
+            darkPlaceholder = true,
         )
     }
     val trackInfo: @Composable () -> Unit = {
@@ -251,7 +250,7 @@ private fun TrackInfoRow(
                 contentDescription = stringResource(
                     if (isFavorite) R.string.button_remove_from_favorites else R.string.button_add_to_favorites,
                 ),
-                tint = if (isFavorite) MaterialTheme.colorScheme.primary else OnDark,
+                tint = if (isFavorite) PlayerAccent else OnDark,
             )
         }
     }

@@ -145,7 +145,7 @@ fun PlayerControls(
     actions: NowPlayingActions,
     modifier: Modifier = Modifier,
 ) {
-    val active = MaterialTheme.colorScheme.primary
+    val active = PlayerAccent
     val shuffleState = stringResource(if (playMode.shuffle) R.string.state_on else R.string.state_off)
     val (repeatIcon, repeatLabel) = when (playMode.repeat) {
         RepeatMode.Off -> R.drawable.ic_repeat to R.string.button_repeat_off
