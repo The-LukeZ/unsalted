@@ -1,25 +1,47 @@
 # LZMusic
 
-An Android music player.
-
-## Notes
-
-The following plans are TBD:
-
-1. M1 (done)
-2. M3, M4 and M8 (done)
-3. M5, M6 (the sync part of M7 is done in Plan 3)
-4. Restoring playback state from M7, M9 (done)
-5. M10 (done)
+An Android music player. Milestones M1 to M10 are done (Plans 1 to 6). Debug build only so far.
 
 ## TODO
 
+### Next
+
 - Change Project name to "Unsalted" (insider joke with a few Discord friends - we are 8 people named "butter" in a Discord; 'Unsalted' fits because of this thing is "without bloat")
+- Add a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song. Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
+- Wear OS verification as its own plan (spec: `.superpowers/specs/2026-12-16-lzmusic-wear-verification-design.md`, not yet approved).
+- Release signing, then the release-build checks below.
 
-## Backlog
+### Bugs to fix
 
-- Add a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song.
-  - Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
+- Light theme, queue open: the system bar icons stay light on the light queue background, so clock and battery are almost invisible. `PlayerBarIcons` (`PlayerLayer.kt`) only sees the sheet progress; pass `showQueue` and use light icons only for `expanded && !showQueue` in a light theme. Update the status bar line in "Plan 6 features" and add a test.
+- `QueueRowTest.accentBarIsOnTheLeftInLtr` fails in about half of the full-suite runs (blank Robolectric pixel capture; passes alone). Harden or retire the pixel probe; `QueueRowColorsTest` already covers the colors.
+- Status bar icon switch uses the 0.5 sheet progress, not the moment the dark sheet reaches the bar, and the first frame after rotation or a first song load uses the theme style (short flicker).
+- Playing a song from the notification or a Bluetooth button while its tags are being saved still restarts the preparation (in-app play waits).
+- After removing a cover, the per-song fallback thumbnail from Android may stay stale for a while (unverified).
+- The old Songs screen showed 100 songs; All songs shows 126, and the phone has about 133 music files in MediaStore. Not investigated.
+- Once All songs took a couple of seconds to open and froze the UI. It did not reproduce (only a ~0.5 s frame drop at cold start in a debug build). Watch for it.
+- Queue screen: the highlight may jump during a drag.
+- Known limitations below that are really bugs: the sheet staying slightly open, light-theme contrast, the Settings flicker.
+
+### Phone checks not done yet
+
+- Largest font size on Settings, the song options sheet and the sleep timer.
+- Restore after a reboot, and Bluetooth or car resume after a reboot. A dropped Bluetooth resume puts shuffle and repeat back and does not skip the start restore (unit-tested only).
+- Car test: ID3 tags edited in Plan 4 read correctly in the car; the equalizer stays applied across connect, skip and reconnect without opening its screen.
+- Song list scroll after a cold start in a release build (the song list may stutter briefly after a cold start in the debug build, each row reads its file's cover).
+- System bar icons with Now Playing expanded in the light theme, and with the options and sleep timer sheets open.
+- `queueEntries()` is recomputed on every timeline change on the main thread; not measured on 10k-song queues.
+
+### Small cleanups and test gaps
+
+- Share from the Now Playing sheet still reads the MIME type with `contentResolver.getType` (a main-thread MediaStore call), because `QueueItem` carries no MIME type.
+- `QueueViewModel` seeds favorites with an empty set; give `FavoritesRepository` a `StateFlow` of ids.
+- About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
+- `ShufflingPlayer` matches `onAvailableCommandsChanged` by `method.name`; match on `args?.singleOrNull() is Player.Commands` before enabling R8.
+- Tests to add: a real-ExoPlayer test that `seekToNextMediaItem` reports SEEK, `ErrorSkipPolicy` clearing on Stop, `EditRecovery` with a throwing `hasRow`, grab-stops-settle and mouse wheel on the new player touch chains, `AppearanceGate` applying the bar style, a text-on-surfaceContainer pair in `ThemeContrastTest`, `PlayCountTrackerTest` with separate scopes, tab-order Move up/down actions.
+- Possible splits: `QueueScreen.kt` drag tracker into `QueueDrag.kt`, the pointer and settle code of `SheetNestedScroll.kt` into `SheetGestures.kt`.
+- Sync: `LibrarySyncer` depends on `TagEditCoordinator` only for `rescanTimeoutMs` (move it next to `MediaRescanner`); the sync lock can be held up to 30 s on a hung scanner.
+- Tag edit: the backup sweep matches by normalized absolute path; a verified write with a failed journal close leaves Room stale until the next sync; an INFO year with a full date rejects the edit (fails safe).
 
 ## Plan 3 features
 
@@ -126,44 +148,3 @@ By design or not worth fixing now.
 - In the light theme, primary and tertiary text on surfaceContainer has a contrast of about 4.0 to 4.3, below WCAG AA (4.5).
 - Settings shows the default values (Dark, 30 s) for one frame before the stored ones load.
 - The proxy match by `method.name` in `ShufflingPlayer` is latent while R8 is off. Fix it (match on `args?.singleOrNull() is Player.Commands`) before enabling R8.
-
-## Open checks (not yet done on a phone)
-
-- Largest font size on Settings and on the song options sheet.
-- Restore after a reboot, and Bluetooth or car resume after a reboot.
-- A Bluetooth resume that gets dropped puts shuffle and repeat back and does not skip the start restore (unit-tested only).
-- Car test: ID3 tags edited in Plan 4 read correctly in the car; the equalizer stays applied across connect, skip and reconnect without opening its screen.
-- Song list scroll after a cold start in a release build (the Plan 4 stutter item).
-- Other release-build checks, once release signing exists.
-- Wear OS verification is a separate future plan (spec: `.superpowers/specs/2026-12-16-lzmusic-wear-verification-design.md`).
-
-## Small issues (Plan 4)
-
-None of these block use. Fix if needed later.
-
-- The song list may stutter briefly after a cold start in the debug build (each row reads its file's cover). Recheck on a release build (see Open checks).
-- Pressing play in the app while a song's tags are being saved waits until the save ends. Play from the notification or a Bluetooth button still restarts that song's preparation.
-- After removing a cover, the per-song fallback thumbnail from Android may stay stale for a while (unverified).
-
-## Small issues (Plan 3)
-
-None of these block use. Fix if needed later.
-
-- The old Songs screen showed 100 songs; All songs shows 126, and the phone has about 133 music files in MediaStore. Not investigated.
-- Owner once saw All songs take a couple of seconds to open and freeze the UI. It did not reproduce later (only a ~0.5 s frame drop at cold start in a debug build). Watch for it.
-
-## Known small issues (left over from Plan 2)
-
-None of these block use; the Plan 2 final review rated all of them "can wait".
-
-### Playback and queue
-
-- `queueEntries()` is recomputed on every timeline change on the main thread; not measured on 10k-song queues.
-
-### Library and sync
-
-- Share from the Now Playing sheet still reads the MIME type with `contentResolver.getType` (a main-thread MediaStore call), because `QueueItem` carries no MIME type. Song lists use `Song.mimeType`.
-
-### Player UI
-
-- Queue screen: the highlight may jump during a drag.

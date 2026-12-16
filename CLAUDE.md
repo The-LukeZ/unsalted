@@ -1,11 +1,11 @@
-Superpowers stuff (specs and plans) goes in the respective directories in `.superpowers/` instead of `.docs/`.
+Superpowers stuff (specs and plans) goes in the respective directories in `.superpowers/` instead of `.docs/`. The directory is git-ignored (local only). Delete finished plans, and the `.superpowers/sdd/` workspace of a finished run; open work lives in the README TODO.
 
 ## Build
 
 Run Gradle from PowerShell (faster than Git Bash):
 
 - Build: `.\gradlew.bat :app:assembleDebug`
-- Unit tests (JVM + Robolectric): `.\gradlew.bat :app:testDebugUnitTest`
+- Unit tests (JVM + Robolectric): `.\gradlew.bat :app:testDebugUnitTest` (about 1130 tests, several minutes). `QueueRowTest.accentBarIsOnTheLeftInLtr` is flaky in full runs (see README TODO).
 - Install on the connected phone: `.\gradlew.bat :app:installDebug`
 
 Use current stable versions of libraries and tooling (check Maven before adding or bumping a dependency).
@@ -14,10 +14,10 @@ Use current stable versions of libraries and tooling (check Maven before adding 
 
 Single `app` module, package `com.thelukez.lzmusic`:
 
-- `ui/` Compose screens and ViewModels
+- `ui/` Compose screens and ViewModels (`player`, `library`, `settings`, `theme`, `components`, ...)
 - `domain/` models and pure logic
-- `data/mediastore`, `data/db`, `data/repository`
-- `playback/` (from Plan 2)
+- `data/mediastore`, `data/db`, `data/repository`, `data/artwork`, `data/tags`
+- `playback/` media session service, queue, shuffle, restore
 - `di/` Hilt modules
 
 ## Rules
@@ -27,6 +27,8 @@ Single `app` module, package `com.thelukez.lzmusic`:
 - The UI talks to the player only through `PlayerConnection` / `MediaController`.
 - Tag writes go only through the safe-write flow.
 - Plans are split per milestone group in `.superpowers/plans/`.
+- A full-size overlay must not carry `pointerInput` or `clickable` unless it is meant to block touches: it hides everything below it from hit testing (this broke the whole app once, see `PlayerLayer`).
+- README: remove an item when you fix it; new feature notes go in a "Plan N features" section, open work in the TODO section.
 
 ## Live testing on device
 
