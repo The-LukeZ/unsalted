@@ -26,19 +26,25 @@ fun shareSongIntent(uri: Uri, mimeType: String, title: String): Intent =
 fun shareSongChooser(uri: Uri, mimeType: String, title: String): Intent =
     Intent.createChooser(shareSongIntent(uri, mimeType, title), title)
 
-// The type from lookup, or the generic audio type when it has none or the provider throws: a tap must never crash.
-internal fun mimeTypeOrAudio(lookup: () -> String?): String =
-    try {
+/**
+ * The song's own MIME type when [known] has one, so a tap makes no MediaStore call. Otherwise the type from
+ * [lookup], or the generic audio type when it has none or the provider throws: a tap must never crash.
+ */
+internal fun mimeTypeOrAudio(known: String?, lookup: () -> String?): String =
+    known?.takeIf { it.isNotBlank() } ?: try {
         lookup()
     } catch (e: Exception) {
         null
     } ?: "audio/*"
 
-/** Opens the share chooser for the song with [songId]; a toast when no app can take it. */
-fun shareSong(context: Context, songId: Long, title: String) {
+/**
+ * Opens the share chooser for the song with [songId]; a toast when no app can take it. Pass the song's
+ * [knownMimeType] when there is one; without it the type is read from the content resolver (a main-thread call).
+ */
+fun shareSong(context: Context, songId: Long, title: String, knownMimeType: String? = null) {
     val uri = songUri(songId)
     try {
-        val mimeType = mimeTypeOrAudio { context.contentResolver.getType(uri) }
+        val mimeType = mimeTypeOrAudio(knownMimeType) { context.contentResolver.getType(uri) }
         context.startActivity(shareSongChooser(uri, mimeType, title))
     } catch (e: ActivityNotFoundException) {
         Toast.makeText(context, R.string.share_unavailable, Toast.LENGTH_SHORT).show()

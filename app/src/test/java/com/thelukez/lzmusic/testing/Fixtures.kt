@@ -80,13 +80,14 @@ fun song(
     genre: String? = null,
     relativePath: String = "Music/",
     displayName: String = "song$id.mp3",
+    mimeType: String? = "audio/mpeg",
     dateAddedSec: Long = 1_700_000_000,
 ) = Song(
     id = id, title = title, titleKey = normalizeKey(title), artist = artist,
     album = album, albumKey = normalizeKey(album ?: ""), albumArtist = albumArtist,
     albumId = albumId, artistKey = normalizeKey(artist ?: ""), durationMs = durationMs,
     trackNumber = trackNumber, discNumber = discNumber, year = year, genre = genre,
-    relativePath = relativePath, displayName = displayName, dateAddedSec = dateAddedSec,
+    relativePath = relativePath, displayName = displayName, mimeType = mimeType, dateAddedSec = dateAddedSec,
 )
 
 fun album(

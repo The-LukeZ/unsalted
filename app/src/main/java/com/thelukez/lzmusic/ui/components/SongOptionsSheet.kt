@@ -87,7 +87,7 @@ fun rememberSongOptions(
             },
             onShare = {
                 visible = false
-                shareSong(context, song.id, song.title)
+                shareSong(context, song.id, song.title, song.mimeType)
             },
             onGoToAlbum = onOpenAlbum?.let { open ->
                 {

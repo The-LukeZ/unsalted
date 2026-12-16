@@ -40,9 +40,21 @@ class ShareSongTest {
     }
 
     @Test fun mimeTypeFallsBackWhenTheLookupThrowsOrHasNoType() {
-        assertEquals("audio/mpeg", mimeTypeOrAudio { "audio/mpeg" })
-        assertEquals("audio/*", mimeTypeOrAudio { null })
-        assertEquals("audio/*", mimeTypeOrAudio { throw IllegalStateException("provider died") })
-        assertEquals("audio/*", mimeTypeOrAudio { throw SecurityException("no access") })
+        assertEquals("audio/mpeg", mimeTypeOrAudio(null) { "audio/mpeg" })
+        assertEquals("audio/*", mimeTypeOrAudio(null) { null })
+        assertEquals("audio/*", mimeTypeOrAudio(null) { throw IllegalStateException("provider died") })
+        assertEquals("audio/*", mimeTypeOrAudio(null) { throw SecurityException("no access") })
+    }
+
+    @Test fun shareUsesSongMimeType() {
+        var lookups = 0
+        assertEquals("audio/flac", mimeTypeOrAudio("audio/flac") { lookups++; "audio/mpeg" })
+        assertEquals(0, lookups)
+    }
+
+    @Test fun blankSongMimeTypeStillAsksTheProvider() {
+        var lookups = 0
+        assertEquals("audio/ogg", mimeTypeOrAudio("") { lookups++; "audio/ogg" })
+        assertEquals(1, lookups)
     }
 }

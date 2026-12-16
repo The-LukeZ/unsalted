@@ -18,6 +18,8 @@ data class Song(
     val genre: String?,
     val relativePath: String,
     val displayName: String,
+    /** MediaStore's MIME type, e.g. "audio/mpeg"; null when MediaStore has none. */
+    val mimeType: String?,
     val dateAddedSec: Long,
 )
 

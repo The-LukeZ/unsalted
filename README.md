@@ -139,9 +139,7 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Library and sync
 
-- `AlbumDetailScreen` still resolves the tapped song's index in the screen lambda (other lists do it in the ViewModel).
-- Share: `contentResolver.getType` is still a main-thread MediaStore call from the UI; carry the MIME type in `Song` instead.
-- `ArtworkColorSource` caches a transient load failure as "no artwork" forever; no `runCatching` around Palette/bitmap work.
+- Share from the Now Playing sheet still reads the MIME type with `contentResolver.getType` (a main-thread MediaStore call), because `QueueItem` carries no MIME type. Song lists use `Song.mimeType`.
 
 ### Player UI
 

@@ -89,6 +89,13 @@ class AlbumDetailViewModel @AssistedInject constructor(
 
     fun play(index: Int = 0) = player.playSongs(uiState.value.songs, index)
 
+    /** Plays the album from the song with [songId]; does nothing when it left the album meanwhile. */
+    fun playFrom(songId: Long) {
+        val songs = uiState.value.songs
+        val index = songs.indexOfFirst { it.id == songId }
+        if (index >= 0) player.playSongs(songs, index)
+    }
+
     fun shuffle() = player.shuffleSongs(uiState.value.songs)
 
     /** Plays [songs] from the first one, in the order given. */

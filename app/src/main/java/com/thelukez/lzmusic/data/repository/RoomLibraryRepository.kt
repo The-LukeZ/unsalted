@@ -117,7 +117,7 @@ internal fun SongEntity.toSong() = Song(
     id = id, title = title, titleKey = titleKey, artist = artist, album = album, albumKey = albumKey,
     albumArtist = albumArtist, albumId = albumId, artistKey = artistKey, durationMs = durationMs,
     trackNumber = trackNumber, discNumber = discNumber, year = year, genre = genre, relativePath = relativePath,
-    displayName = displayName, dateAddedSec = dateAddedSec,
+    displayName = displayName, mimeType = mimeType, dateAddedSec = dateAddedSec,
 )
 
 internal fun AlbumRow.toAlbum() = Album(

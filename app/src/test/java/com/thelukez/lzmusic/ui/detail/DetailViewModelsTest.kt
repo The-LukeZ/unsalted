@@ -141,6 +141,28 @@ class DetailViewModelsTest {
         assertEquals(0, conn.lastPlay!!.startIndex)
     }
 
+    @Test fun albumPlayFromStartsAtTappedSong() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply {
+            albumSongsFlow[1] = MutableStateFlow(listOf(song(1), song(2), song(3)))
+        }
+        val conn = FakePlayerConnection()
+        val vm = AlbumDetailViewModel(1, repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.playFrom(3)
+        assertEquals(listOf(1L, 2L, 3L) to 2, conn.lastPlay!!.let { it.songs.map(Song::id) to it.startIndex })
+    }
+
+    @Test fun albumPlayFromIgnoresASongThatLeftTheAlbum() = runTest(main.dispatcher) {
+        val repo = FakeLibraryRepository().apply { albumSongsFlow[1] = MutableStateFlow(listOf(song(1), song(2))) }
+        val conn = FakePlayerConnection()
+        val vm = AlbumDetailViewModel(1, repo, conn, FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.playFrom(99)
+        assertNull(conn.lastPlay)
+    }
+
     @Test fun albumShuffleUsesShuffleSongs() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply { albumSongsFlow[1] = MutableStateFlow(listOf(song(1), song(2))) }
         val conn = FakePlayerConnection()

@@ -93,7 +93,7 @@ fun AlbumDetailScreen(
                     songs = state.songs,
                     showDiscs = state.discCount > 1,
                     selection = selection,
-                    onPlay = { song -> viewModel.play(state.songs.indexOf(song)) },
+                    onPlay = { song -> viewModel.playFrom(song.id) },
                     onAddToQueue = viewModel::addToQueue,
                     favoriteIds = state.favoriteIds,
                     onOpenArtist = onOpenArtist,
