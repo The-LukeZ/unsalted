@@ -3,8 +3,10 @@ package com.thelukez.lzmusic.ui.player
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -124,6 +128,12 @@ private val PlayCorner = 12.dp
 /** Play is this many times as wide as one side segment: about 5 % narrower than the mockup's 108 : 68. */
 private const val PLAY_WEIGHT = 1.48f
 
+/** Smallest touch target of a control button. */
+private val MinTarget = 48.dp
+
+/** The bar is never narrower than this: four side segments and Play at 48 dp each, plus the two 2 dp gaps. */
+private val MinBarWidth = MinTarget * (4 + PLAY_WEIGHT) + 4.dp
+
 /**
  * Shuffle, previous, play/pause, next, repeat as one joined bar: four 56 dp side segments with a
  * taller 80 dp Play block stepping out of the middle. Shuffle and repeat are tinted while active.
@@ -142,57 +152,63 @@ fun PlayerControls(
         RepeatMode.All -> R.drawable.ic_repeat to R.string.button_repeat_all
         RepeatMode.One -> R.drawable.ic_repeat_one to R.string.button_repeat_one
     }
-    Row(
-        modifier = modifier.fillMaxWidth().height(PlayHeight),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ControlSegment(
-            icon = R.drawable.ic_shuffle,
-            label = stringResource(R.string.shuffle),
-            tint = if (playMode.shuffle) active else OnDarkVariant,
-            shape = RoundedCornerShape(topStart = OuterCorner, bottomStart = OuterCorner),
-            onClick = actions.onToggleShuffle,
-            modifier = Modifier.weight(1f).semantics { stateDescription = shuffleState },
-        )
-        Spacer(Modifier.width(2.dp))
-        ControlSegment(
-            icon = R.drawable.ic_skip_previous,
-            label = stringResource(R.string.previous),
-            tint = OnDark,
-            iconSize = 32.dp,
-            shape = RectangleShape,
-            onClick = actions.onPrevious,
-            modifier = Modifier.weight(1f),
-        )
-        ControlSegment(
-            icon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
-            label = stringResource(if (isPlaying) R.string.pause else R.string.play),
-            tint = Color.Black,
-            iconSize = 44.dp,
-            height = PlayHeight,
-            container = OnDark,
-            shape = RoundedCornerShape(PlayCorner),
-            onClick = actions.onTogglePlayPause,
-            modifier = Modifier.weight(PLAY_WEIGHT),
-        )
-        ControlSegment(
-            icon = R.drawable.ic_skip_next,
-            label = stringResource(R.string.next),
-            tint = OnDark,
-            iconSize = 32.dp,
-            shape = RectangleShape,
-            onClick = actions.onNext,
-            modifier = Modifier.weight(1f),
-        )
-        Spacer(Modifier.width(2.dp))
-        ControlSegment(
-            icon = repeatIcon,
-            label = stringResource(repeatLabel),
-            tint = if (playMode.repeat != RepeatMode.Off) active else OnDarkVariant,
-            shape = RoundedCornerShape(topEnd = OuterCorner, bottomEnd = OuterCorner),
-            onClick = actions.onCycleRepeat,
-            modifier = Modifier.weight(1f),
-        )
+    // In a window too narrow for 48 dp buttons the bar keeps its minimum width and scrolls sideways.
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .width(maxOf(maxWidth, MinBarWidth))
+                .height(PlayHeight),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ControlSegment(
+                icon = R.drawable.ic_shuffle,
+                label = stringResource(R.string.shuffle),
+                tint = if (playMode.shuffle) active else OnDarkVariant,
+                shape = RoundedCornerShape(topStart = OuterCorner, bottomStart = OuterCorner),
+                onClick = actions.onToggleShuffle,
+                modifier = Modifier.weight(1f).semantics { stateDescription = shuffleState },
+            )
+            Spacer(Modifier.width(2.dp))
+            ControlSegment(
+                icon = R.drawable.ic_skip_previous,
+                label = stringResource(R.string.previous),
+                tint = OnDark,
+                iconSize = 32.dp,
+                shape = RectangleShape,
+                onClick = actions.onPrevious,
+                modifier = Modifier.weight(1f),
+            )
+            ControlSegment(
+                icon = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play,
+                label = stringResource(if (isPlaying) R.string.pause else R.string.play),
+                tint = Color.Black,
+                iconSize = 44.dp,
+                height = PlayHeight,
+                container = OnDark,
+                shape = RoundedCornerShape(PlayCorner),
+                onClick = actions.onTogglePlayPause,
+                modifier = Modifier.weight(PLAY_WEIGHT),
+            )
+            ControlSegment(
+                icon = R.drawable.ic_skip_next,
+                label = stringResource(R.string.next),
+                tint = OnDark,
+                iconSize = 32.dp,
+                shape = RectangleShape,
+                onClick = actions.onNext,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(2.dp))
+            ControlSegment(
+                icon = repeatIcon,
+                label = stringResource(repeatLabel),
+                tint = if (playMode.repeat != RepeatMode.Off) active else OnDarkVariant,
+                shape = RoundedCornerShape(topEnd = OuterCorner, bottomEnd = OuterCorner),
+                onClick = actions.onCycleRepeat,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
@@ -211,6 +227,7 @@ private fun ControlSegment(
 ) {
     Box(
         modifier = modifier
+            .sizeIn(minWidth = MinTarget, minHeight = MinTarget)
             .height(height)
             .clip(shape)
             .background(container)

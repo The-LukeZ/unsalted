@@ -4,6 +4,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
@@ -12,10 +13,12 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.testing.song
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -72,5 +75,52 @@ class NowPlayingMarkerTest {
 
         val image = compose.onNode(hasStateDescription("Selected")).captureToImage().toPixelMap()
         assertEquals(secondaryContainer, image[x4dp, image.height / 2])
+    }
+
+    @Test fun highlightPresentOnFirstFrame() {
+        // No animation frame runs: whatever the row shows now is what the first frame shows.
+        compose.mainClock.autoAdvance = false
+        setRow(selection = null)
+        val image = compose.onNode(hasStateDescription("Now playing")).captureToImage().toPixelMap()
+        val tint = image[x4dp, image.height / 2]
+        assertTrue("tint alpha ${tint.alpha}", tint.alpha > 0.1f)
+    }
+
+    /** Counts how often the composable it is applied to composes (the modifier is made again each time). */
+    @Suppress("DEPRECATION")
+    private fun Modifier.countCompositions(onCompose: () -> Unit): Modifier = composed {
+        onCompose()
+        Modifier
+    }
+
+    // Infinite animations run only while the test clock is under manual control.
+    @Test fun barsAnimateInDrawPhaseOnly() {
+        var compositions = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            LZMusicTheme {
+                PlayingIndicator(RowPlayback.Playing, Modifier.countCompositions { compositions++ })
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val settled = compositions
+        assertTrue("composed at least once", settled >= 1)
+        repeat(30) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals("compositions over 30 frames", settled, compositions)
+    }
+
+    @Test fun barsStillMoveWhilePlaying() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            LZMusicTheme { PlayingIndicator(RowPlayback.Playing, Modifier.testTag("bars"), color = Color.White) }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        val before = compose.onNodeWithTag("bars").captureToImage().toPixelMap()
+        compose.mainClock.advanceTimeBy(250)
+        val after = compose.onNodeWithTag("bars").captureToImage().toPixelMap()
+        val differs = (0 until before.height).any { y ->
+            (0 until before.width).any { x -> before[x, y] != after[x, y] }
+        }
+        assertTrue("bars drawn the same 250 ms apart", differs)
     }
 }

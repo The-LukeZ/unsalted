@@ -21,8 +21,9 @@ class SheetNestedScrollTest {
         )
     }
     private val flings = mutableListOf<Float>()
+    private var mouseWheel = false
     private val connection: NestedScrollConnection =
-        sheetNestedScrollConnection(state) { flings += it }
+        sheetNestedScrollConnection(state, isMouseWheel = { mouseWheel }) { flings += it }
 
     private fun pullDown(px: Float) {
         connection.onPostScroll(Offset.Zero, Offset(0f, px), NestedScrollSource.UserInput)
@@ -88,5 +89,21 @@ class SheetNestedScrollTest {
         val taken = connection.onPostScroll(Offset.Zero, Offset(0f, 120f), NestedScrollSource.SideEffect)
         assertEquals(Offset.Zero, taken)
         assertEquals(0f, state.offset, 0f)
+    }
+
+    // The wheel (or a trackpad) reports as UserInput, like a finger. It scrolls the content but never the sheet.
+    @Test fun mouseWheelAtTopDoesNotMoveSheet() {
+        mouseWheel = true
+        val taken = connection.onPostScroll(Offset.Zero, Offset(0f, 120f), NestedScrollSource.UserInput)
+        assertEquals(Offset.Zero, taken)
+        assertEquals(0f, state.offset, 0f)
+    }
+
+    @Test fun mouseWheelDoesNotPushAPulledSheetBack() {
+        pullDown(120f)
+        mouseWheel = true
+        val taken = connection.onPreScroll(Offset(0f, -50f), NestedScrollSource.UserInput)
+        assertEquals(Offset.Zero, taken)
+        assertEquals(120f, state.offset, 0f)
     }
 }

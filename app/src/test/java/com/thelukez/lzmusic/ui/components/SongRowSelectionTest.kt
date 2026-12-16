@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.components
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -142,5 +143,26 @@ class SongRowSelectionTest {
 
         assertEquals(1, removes)
         assertTrue(!sheetShown())
+    }
+
+    // The playing marker is drawn on an unselected row in selection mode, so it is announced too.
+    @Test fun playingRowAnnouncedInSelectionMode() {
+        compose.setContent {
+            LZMusicTheme {
+                CompositionLocalProvider(LocalNowPlaying provides mutableStateOf(NowPlayingMarker(7, true))) {
+                    SongRow(
+                        song = song(7, title = "Hold Me"),
+                        onClick = {},
+                        onAddToQueue = {},
+                        selection = RowSelection(selected = false) {},
+                    )
+                }
+            }
+        }
+
+        assertEquals(
+            "Not selected, now playing",
+            checkboxNode().fetchSemanticsNode().config[SemanticsProperties.StateDescription],
+        )
     }
 }

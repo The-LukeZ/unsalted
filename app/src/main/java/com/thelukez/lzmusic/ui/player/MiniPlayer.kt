@@ -81,11 +81,13 @@ fun MiniPlayer(
                     text = current.title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = OnDark,
+                    key = current.songId,
                 )
                 MarqueeText(
                     text = artistLabel(current.artist),
                     style = MaterialTheme.typography.bodyMedium,
                     color = OnDarkVariant,
+                    key = current.songId,
                 )
             }
             // Styled like Now Playing's Play block (white, rounded), but square.

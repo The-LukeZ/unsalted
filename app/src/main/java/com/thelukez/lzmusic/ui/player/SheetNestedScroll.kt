@@ -1,16 +1,30 @@
 package com.thelukez.lzmusic.ui.player
 
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.gestures.ScrollScope
 import androidx.compose.foundation.gestures.TargetedFlingBehavior
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Velocity
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * How far the sheet must be pulled, as a share of its travel, before a slow release settles it at
@@ -48,22 +62,29 @@ internal fun rememberSheetFlingBehavior(state: AnchoredDraggableState<PlayerShee
  * first; once it is at its top, the rest of a downward drag pulls the sheet down. An upward drag
  * pushes a pulled sheet back up before the content scrolls. A fling that arrives while the sheet is
  * pulled, or is left over at the content's top, is handed to [onFling] to settle the sheet.
+ *
+ * While [isMouseWheel] is true (a mouse wheel or trackpad scroll, which reports as [NestedScrollSource.UserInput]
+ * like a finger) the sheet takes no part: the content still scrolls, but the sheet is never pulled, and nothing
+ * would settle it afterwards.
  */
 internal fun sheetNestedScrollConnection(
     state: AnchoredDraggableState<PlayerSheetValue>,
+    isMouseWheel: () -> Boolean = { false },
     onFling: suspend (velocityY: Float) -> Unit,
 ): NestedScrollConnection = object : NestedScrollConnection {
     private fun isPulledDown() = state.offset > state.anchors.minPosition()
 
+    private fun isWheel(source: NestedScrollSource) = source == NestedScrollSource.UserInput && isMouseWheel()
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-        if (available.y < 0f && isPulledDown()) {
+        if (available.y < 0f && isPulledDown() && !isWheel(source)) {
             Offset(0f, state.dispatchRawDelta(available.y))
         } else {
             Offset.Zero
         }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
-        if (source == NestedScrollSource.UserInput && available.y > 0f) {
+        if (source == NestedScrollSource.UserInput && available.y > 0f && !isWheel(source)) {
             Offset(0f, state.dispatchRawDelta(available.y))
         } else {
             Offset.Zero
@@ -114,5 +135,94 @@ internal suspend fun AnchoredDraggableState<PlayerSheetValue>.settleWith(
  */
 internal suspend fun AnchoredDraggableState<PlayerSheetValue>.snapToCollapsedIfStale() {
     if (settledValue == PlayerSheetValue.Collapsed) return
-    anchoredDrag(PlayerSheetValue.Collapsed) { anchor, _ -> dragTo(anchor.positionOf(PlayerSheetValue.Collapsed)) }
+    // A drag that still holds the sheet would cancel a default-priority step; this one takes the sheet over.
+    anchoredDrag(PlayerSheetValue.Collapsed, MutatePriority.PreventUserInput) { anchor, _ ->
+        dragTo(anchor.positionOf(PlayerSheetValue.Collapsed))
+    }
+}
+
+/**
+ * Whether the last scroll that reached the sheet came from a mouse wheel or trackpad. The nested-scroll source
+ * does not say: a wheel reports as [NestedScrollSource.UserInput], like a finger. Set by [trackMouseWheel].
+ */
+internal class MouseWheelTracker {
+    var isWheeling = false
+        private set
+
+    internal fun onWheel() { isWheeling = true }
+    internal fun onPress() { isWheeling = false }
+}
+
+/**
+ * Feeds [tracker] from the pointer events that reach this node before its children: a scroll event of a mouse
+ * sets it; the next press of any pointer clears it. Consumes nothing.
+ */
+internal fun Modifier.trackMouseWheel(tracker: MouseWheelTracker): Modifier = pointerInput(tracker) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            when {
+                event.type == PointerEventType.Press -> tracker.onPress()
+                event.type == PointerEventType.Scroll &&
+                    event.changes.any { it.type == PointerType.Mouse } -> tracker.onWheel()
+            }
+        }
+    }
+}
+
+/**
+ * Runs the settles that nested-scroll flings ask for, one at a time, so a grab can stop the running one.
+ * (The sheet's own drag needs no such help: foundation's `anchoredDraggable` starts a drag at once while its
+ * own settle animates.)
+ */
+internal class SheetSettler(
+    private val scope: CoroutineScope,
+    private val state: AnchoredDraggableState<PlayerSheetValue>,
+    private val flingBehavior: FlingBehavior,
+) {
+    private var job: Job? = null
+
+    val isSettling: Boolean get() = job?.isActive == true
+
+    /** Settles the sheet at [velocityY], replacing a settle that still runs. */
+    fun settle(velocityY: Float) {
+        job?.cancel()
+        job = scope.launch { state.settleWith(flingBehavior, velocityY) }
+    }
+
+    /** Stops the running settle, leaving the sheet where it is. Returns whether one was running. */
+    fun stop(): Boolean {
+        val wasSettling = isSettling
+        job?.cancel()
+        job = null
+        return wasSettling
+    }
+
+    /**
+     * After a grab that stopped a settle and let go without moving the sheet, settles it again from where it
+     * is, so a tap cannot leave it half open. A drag has its own release, so this does nothing then.
+     */
+    suspend fun settleIfLeftBetweenAnchors() {
+        withFrameNanos { }
+        if (isSettling || state.isAnimationRunning) return
+        val closest = state.anchors.closestAnchor(state.offset) ?: return
+        if (abs(state.offset - state.anchors.positionOf(closest)) >= 0.5f) settle(0f)
+    }
+}
+
+/**
+ * A finger going down on the sheet stops the settle [settler] is running, so the settle and the finger do not
+ * both move the sheet until the drag starts. Letting go without a drag settles the sheet again.
+ */
+internal fun Modifier.grabStopsSettle(settler: SheetSettler): Modifier = pointerInput(settler) {
+    coroutineScope {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val interrupted = settler.stop()
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+            } while (event.changes.any { it.pressed })
+            if (interrupted) launch { settler.settleIfLeftBetweenAnchors() }
+        }
+    }
 }

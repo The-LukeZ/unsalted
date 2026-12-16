@@ -77,17 +77,6 @@ nothing here...
 
 None of these block use. Each one gets its own run later.
 
-### Behavior
-
-- While a song plays, the playing row in song lists redraws every frame (some battery use).
-- A long title does not restart scrolling when the next song has the same title or artist.
-- In narrow landscape windows (split screen) the Now Playing control buttons drop below 48 dp.
-- A playing row that is not selected during selection mode does not announce "Now playing" to TalkBack.
-- The playing-song highlight fades in on the first frame instead of being there from the start.
-- Grabbing the Now Playing sheet while it is still settling jitters briefly (the settle animation and the finger both move it until release).
-- A mouse wheel or trackpad scroll at the top of Now Playing pulls the sheet, and nothing settles it, so it can stay half open.
-- If a drag still holds the sheet when Now Playing disappears, it can cancel the step that marks the sheet as closed (narrow, unconfirmed race; the step runs at default priority).
-
 ### Code and tests
 
 - `longTitleIsShownWhole` would also pass if the title were cut off with "…" (accessibility text always holds the full title).

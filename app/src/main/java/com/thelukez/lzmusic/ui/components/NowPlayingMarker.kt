@@ -7,7 +7,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -63,7 +64,9 @@ private const val BarCount = 3
 fun PlayingIndicator(playback: RowPlayback, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     if (playback == RowPlayback.None) return
     val barColor = if (color == Color.Unspecified) MaterialTheme.colorScheme.primary else color
-    val heights: List<Float> = if (playback == RowPlayback.Playing) {
+    // The animated values are State objects read inside drawBehind, so a frame redraws the bars and never
+    // recomposes this function (or the song row around it).
+    val heights: List<State<Float>> = if (playback == RowPlayback.Playing) {
         val transition = rememberInfiniteTransition(label = "playingBars")
         List(BarCount) { i ->
             transition.animateFloat(
@@ -75,22 +78,26 @@ fun PlayingIndicator(playback: RowPlayback, modifier: Modifier = Modifier, color
                     initialStartOffset = StartOffset(i * 150),
                 ),
                 label = "bar$i",
-            ).value
-        }
-    } else {
-        List(BarCount) { PausedFraction }
-    }
-    Canvas(modifier.size(16.dp)) {
-        val gap = size.width / 8f
-        val barWidth = (size.width - gap * (BarCount - 1)) / BarCount
-        heights.forEachIndexed { i, fraction ->
-            val h = size.height * fraction
-            drawRoundRect(
-                color = barColor,
-                topLeft = Offset(i * (barWidth + gap), size.height - h),
-                size = Size(barWidth, h),
-                cornerRadius = CornerRadius(barWidth / 3f),
             )
         }
+    } else {
+        remember { List(BarCount) { mutableStateOf(PausedFraction) } }
     }
+    Spacer(
+        modifier
+            .size(16.dp)
+            .drawBehind {
+                val gap = size.width / 8f
+                val barWidth = (size.width - gap * (BarCount - 1)) / BarCount
+                heights.forEachIndexed { i, fraction ->
+                    val h = size.height * fraction.value
+                    drawRoundRect(
+                        color = barColor,
+                        topLeft = Offset(i * (barWidth + gap), size.height - h),
+                        size = Size(barWidth, h),
+                        cornerRadius = CornerRadius(barWidth / 3f),
+                    )
+                }
+            },
+    )
 }

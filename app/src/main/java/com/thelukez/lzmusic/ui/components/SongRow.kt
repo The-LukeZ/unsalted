@@ -54,8 +54,15 @@ internal fun Modifier.songRowInteraction(
     playback: RowPlayback = RowPlayback.None,
 ): Modifier {
     val optionsLabel = stringResource(R.string.song_options)
+    // The playing marker is hidden on a selected row, so only an unselected playing row announces it.
     val checkedState = selection?.let {
-        stringResource(if (it.selected) R.string.row_selected else R.string.row_not_selected)
+        stringResource(
+            when {
+                it.selected -> R.string.row_selected
+                playback != RowPlayback.None -> R.string.row_not_selected_now_playing
+                else -> R.string.row_not_selected
+            },
+        )
     }
     val nowPlayingState = stringResource(R.string.row_now_playing)
     // The playing tint fades in and out; a selected row shows the selection colour instead.

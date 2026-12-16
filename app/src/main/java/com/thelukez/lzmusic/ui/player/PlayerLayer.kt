@@ -220,9 +220,11 @@ private fun PlayerSheet(
             orientation = Orientation.Vertical,
             flingBehavior = flingBehavior,
         )
-        val sheetScroll = remember(sheetState, flingBehavior) {
-            sheetNestedScrollConnection(sheetState) { velocityY ->
-                scope.launch { sheetState.settleWith(flingBehavior, velocityY) }
+        val settler = remember(sheetState, flingBehavior, scope) { SheetSettler(scope, sheetState, flingBehavior) }
+        val wheel = remember { MouseWheelTracker() }
+        val sheetScroll = remember(sheetState, settler, wheel) {
+            sheetNestedScrollConnection(sheetState, isMouseWheel = { wheel.isWheeling }) { velocityY ->
+                settler.settle(velocityY)
             }
         }
 
@@ -232,6 +234,8 @@ private fun PlayerSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .trackMouseWheel(wheel)
+                .grabStopsSettle(settler)
                 .drawWithContent {
                     clipRect(bottom = size.height - bottomBarPx * (1f - progress())) {
                         this@drawWithContent.drawContent()

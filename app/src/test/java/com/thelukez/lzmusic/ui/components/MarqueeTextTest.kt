@@ -3,9 +3,17 @@ package com.thelukez.lzmusic.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
@@ -42,5 +50,38 @@ class MarqueeTextTest {
             }
         }
         compose.onNodeWithText(longTitle).assertExists()
+    }
+
+    // The same title on the next song must start from the left again: the key is the song, not the text.
+    @Test fun marqueeRestartsOnSongChangeWithSameTitle() {
+        var songId by mutableStateOf(1L)
+        // Infinite animations run only while the test clock is under manual control.
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            LZMusicTheme {
+                Box(Modifier.width(100.dp).testTag("marquee")) {
+                    MarqueeText(
+                        text = longTitle,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White,
+                        key = songId,
+                    )
+                }
+            }
+        }
+        fun snapshot() = compose.onNodeWithTag("marquee").captureToImage().toPixelMap()
+        fun samePixels(a: PixelMap, b: PixelMap) =
+            (0 until a.height).all { y -> (0 until a.width).all { x -> a[x, y] == b[x, y] } }
+
+        compose.mainClock.advanceTimeByFrame()
+        val atStart = snapshot()
+        compose.mainClock.advanceTimeBy(4_000)
+        val scrolled = snapshot()
+        assertFalse("title did not scroll", samePixels(atStart, scrolled))
+
+        songId = 2L
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        assertTrue("title back at the start", samePixels(atStart, snapshot()))
     }
 }

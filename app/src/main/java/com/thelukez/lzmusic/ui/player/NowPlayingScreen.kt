@@ -124,6 +124,7 @@ fun NowPlayingScreen(
     }
     val trackInfo: @Composable () -> Unit = {
         TrackInfoRow(
+            songId = current.songId,
             title = current.title,
             artist = current.artist,
             isFavorite = state.isFavorite,
@@ -218,6 +219,7 @@ fun NowPlayingScreen(
 /** Title and artist with the favorite heart. */
 @Composable
 private fun TrackInfoRow(
+    songId: Long,
     title: String,
     artist: String?,
     isFavorite: Boolean,
@@ -232,11 +234,13 @@ private fun TrackInfoRow(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
                 color = OnDark,
+                key = songId,
             )
             MarqueeText(
                 text = artistLabel(artist),
                 style = MaterialTheme.typography.titleMedium,
                 color = OnDarkVariant,
+                key = songId,
             )
         }
         IconButton(onClick = onToggleFavorite) {

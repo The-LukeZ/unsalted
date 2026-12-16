@@ -25,7 +25,8 @@ internal fun needsMarquee(textWidthPx: Int, maxWidthPx: Int): Boolean = textWidt
 /**
  * One line of text. When it does not fit, it scrolls horizontally and fades out at the right
  * edge instead of being cut off with an ellipsis. Text that fits stays still and does not fade.
- * A new [text] restarts the scroll from the start.
+ * A new [key] restarts the scroll from the start; it defaults to [text], and callers
+ * that show songs pass the song id, so the next song with the same title restarts it too.
  */
 @Composable
 fun MarqueeText(
@@ -33,6 +34,7 @@ fun MarqueeText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
+    key: Any = text,
 ) {
     BoxWithConstraints(modifier = modifier) {
         val measurer = rememberTextMeasurer()
@@ -43,7 +45,7 @@ fun MarqueeText(
         if (!scrolls) {
             Text(text = text, style = style, color = color, maxLines = 1, softWrap = false)
         } else {
-            key(text) {
+            key(key) {
                 Text(
                     text = text,
                     style = style,
