@@ -122,7 +122,6 @@ None of these block use. Fix if needed later.
 
 - The old Songs screen showed 100 songs; All songs shows 126, and the phone has about 133 music files in MediaStore. Not investigated.
 - Owner once saw All songs take a couple of seconds to open and freeze the UI. It did not reproduce later (only a ~0.5 s frame drop at cold start in a debug build). Watch for it.
-- `PlayCountTracker` has no unit test (fake `Player` + virtual clock). A count could in theory be lost if the service is torn down right as the threshold is crossed.
 
 ## Known small issues (left over from Plan 2)
 

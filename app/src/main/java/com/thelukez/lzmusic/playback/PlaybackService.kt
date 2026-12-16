@@ -94,7 +94,7 @@ class PlaybackService : MediaLibraryService() {
         val timer = SleepTimer(serviceScope, SystemClock::elapsedRealtime, ExoSleepTimerTarget(exo))
         sleepTimer = timer
         exo.addListener(SleepTimerPlayerListener(timer))
-        playCountTracker = PlayCountTracker(exo, playStats, serviceScope)
+        playCountTracker = PlayCountTracker(exo, playStats, serviceScope, appScope)
         val shufflingPlayer = ShufflingPlayer(exo)
         val persister = QueuePersister(exo, playbackState, serviceScope, appScope)
         queuePersister = persister
