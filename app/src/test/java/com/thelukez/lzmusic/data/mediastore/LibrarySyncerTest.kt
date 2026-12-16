@@ -273,6 +273,28 @@ class LibrarySyncerTest {
         assertEquals(listOf("/storage/emulated/0/Music/new.mp3"), rescanner.paths)
     }
 
+    @Test fun excludeThenIncludeKeepsPlaylistEntries() = runTest {
+        val file = File(tmp.root, "settings.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { file }
+        val settings = SettingsRepository(dataStore)
+        stateStore = SyncStateStore(dataStore)
+        val syncer = LibrarySyncer(source, dao, settings, rescanner, stateStore, StandardTestDispatcher(testScheduler))
+        val playlists = db.playlistDao()
+        source.songs = listOf(mediaStoreSong(1, relativePath = "A/"), mediaStoreSong(2, relativePath = "B/"))
+        syncer.syncAll()
+        val playlistId = playlists.insert(PlaylistEntity(name = "P", createdAtMs = 1, updatedAtMs = 1))
+        playlists.addSongs(playlistId, listOf(1, 2), nowMs = 2)
+
+        settings.setExcludedFolders(setOf("A/"))
+        assertEquals(SyncResult.Success(0, 0, 1, full = true), syncer.syncAll())
+        assertEquals(listOf(2L), dao.getAll().map { it.id })
+        assertEquals(listOf(2L), playlists.observeSongs(playlistId).first().map { it.id })
+
+        settings.setExcludedFolders(emptySet())
+        assertEquals(SyncResult.Success(1, 0, 0, full = true), syncer.syncAll())
+        assertEquals(listOf(1L, 2L), playlists.observeSongs(playlistId).first().map { it.id })
+    }
+
     @Test fun playlistEntriesSurviveDeletion() = runTest {
         val syncer = syncer()
         val playlists = db.playlistDao()

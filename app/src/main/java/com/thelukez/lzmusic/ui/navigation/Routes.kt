@@ -24,6 +24,9 @@ data class PlaylistRoute(val key: PlaylistKey) : NavKey
 @Serializable
 data object SearchRoute : NavKey
 
+@Serializable
+data object SettingsRoute : NavKey
+
 /** The tag editor; [draftKey] points at the selected song IDs in [com.thelukez.lzmusic.ui.tags.TagEditDrafts]. */
 @Serializable
 data class TagEditorRoute(val draftKey: Long) : NavKey

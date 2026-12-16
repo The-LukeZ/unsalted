@@ -39,6 +39,7 @@ import com.thelukez.lzmusic.ui.navigation.FolderRoute
 import com.thelukez.lzmusic.ui.navigation.LibraryRoute
 import com.thelukez.lzmusic.ui.navigation.PlaylistRoute
 import com.thelukez.lzmusic.ui.navigation.SearchRoute
+import com.thelukez.lzmusic.ui.navigation.SettingsRoute
 import com.thelukez.lzmusic.ui.navigation.TagEditorRoute
 import com.thelukez.lzmusic.ui.navigation.openTagEditorIfNotOpen
 import com.thelukez.lzmusic.ui.navigation.popAboveRoot
@@ -52,6 +53,7 @@ import com.thelukez.lzmusic.ui.player.PlayerViewModel
 import com.thelukez.lzmusic.ui.player.miniPlayerDockHeight
 import com.thelukez.lzmusic.ui.playlist.PlaylistDetailScreen
 import com.thelukez.lzmusic.ui.search.SearchScreen
+import com.thelukez.lzmusic.ui.settings.SettingsScreen
 import com.thelukez.lzmusic.ui.tags.TagBatchDialogs
 import com.thelukez.lzmusic.ui.tags.TagEditorScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -134,6 +136,7 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                             onOpenFolder = { backStack.add(FolderRoute(it)) },
                             onOpenPlaylist = { backStack.add(PlaylistRoute(it)) },
                             onOpenSearch = { backStack.add(SearchRoute) },
+                            onOpenSettings = { backStack.add(SettingsRoute) },
                             miniPlayerSpace = libraryMiniPlayerSpace,
                             onBottomBarHeightChange = { libraryBarHeight = it },
                         )
@@ -147,6 +150,11 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                                 onOpenAlbum = { backStack.add(AlbumRoute(it)) },
                                 onOpenArtist = { backStack.add(ArtistRoute(it)) },
                             )
+                        }
+                    }
+                    entry<SettingsRoute> {
+                        AbovePlayer(bottomInset) {
+                            SettingsScreen(onBack = { backStack.popIfTop(SettingsRoute) })
                         }
                     }
                     entry<AlbumRoute> { route ->

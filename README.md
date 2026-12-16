@@ -27,7 +27,7 @@ nothing here...
 - Sorting on each tab, with direction. The sort survives a force-stop. Unknown artist stays last in both directions.
 - Date sorts default to newest first; the toggle reads "Oldest first".
 - A-Z fast scroller on name sorts, with a letter bubble while dragging.
-- Library tabs sit at the bottom, below the mini-player. Default order: Playlists, Albums, Artists, Folders. Reorder them with "Edit tab order" in the overflow menu.
+- Library tabs sit at the bottom, below the mini-player. Default order: Playlists, Albums, Artists, Folders. Reorder them with "Edit tab order" in Settings.
 - Playlists: create, rename (duplicate names are rejected), delete, reorder, add songs, remove songs.
 - Built-in playlists: All songs (permanent, first in the list), Favorites, Recently added, Most played, Recently played.
 - Multi-select on song lists and on album, artist and folder screens: play, add to queue, add to playlist. The toast counts duplicates.

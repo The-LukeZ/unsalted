@@ -12,6 +12,13 @@ class LibraryFilterTest {
 
     @Test fun keepsUnknownDuration() = assertTrue(LibraryFilter().accepts(songEntity(1, durationMs = 0)))
 
+    @Test fun pickedFolderExcludesItsSubfolders() {
+        val f = LibraryFilter(excludedFolders = setOf("Music/WhatsApp/"))
+        assertFalse(f.accepts(songEntity(1, relativePath = "Music/WhatsApp/")))
+        assertFalse(f.accepts(songEntity(2, relativePath = "music/whatsapp/Audio/")))
+        assertTrue(f.accepts(songEntity(3, relativePath = "Music/WhatsApp Backup/")))
+    }
+
     @Test fun excludedFolderMatchesWholeSegmentsOnly() {
         val f = LibraryFilter(excludedFolders = setOf("Music/Voice"))
         assertFalse(f.accepts(songEntity(1, relativePath = "Music/Voice/")))

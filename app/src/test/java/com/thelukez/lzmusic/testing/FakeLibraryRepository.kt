@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.onStart
 /** In-memory [LibraryRepository]. A key missing from a per-key map yields an empty list or `null`. */
 class FakeLibraryRepository : LibraryRepository {
     var syncRequests: Int = 0
+    var rescanRequests: Int = 0
     val syncing = MutableStateFlow(false)
 
     val songsFlow = MutableStateFlow<List<Song>>(emptyList())
@@ -71,5 +72,9 @@ class FakeLibraryRepository : LibraryRepository {
 
     override fun requestSync() {
         syncRequests++
+    }
+
+    override fun requestRescan() {
+        rescanRequests++
     }
 }

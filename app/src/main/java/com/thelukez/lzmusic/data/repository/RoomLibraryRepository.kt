@@ -104,6 +104,10 @@ class RoomLibraryRepository @Inject constructor(
         watcher.start()
         appScope.launch { syncer.syncAll() }
     }
+
+    override fun requestRescan() {
+        appScope.launch { syncer.syncAll(full = true) }
+    }
 }
 
 /** Stays under SQLite's variable limit in `IN (...)` queries. */

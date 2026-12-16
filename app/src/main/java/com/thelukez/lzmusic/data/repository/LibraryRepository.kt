@@ -45,4 +45,7 @@ interface LibraryRepository {
 
     /** Starts a full library sync in the app scope. Returns immediately. */
     fun requestSync()
+
+    /** Starts a full rescan of MediaStore in the app scope, ignoring what the last sync recorded. Returns immediately. */
+    fun requestRescan()
 }

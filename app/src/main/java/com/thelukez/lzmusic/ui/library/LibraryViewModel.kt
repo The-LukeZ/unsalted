@@ -150,9 +150,5 @@ class LibraryViewModel @Inject constructor(
     val tabOrder: StateFlow<List<LibraryTab>?> = settings.libraryTabOrder
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    fun setTabOrder(order: List<LibraryTab>) {
-        viewModelScope.launch { settings.setLibraryTabOrder(order) }
-    }
-
     suspend fun createPlaylist(name: String): CreateResult = playlists.create(name)
 }

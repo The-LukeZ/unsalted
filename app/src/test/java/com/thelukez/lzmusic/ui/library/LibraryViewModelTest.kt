@@ -215,7 +215,7 @@ class LibraryViewModelTest {
         assertEquals(SortOrder(PlaylistSortField.DateCreated, descending = false), settings.playlistSort.first())
     }
 
-    @Test fun tabOrderStartsWithTheDefaultAndRemembersChanges() = runTest(main.dispatcher) {
+    @Test fun tabOrderStartsWithTheDefaultAndFollowsTheStoredOrder() = runTest(main.dispatcher) {
         val settings = SettingsRepository(InMemoryPreferencesDataStore())
         val vm = viewModel(FakeLibraryRepository(), FakePlayerConnection(), FakeFavoritesRepository(), settings)
         backgroundScope.launch { vm.tabOrder.collect {} }
@@ -223,14 +223,9 @@ class LibraryViewModelTest {
         assertEquals(LibraryTabOrder.Default, vm.tabOrder.value)
 
         val order = listOf(LibraryTab.Artists, LibraryTab.Playlists, LibraryTab.Albums, LibraryTab.Folders)
-        vm.setTabOrder(order)
+        settings.setLibraryTabOrder(order)
         advanceUntilIdle()
         assertEquals(order, vm.tabOrder.value)
-        assertEquals(order, settings.libraryTabOrder.first())
-
-        vm.setTabOrder(LibraryTabOrder.Default)
-        advanceUntilIdle()
-        assertEquals(LibraryTabOrder.Default, settings.libraryTabOrder.first())
     }
 
     @Test fun createPlaylistReportsTheResult() = runTest(main.dispatcher) {

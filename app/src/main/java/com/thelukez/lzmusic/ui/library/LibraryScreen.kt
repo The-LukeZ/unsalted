@@ -10,9 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -31,6 +30,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -67,6 +67,7 @@ fun LibraryScreen(
     onOpenFolder: (String) -> Unit,
     onOpenPlaylist: (PlaylistKey) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
     miniPlayerSpace: Dp,
     onBottomBarHeightChange: (Dp) -> Unit,
     viewModel: LibraryViewModel = hiltViewModel(),
@@ -82,7 +83,6 @@ fun LibraryScreen(
     val context = LocalContext.current
     val density = LocalDensity.current
     var showNewPlaylist by rememberSaveable { mutableStateOf(false) }
-    var showTabOrder by rememberSaveable { mutableStateOf(false) }
 
     // Restarts for each new order: move to the open tab's new page, then follow the user's paging.
     LaunchedEffect(tabOrder) {
@@ -96,6 +96,7 @@ fun LibraryScreen(
     Scaffold(
         topBar = {
             TopAppBar(
+                modifier = Modifier.testTag(LibraryTopBarTag),
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
                     IconButton(onClick = onOpenSearch) {
@@ -115,21 +116,26 @@ fun LibraryScreen(
                             onChange = viewModel::setArtistSort,
                         )
                         LibraryTab.Folders, null -> Unit
-                        LibraryTab.Playlists -> {
-                            IconButton(onClick = { showNewPlaylist = true }) {
-                                Icon(painterResource(R.drawable.ic_queue_add), contentDescription = stringResource(R.string.new_playlist))
-                            }
-                            SortMenu(
-                                order = state.playlistSort,
-                                fields = PlaylistSortField.entries,
-                                labelOf = { it.label() },
-                                onChange = viewModel::setPlaylistSort,
-                            )
-                        }
+                        LibraryTab.Playlists -> SortMenu(
+                            order = state.playlistSort,
+                            fields = PlaylistSortField.entries,
+                            labelOf = { it.label() },
+                            onChange = viewModel::setPlaylistSort,
+                        )
                     }
-                    LibraryOverflowMenu(onEditTabOrder = { showTabOrder = true }, enabled = tabOrder != null)
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings))
+                    }
                 },
             )
+        },
+        // The slot sits above the bottom bar, so the button clears the mini-player and the tab bar.
+        floatingActionButton = {
+            if (currentTab == LibraryTab.Playlists) {
+                FloatingActionButton(onClick = { showNewPlaylist = true }) {
+                    Icon(painterResource(R.drawable.ic_queue_add), contentDescription = stringResource(R.string.new_playlist))
+                }
+            }
         },
         bottomBar = {
             Column {
@@ -189,16 +195,6 @@ fun LibraryScreen(
             }
         }
     }
-    if (showTabOrder) {
-        TabOrderDialog(
-            current = tabs,
-            onConfirm = { order ->
-                showTabOrder = false
-                viewModel.setTabOrder(order)
-            },
-            onDismiss = { showTabOrder = false },
-        )
-    }
     if (showNewPlaylist) {
         PlaylistNameDialog(
             title = stringResource(R.string.new_playlist),
@@ -222,23 +218,5 @@ fun LibraryScreen(
     }
 }
 
-@Composable
-private fun LibraryOverflowMenu(onEditTabOrder: () -> Unit, enabled: Boolean) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    // The Box is the menu's anchor, so it opens under the 3-dot button instead of the whole actions row.
-    Box {
-        IconButton(onClick = { expanded = true }, enabled = enabled) {
-            Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.more_options))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.edit_tab_order)) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_drag_handle), contentDescription = null) },
-                onClick = {
-                    expanded = false
-                    onEditTabOrder()
-                },
-            )
-        }
-    }
-}
+/** Test tag of the Library top bar, so a test can count its actions. */
+internal const val LibraryTopBarTag = "libraryTopBar"
