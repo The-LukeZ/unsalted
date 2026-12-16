@@ -278,6 +278,19 @@ class QueuePersisterTest {
         assertEquals(1, repo.clears)
     }
 
+    @Test fun queueClearSavesImmediately() {
+        player.setMediaItems(listOf(lib(10), lib(11)), 0, 0)
+        startPersister()
+        advance()
+        assertEquals(1, repo.saved.size)
+
+        player.clearMediaItems()
+        drainPlayer()
+        advance()
+
+        assertEquals(1, repo.clears)
+    }
+
     @Test fun releaseFlushesPendingQueueWrite() {
         startPersister()
         player.setMediaItems(listOf(lib(10), lib(11)), 1, 0)

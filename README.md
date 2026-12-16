@@ -105,8 +105,6 @@ None of these block use. Each one gets its own run later.
 
 None of these block use. Fix if needed later.
 
-- Clearing the queue and pressing play on a Bluetooth device within about a second can resume the old queue (the save is debounced by 1 s).
-- If a Bluetooth resume is dropped half way, shuffle and repeat stay changed and the start restore is skipped until the next app start.
 - A WAV file that has both an INFO chunk and an ID3 tag only gets the ID3 tag edited; the INFO title may stay old in other players.
 - A kill during the first steps of a tag write can leave a backup in `filesDir/tag-backups/` that is never swept.
 - A journal entry of a song that was deleted before recovery fails on every app start, blocks that song's ID from editing, and shows as a problem in the summary of every later edit batch.

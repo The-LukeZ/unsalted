@@ -2,6 +2,8 @@ package com.thelukez.lzmusic.playback
 
 import android.util.Log
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaSession
 import com.google.common.util.concurrent.ListenableFuture
 import com.thelukez.lzmusic.data.repository.PlaybackStateRepository
@@ -12,7 +14,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
 
 /** The saved queue as player items, in saved order; songs added with "Add to queue" keep their flag. */
 fun RestorableQueue.toMediaItems(): List<MediaItem> =
@@ -42,6 +46,11 @@ class PlaybackRestorer(
 
     /** True once a for-playback resumption was answered: Media3 sets the items itself, maybe after a restore ran. */
     private var resumedForPlayback = false
+
+    /** The answered for-playback resumption whose items Media3 has not set yet; null when none is waiting. */
+    private var pendingResume: PendingResume? = null
+
+    private class PendingResume(val previousRepeat: Int, val previousShuffle: Boolean, val listener: Player.Listener)
 
     /**
      * Restores the saved queue into an empty [player], idle at the saved item and position: never prepares,
@@ -84,11 +93,55 @@ class PlaybackRestorer(
         val currentIndex = restorable.queue.currentIndex
         val positionMs = restorable.startPositionMs()
         if (isForPlayback) {
+            watchPendingResume(player)
             player.applySavedPlayMode(restorable)
             resumedForPlayback = true
             return MediaSession.MediaItemsWithStartPosition(items, currentIndex, positionMs)
         }
         return MediaSession.MediaItemsWithStartPosition(listOf(items[currentIndex]), 0, positionMs)
+    }
+
+    /**
+     * Undoes an answered for-playback resumption whose items never arrived: the player gets its previous repeat
+     * and shuffle mode back, the armed order goes, and the start restore is no longer skipped. Does nothing once
+     * the items were set.
+     */
+    fun abortPendingResumption(player: ShufflingPlayer) {
+        val pending = pendingResume ?: return
+        pendingResume = null
+        player.removeListener(pending.listener)
+        if (player.shuffleModeEnabled != pending.previousShuffle) player.shuffleModeEnabled = pending.previousShuffle
+        player.repeatMode = pending.previousRepeat
+        resumedForPlayback = false
+    }
+
+    /**
+     * Remembers the play mode before a resumption changes it. Media3 sets the items after the answer; once
+     * they arrive the mode is final. If they do not arrive within [RESUME_APPLY_TIMEOUT_MS], the resumption
+     * was dropped and is aborted.
+     */
+    private fun watchPendingResume(player: ShufflingPlayer) {
+        val earlier = pendingResume
+        earlier?.let { player.removeListener(it.listener) }
+        val listener = object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                if (timeline.isEmpty) return
+                player.removeListener(this)
+                pendingResume = null
+            }
+        }
+        // A second answer before the first was applied keeps the mode from before the first.
+        val pending = PendingResume(
+            earlier?.previousRepeat ?: player.repeatMode,
+            earlier?.previousShuffle ?: player.shuffleModeEnabled,
+            listener,
+        )
+        pendingResume = pending
+        player.addListener(listener)
+        scope.launch {
+            delay(RESUME_APPLY_TIMEOUT_MS)
+            if (pendingResume === pending) abortPendingResumption(player)
+        }
     }
 
     /** A failed load is logged and counts as nothing saved. */
@@ -117,5 +170,6 @@ class PlaybackRestorer(
 
     private companion object {
         const val TAG = "PlaybackRestorer"
+        const val RESUME_APPLY_TIMEOUT_MS = 10_000L
     }
 }

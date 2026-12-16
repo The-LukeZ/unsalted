@@ -220,6 +220,36 @@ class PlaybackRestorerTest {
         assertEquals(savedOrder, fullOrder())
     }
 
+    @Test fun droppedBluetoothResumeRestoresPlayMode() {
+        repo.loadResult = saved
+        // Media3 got the answer but never applies it: the shuffle and repeat set for it must go back.
+        restorer.resumption(player, isForPlayback = true).get()
+        assertTrue(player.shuffleModeEnabled)
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+
+        restorer.abortPendingResumption(player)
+
+        assertFalse(player.shuffleModeEnabled)
+        assertEquals(Player.REPEAT_MODE_OFF, player.repeatMode)
+        // The start restore is no longer skipped.
+        restore()
+        ShadowLooper.idleMainLooper()
+        assertEquals(6, player.mediaItemCount)
+        assertEquals(savedOrder, fullOrder())
+    }
+
+    @Test fun appliedResumptionCannotBeAborted() {
+        repo.loadResult = saved
+        applyResumption(isForPlayback = true)
+        ShadowLooper.idleMainLooper()
+
+        restorer.abortPendingResumption(player)
+
+        assertTrue(player.shuffleModeEnabled)
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
+        assertEquals(savedOrder, fullOrder())
+    }
+
     @Test fun failedLoadDoesNotThrowFromRestore() {
         repo.loadError = IllegalStateException("database broken")
         restore()

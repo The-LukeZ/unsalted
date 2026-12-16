@@ -147,9 +147,14 @@ class QueuePersister(
             )
         ) {
             queueJob?.cancel()
-            queueJob = mainScope.launch {
-                delay(QUEUE_DEBOUNCE_MS)
+            if (player.mediaItemCount == 0) {
+                // A cleared queue is saved at once: a Bluetooth resume within the debounce would bring the old one back.
                 commitQueue()
+            } else {
+                queueJob = mainScope.launch {
+                    delay(QUEUE_DEBOUNCE_MS)
+                    commitQueue()
+                }
             }
         }
 
