@@ -264,4 +264,16 @@ class MediaControllerPlayerConnectionTest {
         settle()
         assertEquals(Player.STATE_ENDED, player.playbackState)
     }
+
+    @Test fun clearUserQueueReportsFalseWithoutAController() {
+        assertFalse(connection.clearUserQueue())
+    }
+
+    @Test fun clearUserQueueRemovesQueuedSongsWhenConnected() {
+        player.setMediaItems(songs.take(2).map { it.toMediaItem() } + listOf(song(50).toMediaItem().asUserQueueItem()), 0, 0)
+        connect()
+        assertTrue(connection.clearUserQueue())
+        settle()
+        assertEquals(2, player.mediaItemCount)
+    }
 }

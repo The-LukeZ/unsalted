@@ -239,12 +239,16 @@ class MediaControllerPlayerConnection internal constructor(
 
     override fun moveQueueItem(from: Int, to: Int) = withController { it.moveMediaItem(from, to) }
     override fun removeQueueItem(index: Int) = withController { it.removeMediaItem(index) }
-    override fun clearUserQueue() = withController { it.clearUserQueue() }
+    override fun clearUserQueue(): Boolean {
+        if (connection == null) return false
+        withController { it.clearUserQueue() }
+        return true
+    }
 
-    override fun moveInPlayOrder(fromPosition: Int, toPosition: Int) = withController {
+    override fun moveInPlayOrder(fromIndex: Int, toIndex: Int) = withController {
         val args = Bundle().apply {
-            putInt(SessionCommands.ARG_FROM_POSITION, fromPosition)
-            putInt(SessionCommands.ARG_TO_POSITION, toPosition)
+            putInt(SessionCommands.ARG_FROM_INDEX, fromIndex)
+            putInt(SessionCommands.ARG_TO_INDEX, toIndex)
         }
         it.sendCustomCommand(SessionCommands.moveInPlayOrder, args)
     }

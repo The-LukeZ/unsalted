@@ -137,12 +137,7 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Playback and queue
 
-- `reshuffleFromCurrent` builds the queued block in list-index order, not play order; a user-reordered shuffled queue could be re-sorted.
-- `ShufflingPlayer`: adding into an empty queue with shuffle on gives sequential order; `moveMediaItems`/`replaceMediaItems` are not overridden; the unflagged insert-at-current+1 branch has no caller since "Play next" was removed.
-- Shuffle guard (13a) stays armed until the first media item transition (single-item queue); its KDoc should call it speculative. `CommandsRelay` briefly re-sends the raw command set before the augmented one.
-- `moveInPlayOrder` takes list positions (queue entries skip non-library items); send player indices instead.
 - "Go to album/artist" on queue items from other apps opens an empty screen.
-- `clearUserQueue` removes items one by one (brief intermediate queue states); its toast shows even if the controller is disconnected.
 - `MediaControllerPlayerConnection`: a failed connect drops queued commands without a log; command queue/release logic has no unit tests; the position ticker keeps running with a frozen value after `onStop`.
 - `queueEntries()` is recomputed on every timeline change on the main thread; not measured on 10k-song queues.
 

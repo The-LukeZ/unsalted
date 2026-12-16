@@ -56,7 +56,7 @@ class QueueViewModel @Inject constructor(
         if (from.index == to.index) return
         // Shuffled, the list is the shuffle order: moving there changes the order, not the item list.
         if (conn.state.value.playMode.shuffle) {
-            conn.moveInPlayOrder(fromPosition, toPosition)
+            conn.moveInPlayOrder(from.index, to.index)
         } else {
             conn.moveQueueItem(from.index, to.index)
         }

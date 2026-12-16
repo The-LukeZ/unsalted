@@ -126,7 +126,8 @@ class PlayerViewModel internal constructor(
         conn.setRepeat(conn.state.value.playMode.repeat.next())
     }
 
-    fun clearUserQueue() = conn.clearUserQueue()
+    /** False when the player is not connected: nothing was cleared, so the screen shows no confirmation. */
+    fun clearUserQueue(): Boolean = conn.clearUserQueue()
 
     fun startSleepTimer(minutes: Int) = conn.startSleepTimer(minutes * 60_000L)
     fun startSleepTimerEndOfTrack() = conn.startSleepTimerEndOfTrack()

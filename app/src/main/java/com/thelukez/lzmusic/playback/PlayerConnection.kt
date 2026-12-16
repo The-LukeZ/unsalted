@@ -67,14 +67,18 @@ interface PlayerConnection : DefaultLifecycleObserver {
     fun moveQueueItem(from: Int, to: Int)
 
     /**
-     * Shuffled only: moves the entry at [fromPosition] to [toPosition] in the play order ([queue] list positions),
-     * which changes the shuffle order, not the item list.
+     * Shuffled only: moves the item at player index [fromIndex] to where the item at [toIndex] is in the play
+     * order, which changes the shuffle order, not the item list. Both are player indices ([QueueEntry.index]),
+     * not [queue] list positions: the list skips items that are not library songs.
      */
-    fun moveInPlayOrder(fromPosition: Int, toPosition: Int)
+    fun moveInPlayOrder(fromIndex: Int, toIndex: Int)
     fun removeQueueItem(index: Int)
 
-    /** Removes every user-queued song except the one playing; the playing context stays as it is. */
-    fun clearUserQueue()
+    /**
+     * Removes every user-queued song except the one playing; the playing context stays as it is. Returns false
+     * when there is no controller connection (nothing was sent).
+     */
+    fun clearUserQueue(): Boolean
 
     /** Replaces any running timer. */
     fun startSleepTimer(durationMs: Long)

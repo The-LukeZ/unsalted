@@ -232,7 +232,13 @@ class PlayerViewModelTest {
     }
 
     @Test fun clearUserQueueGoesToTheConnection() {
-        viewModel().clearUserQueue()
+        assertTrue(viewModel().clearUserQueue())
         assertEquals(1, conn.userQueueClears)
+    }
+
+    @Test fun clearUserQueueToastOnlyWhenConnected() {
+        conn.clearUserQueueResult = false
+        // The screen shows its toast only when this is true.
+        assertFalse(viewModel().clearUserQueue())
     }
 }

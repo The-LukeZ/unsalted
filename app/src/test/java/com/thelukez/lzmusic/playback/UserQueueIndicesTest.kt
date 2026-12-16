@@ -34,4 +34,11 @@ class UserQueueIndicesTest {
     @Test fun emptyQueueGivesNothing() {
         assertEquals(emptyList<Int>(), userQueueIndicesToClear(emptyList(), currentIndex = -1))
     }
+
+    @Test fun descendingRangesGroupsRuns() {
+        assertEquals(listOf(7..8, 1..3), descendingRanges(listOf(1, 2, 3, 7, 8)))
+        assertEquals(listOf(7..8, 1..3), descendingRanges(listOf(8, 1, 3, 7, 2)))
+        assertEquals(listOf(5..5, 2..2), descendingRanges(listOf(2, 5)))
+        assertEquals(emptyList<IntRange>(), descendingRanges(emptyList()))
+    }
 }

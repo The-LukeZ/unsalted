@@ -37,6 +37,9 @@ class FakePlayerConnection : PlayerConnection {
     var sleepTimerCancels = 0
     var userQueueClears = 0
 
+    /** What [clearUserQueue] reports: false behaves like a connection without a controller. */
+    var clearUserQueueResult = true
+
     /** Song IDs passed to [holdForEdit], and every [refreshSongs] call, in order. */
     val holdRequests = mutableListOf<Long>()
     val refreshes = mutableListOf<RefreshCall>()
@@ -67,9 +70,12 @@ class FakePlayerConnection : PlayerConnection {
     }
     override fun playQueueIndex(index: Int) { played += index }
     override fun moveQueueItem(from: Int, to: Int) { moves += from to to }
-    override fun moveInPlayOrder(fromPosition: Int, toPosition: Int) { playOrderMoves += fromPosition to toPosition }
+    override fun moveInPlayOrder(fromIndex: Int, toIndex: Int) { playOrderMoves += fromIndex to toIndex }
     override fun removeQueueItem(index: Int) { removed += index }
-    override fun clearUserQueue() { userQueueClears++ }
+    override fun clearUserQueue(): Boolean {
+        userQueueClears++
+        return clearUserQueueResult
+    }
     override fun startSleepTimer(durationMs: Long) {
         sleepTimerStarts += durationMs
         sleepTimerFlow.value = SleepTimerState.Until(clock() + durationMs)

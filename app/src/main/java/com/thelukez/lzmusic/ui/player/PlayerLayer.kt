@@ -146,7 +146,7 @@ private fun PlayerSheet(
     actions: NowPlayingActions,
     sleepActions: SleepTimerActions,
     audioSessionId: () -> Int?,
-    onClearUserQueue: () -> Unit,
+    onClearUserQueue: () -> Boolean,
     onOpenAlbum: (Long) -> Unit,
     onOpenArtist: (String) -> Unit,
     bottomBarHeight: Dp,
@@ -325,8 +325,9 @@ private fun PlayerSheet(
             showClearQueue = uiState.hasQueuedSongs,
             onClearQueue = {
                 showOptions = false
-                onClearUserQueue()
-                Toast.makeText(context, R.string.user_queue_cleared, Toast.LENGTH_SHORT).show()
+                if (onClearUserQueue()) {
+                    Toast.makeText(context, R.string.user_queue_cleared, Toast.LENGTH_SHORT).show()
+                }
             },
             onDismiss = { showOptions = false },
         )

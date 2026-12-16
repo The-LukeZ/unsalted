@@ -39,14 +39,15 @@ class QueueViewModelTest {
         assertEquals(listOf(0 to 2), conn.moves)
     }
 
-    @Test fun shuffledMoveGoesToThePlayOrderByListPosition() = runTest(main.dispatcher) {
+    @Test fun moveInPlayOrderUsesPlayerIndices() = runTest(main.dispatcher) {
+        // Items that are not library songs are skipped in the list, so positions and player indices differ.
         conn.queueFlow.value = listOf(QueueEntry(3, item(1)), QueueEntry(0, item(2)), QueueEntry(7, item(3)))
         conn.stateFlow.value = conn.stateFlow.value.copy(playMode = PlayMode(shuffle = true))
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
         advanceUntilIdle()
         vm.move(2, 1)
-        assertEquals(listOf(2 to 1), conn.playOrderMoves)
+        assertEquals(listOf(7 to 0), conn.playOrderMoves)
         assertTrue(conn.moves.isEmpty())
     }
 

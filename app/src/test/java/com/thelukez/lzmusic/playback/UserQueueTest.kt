@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.playback
 
 import android.content.Context
+import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.test.core.app.ApplicationProvider
@@ -148,6 +149,12 @@ class UserQueueTest {
         assertEquals(listOf(A, B, C), p.order())
     }
 
+    /** [ShufflingPlayer.moveInPlayOrder] takes player indices; these are play-order positions (0 is the first item). */
+    private fun ShufflingPlayer.moveInPlayOrderPositions(from: Int, to: Int) {
+        val order = playOrder(currentTimeline.getFirstWindowIndex(true)) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true) }
+        moveInPlayOrder(order[from], order[to])
+    }
+
     private fun Player.ids(): List<Long> = (0 until mediaItemCount).map { getMediaItemAt(it).mediaId.toLong() }
 
     @Test fun clearUserQueueKeepsTheContextAndTheCurrentSong() {
@@ -238,7 +245,7 @@ class UserQueueTest {
             p.playKeepingUserQueue(songs(X, D, E, F, G, H), 0)
             p.addToUserQueue(songs(A, B))
             val context = p.order()[3]
-            p.moveInPlayOrder(3, 2)
+            p.moveInPlayOrderPositions(3, 2)
             assertEquals("seed $seed", listOf(X, A, context, B), p.order().take(4))
             p.addToUserQueue(songs(C))
             assertEquals("seed $seed", listOf(X, A, context, B, C), p.order().take(5))
@@ -261,7 +268,7 @@ class UserQueueTest {
             p.shuffleModeEnabled = true
             p.playKeepingUserQueue(songs(X, D, E, F, G, H), 0)
             p.addToUserQueue(songs(A, B))
-            p.moveInPlayOrder(2, p.order().size - 1) // B to the very end
+            p.moveInPlayOrderPositions(2, p.order().size - 1) // B to the very end
             assertEquals("seed $seed", A, p.order()[1])
             assertEquals("seed $seed", B, p.order().last())
             p.playKeepingUserQueue(songs(21, 22, 23), 1)
@@ -278,5 +285,33 @@ class UserQueueTest {
         p.moveMediaItem(2, 5)
         p.clearUserQueue()
         assertEquals(listOf(X, D, E, F), p.ids())
+    }
+
+    @Test fun clearUserQueueRemovesRunsAtOnce() {
+        val p = newPlayer()
+        val removals = mutableListOf<Pair<Int, Int>>()
+        val recording = object : ForwardingPlayer(p) {
+            override fun removeMediaItems(fromIndex: Int, toIndex: Int) {
+                removals += fromIndex to toIndex
+                super.removeMediaItems(fromIndex, toIndex)
+            }
+
+            override fun removeMediaItem(index: Int) {
+                removals += index to index + 1
+                super.removeMediaItem(index)
+            }
+        }
+        // Indices: 0 X, 1 to 3 queued, 4 to 6 context, 7 and 8 queued, 9 context.
+        val queued = { id: Long -> song(id).toMediaItem().asUserQueueItem() }
+        val context = { id: Long -> song(id).toMediaItem() }
+        p.setMediaItems(
+            listOf(context(X)) + listOf(queued(100), queued(101), queued(102)) + listOf(context(D), context(E), context(F)) +
+                listOf(queued(103), queued(104)) + listOf(context(G)),
+            0,
+            0L,
+        )
+        recording.clearUserQueue()
+        assertEquals(listOf(7 to 9, 1 to 4), removals)
+        assertEquals(listOf(X, D, E, F, G), p.ids())
     }
 }

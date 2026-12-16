@@ -104,9 +104,9 @@ class LibrarySessionCallback(
             }
             SessionCommands.CANCEL_SLEEP_TIMER -> sleepTimer.cancel()
             SessionCommands.MOVE_IN_PLAY_ORDER -> {
-                val from = args.getInt(SessionCommands.ARG_FROM_POSITION, -1)
-                val to = args.getInt(SessionCommands.ARG_TO_POSITION, -1)
-                // The session's player is the ShufflingPlayer; it ignores positions outside the order.
+                val from = args.getInt(SessionCommands.ARG_FROM_INDEX, -1)
+                val to = args.getInt(SessionCommands.ARG_TO_INDEX, -1)
+                // The session's player is the ShufflingPlayer; it ignores indices that are not in the order.
                 (player as? ShufflingPlayer)?.moveInPlayOrder(from, to)
                     ?: return Futures.immediateFuture(SessionResult(SessionResult.RESULT_ERROR_NOT_SUPPORTED))
             }

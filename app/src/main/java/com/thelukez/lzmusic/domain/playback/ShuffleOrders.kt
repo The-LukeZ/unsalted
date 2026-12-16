@@ -15,21 +15,10 @@ fun shuffledStartingWith(count: Int, first: Int, random: Random, queued: List<In
 
 /**
  * Updates a shuffle [order] after [insertCount] items were inserted at [insertIndex] in the playlist.
- * [currentIndex] is the current item's index before the insert. Existing indices at or after
- * [insertIndex] shift up by [insertCount]. New indices go right after the current item's position
- * when [afterCurrent] (or at the end if it is not in [order]), otherwise at the end.
+ * Existing indices at or after [insertIndex] shift up by [insertCount]. The new indices play last.
  */
-fun insertIntoShuffleOrder(
-    order: IntArray,
-    currentIndex: Int,
-    insertIndex: Int,
-    insertCount: Int,
-    afterCurrent: Boolean,
-): IntArray {
-    val currentPos = order.indexOf(currentIndex)
-    val at = if (afterCurrent && currentPos >= 0) currentPos + 1 else order.size
-    return insertAtPosition(order, insertIndex, insertCount, at)
-}
+fun insertIntoShuffleOrder(order: IntArray, insertIndex: Int, insertCount: Int): IntArray =
+    insertAtPosition(order, insertIndex, insertCount, order.size)
 
 /**
  * Like [insertIntoShuffleOrder], but the new indices go behind the last [isQueued] item that follows the
@@ -56,6 +45,23 @@ private fun insertAtPosition(order: IntArray, insertIndex: Int, insertCount: Int
     val shifted = IntArray(order.size) { if (order[it] >= insertIndex) order[it] + insertCount else order[it] }
     val added = IntArray(insertCount) { insertIndex + it }
     return shifted.copyOfRange(0, at) + added + shifted.copyOfRange(at, shifted.size)
+}
+
+/**
+ * Renumbers a shuffle [order] after Media3's `moveMediaItems(fromIndex, toIndex, newIndex)` moved the items
+ * `fromIndex until toIndex` so that the first of them is at [newIndex]. Each entry keeps pointing at the same
+ * item, so the play order does not change, only the indices in it.
+ */
+fun remapOrderAfterMove(order: IntArray, fromIndex: Int, toIndex: Int, newIndex: Int): IntArray {
+    val count = order.size
+    val layout = (0 until count).toMutableList()
+    val block = layout.subList(fromIndex, toIndex).toList()
+    layout.subList(fromIndex, toIndex).clear()
+    layout.addAll(newIndex, block)
+    // layout[newPosition] is the old index of the item that now sits at newPosition.
+    val newPositionOf = IntArray(count)
+    layout.forEachIndexed { newPosition, oldIndex -> newPositionOf[oldIndex] = newPosition }
+    return IntArray(count) { newPositionOf[order[it]] }
 }
 
 /** Indices in play order from [firstIndex], following [nextIndex] until it returns -1 or an index repeats. */

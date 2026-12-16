@@ -15,9 +15,9 @@ object SessionCommands {
     const val ARG_DURATION_MS = "duration_ms"
     const val END_OF_TRACK = -1L
 
-    /** Arguments of [MOVE_IN_PLAY_ORDER]: positions in the play order (0 is the first item), not player indices. */
-    const val ARG_FROM_POSITION = "from_position"
-    const val ARG_TO_POSITION = "to_position"
+    /** Arguments of [MOVE_IN_PLAY_ORDER]: player media item indices (not positions in the play order). */
+    const val ARG_FROM_INDEX = "from_index"
+    const val ARG_TO_INDEX = "to_index"
 
     val cyclePlayMode = SessionCommand(CYCLE_PLAY_MODE, Bundle.EMPTY)
     val toggleFavorite = SessionCommand(TOGGLE_FAVORITE, Bundle.EMPTY)

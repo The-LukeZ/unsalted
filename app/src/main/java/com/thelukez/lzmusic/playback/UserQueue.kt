@@ -79,7 +79,28 @@ internal fun Player.addToUserQueue(songs: List<Song>, toMediaItem: (Song) -> Med
 internal fun userQueueIndicesToClear(entries: List<QueueEntry>, currentIndex: Int): List<Int> =
     entries.filter { it.userQueued && it.index != currentIndex }.map { it.index }.sortedDescending()
 
-/** Removes every user-queued item except the current one. Playback, shuffle order and repeat mode carry on. */
+/** Contiguous runs of [indices], highest run first, so removing them in this order never shifts a run still to remove. */
+internal fun descendingRanges(indices: List<Int>): List<IntRange> {
+    val ranges = ArrayList<IntRange>()
+    var run: IntRange? = null
+    for (index in indices.distinct().sortedDescending()) {
+        val open = run
+        run = if (open != null && index == open.first - 1) {
+            index..open.last
+        } else {
+            if (open != null) ranges += open
+            index..index
+        }
+    }
+    run?.let { ranges += it }
+    return ranges
+}
+
+/**
+ * Removes every user-queued item except the current one, one [Player.removeMediaItems] call per contiguous run, so
+ * observers see few intermediate queues. Playback, shuffle order and repeat mode carry on.
+ */
 internal fun Player.clearUserQueue() {
-    userQueueIndicesToClear(queueEntries(), currentMediaItemIndex).forEach(::removeMediaItem)
+    descendingRanges(userQueueIndicesToClear(queueEntries(), currentMediaItemIndex))
+        .forEach { removeMediaItems(it.first, it.last + 1) }
 }

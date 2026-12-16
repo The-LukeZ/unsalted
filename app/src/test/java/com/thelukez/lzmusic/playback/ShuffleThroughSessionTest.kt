@@ -195,10 +195,11 @@ class ShuffleThroughSessionTest {
         assertEquals(true, controller.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT))
     }
 
-    private fun moveInPlayOrderThroughController(from: Int, to: Int) {
+    /** Sends player indices (not play-order positions). */
+    private fun moveInPlayOrderThroughController(fromIndex: Int, toIndex: Int) {
         val args = Bundle().apply {
-            putInt(SessionCommands.ARG_FROM_POSITION, from)
-            putInt(SessionCommands.ARG_TO_POSITION, to)
+            putInt(SessionCommands.ARG_FROM_INDEX, fromIndex)
+            putInt(SessionCommands.ARG_TO_INDEX, toIndex)
         }
         val future = controller.sendCustomCommand(SessionCommands.moveInPlayOrder, args)
         val result = idleUntil { if (future.isDone) future.get() else null }
@@ -210,7 +211,7 @@ class ShuffleThroughSessionTest {
         controller.playKeepingUserQueue(songs, 5)
         settle()
         val before = serverOrder()
-        moveInPlayOrderThroughController(6, 1)
+        moveInPlayOrderThroughController(before[6], before[1])
         settle()
         val expected = before.toMutableList().apply { add(1, removeAt(6)) }
         assertEquals("server order", expected, serverOrder())
@@ -224,7 +225,7 @@ class ShuffleThroughSessionTest {
         controller.playKeepingUserQueue(songs, 5)
         // No full settle: the guard may still be armed when the command arrives. The items must be there, though.
         idleUntil { if (player.mediaItemCount == songs.size) true else null }
-        moveInPlayOrderThroughController(0, 4)
+        moveInPlayOrderThroughController(serverOrder()[0], serverOrder()[4])
         settle()
         val order = serverOrder()
         assertEquals(5, order[4])
