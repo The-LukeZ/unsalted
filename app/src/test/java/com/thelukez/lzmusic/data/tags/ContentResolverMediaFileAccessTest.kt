@@ -12,6 +12,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.domain.tags.sha256Hex
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -34,6 +36,15 @@ class ContentResolverMediaFileAccessTest {
         var displayName = "sample_m4a.m4a"
         var scanPending = false
         val calls = mutableListOf<String>()
+
+        /** The query arguments of every [query] call that had any. */
+        val queryArgs = mutableListOf<Bundle>()
+
+        /** Rows that only a query including trashed and pending items finds. */
+        var hidden = false
+
+        /** When true, no query finds a row. */
+        var noRow = false
 
         /** The song's bytes on disk; set by the test before any open. */
         lateinit var file: File
@@ -72,6 +83,15 @@ class ContentResolverMediaFileAccessTest {
             addRow(projection.map { if (it == MediaStore.MediaColumns.DISPLAY_NAME) displayName else "/storage/emulated/0/Music/$displayName" })
         }
 
+        override fun query(uri: Uri, projection: Array<out String>?, queryArgs: Bundle?, cancellationSignal: android.os.CancellationSignal?): Cursor {
+            if (queryArgs != null) this.queryArgs += queryArgs
+            val visible = !noRow && (!hidden || (
+                queryArgs?.getInt(MediaStore.QUERY_ARG_MATCH_TRASHED) == MediaStore.MATCH_INCLUDE &&
+                    queryArgs.getInt(MediaStore.QUERY_ARG_MATCH_PENDING) == MediaStore.MATCH_INCLUDE
+                ))
+            return MatrixCursor(projection!!).apply { if (visible) addRow(projection.map { 1L }) }
+        }
+
         override fun getType(uri: Uri): String? = null
         override fun insert(uri: Uri, values: ContentValues?): Uri? = null
         override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?) = 0
@@ -83,6 +103,21 @@ class ContentResolverMediaFileAccessTest {
     @Before fun setUp() {
         provider = Robolectric.buildContentProvider(FakeMediaProvider::class.java).create(MediaStore.AUTHORITY).get()
         access = ContentResolverMediaFileAccess(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver)
+    }
+
+    /** Trashed and pending rows are hidden from a plain query; recovery must still see them as existing. */
+    @Test fun hasRowIncludesTrashedAndPendingRows() {
+        provider.hidden = true
+
+        assertTrue(access.hasRow(ID))
+        assertEquals(MediaStore.MATCH_INCLUDE, provider.queryArgs.single().getInt(MediaStore.QUERY_ARG_MATCH_TRASHED))
+        assertEquals(MediaStore.MATCH_INCLUDE, provider.queryArgs.single().getInt(MediaStore.QUERY_ARG_MATCH_PENDING))
+    }
+
+    @Test fun hasRowIsFalseWhenThereIsNoRow() {
+        provider.noRow = true
+
+        assertFalse(access.hasRow(ID))
     }
 
     @Test fun copyWritesTheTargetAndTheUnsyncedCopy() {

@@ -27,4 +27,10 @@ interface MediaFileAccess {
 
     /** The song's file path from MediaStore, or null when it has none. */
     fun absolutePath(songId: Long): String?
+
+    /**
+     * True when MediaStore still has a row for the song, including one that is trashed or pending (those are hidden
+     * from a plain query). False only when the song is gone for good.
+     */
+    fun hasRow(songId: Long): Boolean
 }

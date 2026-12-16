@@ -44,6 +44,9 @@ class FakeMediaFileAccess : MediaFileAccess {
     /** Called at the start of every [writeBack], before anything is written. */
     var onWriteBack: (source: File, songId: Long) -> Unit = { _, _ -> }
 
+    /** Songs whose MediaStore row is trashed or pending: [hasRow] sees them, [absolutePath] does not. */
+    val hiddenRows = mutableSetOf<Long>()
+
     /** Fails the call to [op] that follows [skip] successful ones, then succeeds again. */
     fun failOnce(op: Op, skip: Int = 0) {
         failOnce[op] = skip
@@ -105,4 +108,6 @@ class FakeMediaFileAccess : MediaFileAccess {
         val dir = directory ?: return "/storage/emulated/0/Music/$name"
         return File(dir, name).also { it.writeBytes(bytes(songId)) }.path
     }
+
+    override fun hasRow(songId: Long): Boolean = songId in displayNames || songId in hiddenRows
 }

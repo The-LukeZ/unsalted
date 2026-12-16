@@ -79,11 +79,11 @@ class EditRecovery(
 
     /**
      * A file that cannot be opened is not enough to call the song deleted (a permission problem looks the same, and
-     * the backup may then be needed): MediaStore must have no row for it either.
+     * the backup may then be needed): MediaStore must have no row for it either, not even a trashed or pending one.
      */
     private fun isGone(songId: Long): Boolean =
         try {
-            files.absolutePath(songId) == null
+            !files.hasRow(songId)
         } catch (_: Exception) {
             false
         }

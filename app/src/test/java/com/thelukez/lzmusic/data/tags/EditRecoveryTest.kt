@@ -110,6 +110,20 @@ class EditRecoveryTest {
         assertEquals(1, journal.pending().size)
     }
 
+    /** A trashed or pending song hides from a plain query but can be restored: its backup must stay. */
+    @Test fun trashedOrPendingSongIsNotGone() {
+        val backup = backup()
+        journal.open(ID, backup, sha256(original))
+        files.songs.remove(ID)
+        files.hiddenRows += ID
+
+        val result = recovery.recover().single()
+
+        assertTrue(result.toString(), result is RecoveryResult.Failed)
+        assertTrue(backup.exists())
+        assertEquals(1, journal.pending().size)
+    }
+
     @Test fun originalMatchingTheEditedHashIsKept() {
         val backup = backup()
         journal.open(ID, backup, sha256(original), sha256(edited))

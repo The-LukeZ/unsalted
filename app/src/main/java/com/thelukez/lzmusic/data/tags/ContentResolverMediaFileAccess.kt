@@ -4,6 +4,7 @@ import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.ContentValues
 import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.util.Log
@@ -90,6 +91,15 @@ class ContentResolverMediaFileAccess(private val contentResolver: ContentResolve
     override fun absolutePath(songId: Long): String? = io(songId) {
         @Suppress("DEPRECATION") // DATA is the only way to get the path the rescan needs.
         queryString(songId, MediaStore.Audio.Media.DATA)
+    }
+
+    override fun hasRow(songId: Long): Boolean = io(songId) {
+        // A plain query hides trashed and pending rows, and a trashed song can still be restored from its trash.
+        val args = Bundle().apply {
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
+            putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
+        }
+        contentResolver.query(uri(songId), arrayOf(MediaStore.MediaColumns._ID), args, null)?.use { it.moveToFirst() } ?: false
     }
 
     /**
