@@ -25,11 +25,11 @@ class SleepTimerExtrasTest {
         }
     }
 
-    @Test fun sleepCommandsAreOnlyForTheAppsOwnController() {
+    @Test fun ownUiCommandsAreOnlyForTheAppsOwnController() {
         val own = "com.thelukez.lzmusic"
-        assertTrue(canUseSleepTimerCommands(false, own, own))
-        assertEquals(false, canUseSleepTimerCommands(true, own, own))
-        assertEquals(false, canUseSleepTimerCommands(false, "com.example.auto", own))
-        assertEquals(false, canUseSleepTimerCommands(false, "$own.evil", own))
+        assertTrue(canUseOwnUiCommands(false, own, own))
+        assertEquals(false, canUseOwnUiCommands(true, own, own))
+        assertEquals(false, canUseOwnUiCommands(false, "com.example.auto", own))
+        assertEquals(false, canUseOwnUiCommands(false, "$own.evil", own))
     }
 }

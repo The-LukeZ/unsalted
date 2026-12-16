@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.playback
 
 import android.os.Bundle
+import androidx.media3.common.Player
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.domain.playback.toExtras
 import kotlinx.coroutines.CoroutineScope
@@ -107,6 +108,22 @@ class SleepTimer(
     companion object {
         const val FADE_MS = 10_000L
         const val FADE_STEP_MS = 100L
+    }
+}
+
+/**
+ * Tells the sleep timer when playback starts and when the player paused because the current song ended.
+ * Playback starts through either callback: play pressed on a finished or stopped queue leaves `playWhenReady`
+ * true and changes only `isPlaying`. [SleepTimer.onPlaybackStarted] is idempotent, so both may fire.
+ */
+internal class SleepTimerPlayerListener(private val timer: SleepTimer) : Player.Listener {
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (playWhenReady) timer.onPlaybackStarted()
+        if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) timer.onPausedAtEndOfItem()
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying) timer.onPlaybackStarted()
     }
 }
 

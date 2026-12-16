@@ -45,7 +45,7 @@ class LibrarySessionCallback(
         )
 
     private fun MediaSession.allowsOwnUiOnly(controller: MediaSession.ControllerInfo) =
-        canUseSleepTimerCommands(
+        canUseOwnUiCommands(
             isNotificationController = isMediaNotificationController(controller),
             controllerPackage = controller.packageName,
             ownPackage = ownPackage,

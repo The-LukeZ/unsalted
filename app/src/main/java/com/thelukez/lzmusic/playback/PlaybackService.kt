@@ -29,12 +29,11 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
 import javax.inject.Inject
@@ -58,9 +57,11 @@ class PlaybackService : MediaLibraryService() {
     /** Queue writes run here so they outlive the service. */
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
 
-    /** Library song ID of the current item; null when idle or the item is not a library song. */
-    private val currentSongId = MutableStateFlow<Long?>(null)
-    private var currentIsFavorite = false
+    /** Favorite IDs kept in memory, so the notification heart for a new song needs no lookup. */
+    private val favoriteIds: StateFlow<Set<Long>> by lazy {
+        favorites.favoriteIds.stateIn(serviceScope, SharingStarted.Eagerly, emptySet())
+    }
+    private val currentSong by lazy { CurrentSongFavorite(favoriteIds) }
 
     private val errorSkipPolicy = ErrorSkipPolicy()
     private val bitmapExecutor = MoreExecutors.listeningDecorator(Executors.newSingleThreadExecutor())
@@ -70,7 +71,6 @@ class PlaybackService : MediaLibraryService() {
     private var playCountTracker: PlayCountTracker? = null
     private var queuePersister: QueuePersister? = null
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun onCreate() {
         super.onCreate()
         val exo = ExoPlayer.Builder(this)
@@ -93,7 +93,7 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer = exo
         val timer = SleepTimer(serviceScope, SystemClock::elapsedRealtime, ExoSleepTimerTarget(exo))
         sleepTimer = timer
-        exo.addListener(SleepTimerListener(timer))
+        exo.addListener(SleepTimerPlayerListener(timer))
         playCountTracker = PlayCountTracker(exo, playStats, serviceScope)
         val shufflingPlayer = ShufflingPlayer(exo)
         val persister = QueuePersister(exo, playbackState, serviceScope, appScope)
@@ -137,12 +137,7 @@ class PlaybackService : MediaLibraryService() {
             timer.state.collect { publishSessionExtras() }
         }
         serviceScope.launch {
-            currentSongId
-                .flatMapLatest { id -> if (id == null) flowOf(false) else favorites.isFavorite(id) }
-                .collect { favorite ->
-                    currentIsFavorite = favorite
-                    exoPlayer?.let(::refreshButtons)
-                }
+            favoriteIds.collect { exoPlayer?.let(::refreshButtons) }
         }
     }
 
@@ -153,7 +148,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun refreshButtons(exo: ExoPlayer) {
-        librarySession?.setMediaButtonPreferences(notificationButtons(exo.playMode(), currentIsFavorite, buttonLabels()))
+        librarySession?.setMediaButtonPreferences(notificationButtons(exo.playMode(), currentSong.isFavorite, buttonLabels()))
     }
 
     private fun buttonLabels() = ButtonLabels(
@@ -200,14 +195,6 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Tells the sleep timer when the player paused because the current song ended, and when playback starts. */
-    private inner class SleepTimerListener(private val timer: SleepTimer) : Player.Listener {
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-            if (playWhenReady) timer.onPlaybackStarted()
-            if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) timer.onPausedAtEndOfItem()
-        }
-    }
-
     private class ExoSleepTimerTarget(private val exo: ExoPlayer) : SleepTimerTarget {
         override var volume: Float
             get() = exo.volume
@@ -222,6 +209,10 @@ class PlaybackService : MediaLibraryService() {
     private inner class PlayerListener(private val exo: ExoPlayer) : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (isPlaying) errorSkipPolicy.onItemStarted()
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            errorSkipPolicy.onMediaItemTransition(reason)
         }
 
         override fun onPlayerError(error: PlaybackException) {
@@ -249,7 +240,7 @@ class PlaybackService : MediaLibraryService() {
         override fun onRepeatModeChanged(repeatMode: Int) = refreshButtons(exo)
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            currentSongId.value = mediaItem?.mediaId?.toLongOrNull()
+            currentSong.onMediaItemTransition(mediaItem)
             refreshButtons(exo)
         }
     }

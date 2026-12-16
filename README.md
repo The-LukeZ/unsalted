@@ -137,17 +137,14 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Playback and queue
 
-- Sleep timer: resuming from a finished or stopped queue (play pressed while `playWhenReady` is already true) skips `onPlayWhenReadyChanged`, so `SleepTimer.onPlaybackStarted()` is not called. Also call it from `onIsPlayingChanged(true)` (idempotent).
 - `reshuffleFromCurrent` builds the queued block in list-index order, not play order; a user-reordered shuffled queue could be re-sorted.
 - `ShufflingPlayer`: adding into an empty queue with shuffle on gives sequential order; `moveMediaItems`/`replaceMediaItems` are not overridden; the unflagged insert-at-current+1 branch has no caller since "Play next" was removed.
 - Shuffle guard (13a) stays armed until the first media item transition (single-item queue); its KDoc should call it speculative. `CommandsRelay` briefly re-sends the raw command set before the augmented one.
-- `moveInPlayOrder` takes list positions (queue entries skip non-library items); send player indices instead. `canUseSleepTimerCommands` also guards the move command (rename).
-- Error-skip streak is not reset on queue replacement and keeps counting while paused; no direct test for the decoder-error skip range.
+- `moveInPlayOrder` takes list positions (queue entries skip non-library items); send player indices instead.
 - "Go to album/artist" on queue items from other apps opens an empty screen.
 - `clearUserQueue` removes items one by one (brief intermediate queue states); its toast shows even if the controller is disconnected.
 - `MediaControllerPlayerConnection`: a failed connect drops queued commands without a log; command queue/release logic has no unit tests; the position ticker keeps running with a frozen value after `onStop`.
 - `queueEntries()` is recomputed on every timeline change on the main thread; not measured on 10k-song queues.
-- Notification heart can flash the previous song's state for one frame on song change.
 
 ### Library and sync
 

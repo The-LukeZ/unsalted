@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.playback
 
+import androidx.media3.common.Player
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -185,6 +186,56 @@ class SleepTimerTest {
         assertTrue(target.volume < 0.1f) // the fade ran on schedule
         assertEquals(0, target.pauses)
         advanceTimeBy(300)
+        assertEquals(1, target.pauses)
+        assertEquals(SleepTimerState.Off, timer.state.value)
+    }
+
+    @Test fun isPlayingTrueStartsCountdownWhenPlayWhenReadyUnchanged() = runTest {
+        val wall = wallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        val listener = SleepTimerPlayerListener(timer)
+        timer.start(60_000)
+        advanceTimeBy(20_000)
+        // The queue ended while playWhenReady stayed true, then play restarted it: only isPlaying changes.
+        wall.slept += 2 * 60 * 60_000
+        listener.onIsPlayingChanged(true)
+        assertEquals(SleepTimerState.Off, timer.state.value)
+        advanceTimeBy(60 * 60_000)
+        assertEquals(0, target.pauses)
+    }
+
+    @Test fun playWhenReadyTrueStillStartsCountdown() = runTest {
+        val wall = wallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        val listener = SleepTimerPlayerListener(timer)
+        timer.start(60_000)
+        advanceTimeBy(20_000)
+        wall.slept += 2 * 60 * 60_000
+        listener.onPlayWhenReadyChanged(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+        assertEquals(SleepTimerState.Off, timer.state.value)
+    }
+
+    @Test fun endOfItemPauseCancelsEndOfTrackTimer() = runTest {
+        val timer = newTimer()
+        val listener = SleepTimerPlayerListener(timer)
+        timer.startEndOfTrack()
+        listener.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
+        assertEquals(SleepTimerState.Off, timer.state.value)
+    }
+
+    @Test fun onPlaybackStartedTwiceKeepsOneCountdown() = runTest {
+        val wall = wallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        timer.start(60_000)
+        advanceTimeBy(5_000)
+        wall.slept += 10_000
+        timer.onPlaybackStarted()
+        timer.onPlaybackStarted()
+        advanceTimeBy(44_900)
+        assertEquals(0, target.pauses)
+        advanceTimeBy(300)
+        assertEquals(1, target.pauses)
+        advanceTimeBy(60_000)
         assertEquals(1, target.pauses)
         assertEquals(SleepTimerState.Off, timer.state.value)
     }

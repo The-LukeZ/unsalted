@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.domain.playback.PlayMode
 import com.thelukez.lzmusic.domain.playback.RepeatMode
 import com.thelukez.lzmusic.domain.playback.nextInCycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -98,5 +99,33 @@ class NotificationButtonsTest {
             assertEquals("seed $seed", listOf(4, 5), player.userQueueIndices())
             player.release()
         }
+    }
+
+    @Test fun heartStateForNewSongIsReadySynchronously() {
+        val favoriteIds = MutableStateFlow(setOf(2L))
+        val current = CurrentSongFavorite(favoriteIds)
+        current.onMediaItemTransition(MediaItem.Builder().setMediaId("1").build())
+        assertEquals(CommandButton.ICON_HEART_UNFILLED, notificationButtons(PlayMode(), current.isFavorite, labels)[1].icon)
+        // The next song is a favorite: the very next button build shows it, with no lookup in between.
+        current.onMediaItemTransition(MediaItem.Builder().setMediaId("2").build())
+        assertEquals(CommandButton.ICON_HEART_FILLED, notificationButtons(PlayMode(), current.isFavorite, labels)[1].icon)
+    }
+
+    @Test fun heartFollowsFavoriteChangesOfTheCurrentSong() {
+        val favoriteIds = MutableStateFlow(emptySet<Long>())
+        val current = CurrentSongFavorite(favoriteIds)
+        current.onMediaItemTransition(MediaItem.Builder().setMediaId("5").build())
+        assertEquals(false, current.isFavorite)
+        favoriteIds.value = setOf(5L)
+        assertEquals(true, current.isFavorite)
+    }
+
+    @Test fun noCurrentOrNonLibrarySongIsNotFavorite() {
+        val current = CurrentSongFavorite(MutableStateFlow(setOf(1L)))
+        assertEquals(false, current.isFavorite)
+        current.onMediaItemTransition(MediaItem.Builder().setMediaId("not-a-number").build())
+        assertEquals(false, current.isFavorite)
+        current.onMediaItemTransition(null)
+        assertEquals(false, current.isFavorite)
     }
 }

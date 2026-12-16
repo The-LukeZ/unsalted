@@ -37,8 +37,8 @@ fun canUseCustomCommands(
     ownPackage: String,
 ): Boolean = isNotificationController || isTrusted || controllerPackage == ownPackage
 
-/** The sleep timer and the shuffled queue reorder are for the app's own UI only: not the notification, not other apps. */
-fun canUseSleepTimerCommands(
+/** The sleep timer commands and the shuffled queue reorder are for the app's own UI only: not the notification, not other apps. */
+fun canUseOwnUiCommands(
     isNotificationController: Boolean,
     controllerPackage: String,
     ownPackage: String,
