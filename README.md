@@ -18,7 +18,7 @@ The following plans are TBD:
 
 ## Backlog
 
-- Add a settings menu in a new view or activity. Include a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song.
+- Add a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song.
   - Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
 
 ## Plan 3 features
@@ -78,7 +78,7 @@ The following plans are TBD:
 ### Settings
 
 - Open Settings with the cogwheel in the library top bar. The bar shows at most three buttons: search, the sort menu (Albums, Artists and Playlists only) and the cogwheel.
-- Theme: System, Light or Dark (default Dark). System follows the system dark mode switch live. Status bar icons stay readable in both themes.
+- Theme: System, Light or Dark (default Dark). System follows the system dark mode switch live. System bar icons follow the theme, but turn light while Now Playing is expanded and under the docked mini-player, because the player is dark in every theme (not yet checked on a phone).
 - "Use wallpaper colors" (Material You) changes the app colors only. The player always uses album colors.
 - The player stays dark in the light theme: Now Playing and the mini-player keep their dark surfaces, text and controls.
 - Minimum track length: Off, 10 s, 30 s (default), 1 min or 2 min. Off shows short clips.
@@ -103,8 +103,8 @@ The following plans are TBD:
 ### Playback, restore and library
 
 - Shuffle: moving or reshuffling keeps the play order of dragged songs, adding to an empty queue shuffles, and clearing the queue removes songs in one batch.
-- Restore: clearing the queue is saved at once. A Bluetooth resume that gets dropped puts shuffle and repeat back and does not skip the start restore.
-- Playback: the error skip streak resets when the queue is replaced or a song is picked. The notification heart shows the right state right after a song change. A failed controller connection is logged. "Go to album" and "Go to artist" are hidden for songs from other apps.
+- Restore: clearing the queue is saved at once.
+- Playback: the error skip streak resets when the queue is replaced or a song is picked. The notification heart shows the right state right after a song change. A failed controller connection is logged. The player is hidden entirely for songs from other apps, so "Go to album" and "Go to artist" are never reachable for them.
 - Library: renamed songs are rescanned in one call, the album screen starts playing at the tapped song, sharing from song lists makes no MediaStore call, a failed cover color load is retried, playlist reorder survives a failed save and a second drag, select all stops at 2000 songs, and the Playlists tab stays visible with an empty library.
 - Tag editing: backups that no journal entry names are deleted at start, a song deleted before recovery closes its journal entry, a failed journal close after a verified write keeps the edit, and WAV files with an INFO chunk get the same fields there.
 - Play counts have unit tests, and a count crossed right before the service stops is still written.
@@ -122,11 +122,16 @@ By design or not worth fixing now.
 - About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
 - `QueueViewModel` seeds favorites with an empty set (`FavoritesRepository.favoriteIds` is a plain `Flow`, so the current value needs a repository API change).
 - Debug build only so far: there is no release signing yet.
+- The sheet can stay slightly open after a grab during a settle followed by a horizontal drag (seek bar or queue row swipe); the next vertical drag settles it.
+- In the light theme, primary and tertiary text on surfaceContainer has a contrast of about 4.0 to 4.3, below WCAG AA (4.5).
+- Settings shows the default values (Dark, 30 s) for one frame before the stored ones load.
+- The proxy match by `method.name` in `ShufflingPlayer` is latent while R8 is off. Fix it (match on `args?.singleOrNull() is Player.Commands`) before enabling R8.
 
 ## Open checks (not yet done on a phone)
 
 - Largest font size on Settings and on the song options sheet.
 - Restore after a reboot, and Bluetooth or car resume after a reboot.
+- A Bluetooth resume that gets dropped puts shuffle and repeat back and does not skip the start restore (unit-tested only).
 - Car test: ID3 tags edited in Plan 4 read correctly in the car; the equalizer stays applied across connect, skip and reconnect without opening its screen.
 - Song list scroll after a cold start in a release build (the Plan 4 stutter item).
 - Other release-build checks, once release signing exists.
