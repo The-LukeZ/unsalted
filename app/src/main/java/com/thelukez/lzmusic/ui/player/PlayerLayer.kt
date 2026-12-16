@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -51,6 +53,7 @@ import com.thelukez.lzmusic.playback.AudioEffectSession
 import com.thelukez.lzmusic.ui.components.LocalEditTags
 import com.thelukez.lzmusic.ui.components.shareSong
 import com.thelukez.lzmusic.ui.playlist.rememberAddToPlaylist
+import com.thelukez.lzmusic.ui.theme.LocalPlayerBehindBars
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -138,6 +141,28 @@ internal fun openPhoneEqualizer(context: Context, sessionId: Int?, launch: (Inte
     }
 }
 
+/**
+ * Tells the activity which system bars are over the player. The player is dark in every theme, so the bar icons
+ * must be light there: the status bar once the sheet is more than half open, and the navigation bar then too, or
+ * while the mini-player is docked on it ([dockCoversNavigationBar]; with a screen bottom bar the bar covers it).
+ */
+@Composable
+private fun PlayerBarIcons(progress: () -> Float, dockCoversNavigationBar: Boolean) {
+    val behind = LocalPlayerBehindBars.current ?: return
+    LaunchedEffect(behind, dockCoversNavigationBar) {
+        snapshotFlow { progress() > 0.5f }.collect { expanded ->
+            behind.statusBar = expanded
+            behind.navigationBar = expanded || dockCoversNavigationBar
+        }
+    }
+    DisposableEffect(behind) {
+        onDispose {
+            behind.statusBar = false
+            behind.navigationBar = false
+        }
+    }
+}
+
 @Composable
 private fun PlayerSheet(
     uiState: PlayerUiState,
@@ -199,6 +224,7 @@ private fun PlayerSheet(
         // progress() reads only snapshot state, so the derived states need no keys.
         val showMiniPlayer by remember { derivedStateOf { progress() < 1f } }
         val showNowPlaying by remember { derivedStateOf { progress() > 0f } }
+        PlayerBarIcons(progress = ::progress, dockCoversNavigationBar = bottomBarHeight == 0.dp)
         // The queue belongs to the expanded player; closing the player closes it too.
         LaunchedEffect(showNowPlaying) {
             if (!showNowPlaying) {

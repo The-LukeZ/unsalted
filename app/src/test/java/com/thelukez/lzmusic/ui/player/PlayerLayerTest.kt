@@ -1,12 +1,15 @@
 package com.thelukez.lzmusic.ui.player
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.playback.PlayerState
@@ -14,6 +17,8 @@ import com.thelukez.lzmusic.testing.FakeArtworkColorSource
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
+import com.thelukez.lzmusic.ui.theme.LocalPlayerBehindBars
+import com.thelukez.lzmusic.ui.theme.PlayerBehindBars
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 class PlayerLayerTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show() {
+    private fun show(behind: PlayerBehindBars? = null, bottomBarHeight: Dp = 0.dp) {
         val conn = FakePlayerConnection()
         conn.stateFlow.value = PlayerState(
             isConnected = true,
@@ -41,7 +46,14 @@ class PlayerLayerTest {
         val viewModel = PlayerViewModel(conn, FakeFavoritesRepository(), FakeArtworkColorSource()) { 0L }
         compose.setContent {
             LZMusicTheme {
-                PlayerLayer(onOpenAlbum = {}, onOpenArtist = {}, viewModel = viewModel)
+                CompositionLocalProvider(LocalPlayerBehindBars provides behind) {
+                    PlayerLayer(
+                        onOpenAlbum = {},
+                        onOpenArtist = {},
+                        bottomBarHeight = bottomBarHeight,
+                        viewModel = viewModel,
+                    )
+                }
             }
         }
     }
@@ -61,6 +73,35 @@ class PlayerLayerTest {
             repeat(20) { moveBy(Offset(0f, height / 16f), delayMillis = 16) }
         }
         compose.waitForIdle()
+    }
+
+    // The player is dark in every theme: light bar icons over it, the theme's own style back after collapsing.
+    @Test fun barIconsAreLightOverTheExpandedPlayerAndRestoredOnCollapse() {
+        val behind = PlayerBehindBars()
+        show(behind)
+        assertFalse(behind.statusBar)
+
+        openNowPlaying()
+        assertTrue(behind.statusBar)
+        assertTrue(behind.navigationBar)
+
+        compose.onNodeWithContentDescription("Collapse").performClick()
+        compose.waitForIdle()
+        assertFalse(behind.statusBar)
+    }
+
+    @Test fun collapsedMiniPlayerDockedOnTheNavigationBarKeepsItsIconsLight() {
+        val behind = PlayerBehindBars()
+        show(behind)
+
+        assertTrue(behind.navigationBar)
+    }
+
+    @Test fun collapsedMiniPlayerOverAScreenBottomBarLeavesTheNavigationBarToTheTheme() {
+        val behind = PlayerBehindBars()
+        show(behind, bottomBarHeight = 80.dp)
+
+        assertFalse(behind.navigationBar)
     }
 
     @Test fun startsCollapsedWithTheMiniPlayer() {
