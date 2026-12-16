@@ -165,7 +165,6 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 - Equalizer: a `SecurityException` shows the misleading "no equalizer app" toast; an extras update without the key overwrites the known audio session id with null.
 - Swipe to queue: the haptic repeats on back-and-forth threshold crossings; the row fill uses `colorScheme.background` (seam on other surfaces).
 - Song options sheet: closes on rotation; lower rows can sit below the fold at very large font sizes; header has no heading semantics; "Added to queue" toast is duplicated between swipe and sheet (shared helper).
-- Light theme: queue tint contrast and `onTertiary` untested (app defaults to dark).
 
 ### Code and tests
 

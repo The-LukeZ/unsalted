@@ -6,9 +6,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = Coral,
     onPrimary = OnCoral,
     tertiary = Tertiary,
@@ -22,10 +24,26 @@ private val DarkColorScheme = darkColorScheme(
     surfaceContainerHigh = SurfaceContainerHigh,
 )
 
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
     primary = CoralLight,
+    onPrimary = OnCoralLight,
     tertiary = TertiaryLight,
+    onTertiary = OnTertiaryLight,
+    background = BackgroundLight,
+    onBackground = OnLight,
+    surface = SurfaceLight,
+    onSurface = OnLight,
+    onSurfaceVariant = OnLightVariant,
+    surfaceContainer = SurfaceContainerLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
 )
+
+/** WCAG 2 contrast ratio between two opaque colors, 1.0 to 21.0. */
+internal fun contrastRatio(foreground: Color, background: Color): Double {
+    val a = foreground.luminance().toDouble()
+    val b = background.luminance().toDouble()
+    return (maxOf(a, b) + 0.05) / (minOf(a, b) + 0.05)
+}
 
 @Composable
 fun LZMusicTheme(

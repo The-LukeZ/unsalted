@@ -1,11 +1,14 @@
 package com.thelukez.lzmusic.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.thelukez.lzmusic.data.mediastore.LibraryFilter
 import com.thelukez.lzmusic.domain.LibraryTab
 import com.thelukez.lzmusic.domain.LibraryTabOrder
+import com.thelukez.lzmusic.domain.settings.Appearance
+import com.thelukez.lzmusic.domain.settings.ThemeMode
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.PlaylistSortField
@@ -125,5 +128,32 @@ class SettingsRepositoryTest {
         val dataStore = dataStore()
         dataStore.edit { it[stringPreferencesKey("sort_albums")] = "Duration:desc" }
         assertEquals(SortOrder(AlbumSortField.Title), SettingsRepository(dataStore).albumSort.first())
+    }
+
+    @Test fun appearanceDefaultsToDarkWithoutWallpaperColors() = runTest {
+        assertEquals(Appearance(ThemeMode.Dark, false), repo().appearance.first())
+    }
+
+    @Test fun themeModeRoundTrips() = runTest {
+        val repo = repo()
+        repo.setThemeMode(ThemeMode.System)
+        repo.setUseWallpaperColors(true)
+        assertEquals(Appearance(ThemeMode.System, true), repo.appearance.first())
+    }
+
+    @Test fun appearanceIsStoredUnderItsKeys() = runTest {
+        val dataStore = dataStore()
+        val repo = SettingsRepository(dataStore)
+        repo.setThemeMode(ThemeMode.Light)
+        repo.setUseWallpaperColors(true)
+        val prefs = dataStore.data.first()
+        assertEquals("Light", prefs[stringPreferencesKey("theme_mode")])
+        assertEquals(true, prefs[booleanPreferencesKey("use_wallpaper_colors")])
+    }
+
+    @Test fun unknownStoredThemeReadsAsDark() = runTest {
+        val dataStore = dataStore()
+        dataStore.edit { it[stringPreferencesKey("theme_mode")] = "Purple" }
+        assertEquals(ThemeMode.Dark, SettingsRepository(dataStore).appearance.first().themeMode)
     }
 }
