@@ -298,11 +298,16 @@ class ShufflingPlayerTest {
 
     /** The whole play order from the first item, played items included (what the queue screen lists). */
     private fun ShufflingPlayer.fullOrder(): List<Int> =
-        playOrder(currentTimeline.getFirstWindowIndex(true)) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true) }
+        playOrder(currentTimeline.getFirstWindowIndex(true)) {
+            currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true)
+        }
 
     private fun List<Int>.moved(from: Int, to: Int): List<Int> = toMutableList().apply { add(to, removeAt(from)) }
 
-    /** Moves the entry at play-order position [from] to position [to]: [ShufflingPlayer.moveInPlayOrder] takes player indices. */
+    /**
+     * Moves the entry at play-order position [from] to position [to]: [ShufflingPlayer.moveInPlayOrder] takes player
+     * indices.
+     */
     private fun ShufflingPlayer.moveInPlayOrderPositions(from: Int, to: Int) {
         val order = fullOrder()
         moveInPlayOrder(order[from], order[to])
@@ -340,7 +345,10 @@ class ShufflingPlayerTest {
         assertEquals(4, player.currentMediaItemIndex)
         assertEquals(1_500L, player.currentPosition)
         assertEquals(10, player.mediaItemCount)
-        assertEquals(items.map { it.localConfiguration!!.uri }, (0 until 10).map { player.getMediaItemAt(it).localConfiguration!!.uri })
+        assertEquals(
+            items.map { it.localConfiguration!!.uri },
+            (0 until 10).map { player.getMediaItemAt(it).localConfiguration!!.uri },
+        )
         assertEquals(before.moved(6, 2), player.fullOrder())
     }
 
@@ -377,7 +385,9 @@ class ShufflingPlayerTest {
     }
 
     private fun ShufflingPlayer.fullOrderUnshuffled(): List<Int> =
-        playOrder(currentTimeline.getFirstWindowIndex(false)) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, false) }
+        playOrder(currentTimeline.getFirstWindowIndex(false)) {
+            currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, false)
+        }
 
     @Test fun userQueueFollowsThePlayOrderAfterAShuffledReorder() {
         val songs = (0L until 8L).map { song(it + 10) }

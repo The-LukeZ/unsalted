@@ -19,6 +19,7 @@ import androidx.compose.ui.test.swipeRight
 import com.thelukez.lzmusic.testing.song
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +47,11 @@ class SongRowSelectionTest {
                     onClick = { plays++ },
                     onAddToQueue = { adds++ },
                     modifier = Modifier.testTag("row"),
-                    selection = if (selecting) RowSelection(selected.value) { selected.value = !selected.value } else null,
+                    selection = if (selecting) {
+                        RowSelection(selected.value) { selected.value = !selected.value }
+                    } else {
+                        null
+                    },
                     onSelect = if (withSelect) ({ selects++ }) else null,
                     onRemoveFromPlaylist = if (withRemove) ({ removes++ }) else null,
                 )
@@ -79,7 +84,7 @@ class SongRowSelectionTest {
         compose.waitForIdle()
 
         assertTrue(selected.value)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun swipeDoesNotAddToTheQueue() {
@@ -131,7 +136,7 @@ class SongRowSelectionTest {
         compose.waitForIdle()
 
         assertEquals(1, selects)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun removeRowRunsAndClosesTheSheet() {
@@ -142,7 +147,7 @@ class SongRowSelectionTest {
         compose.waitForIdle()
 
         assertEquals(1, removes)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     // The playing marker is drawn on an unselected row in selection mode, so it is announced too.

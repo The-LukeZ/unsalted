@@ -29,7 +29,9 @@ data class EditHold(
     val wasPlaying: Boolean,
 )
 
-/** [index] is the media item index in the player. [userQueued]: added with "Add to queue", not from the playing context. */
+/**
+ * [index] is the media item index in the player. [userQueued]: added with "Add to queue", not from the playing context.
+ */
 data class QueueEntry(val index: Int, val item: QueueItem, val userQueued: Boolean = false)
 
 /**

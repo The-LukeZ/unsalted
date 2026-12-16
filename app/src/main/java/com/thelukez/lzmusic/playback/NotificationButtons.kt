@@ -32,7 +32,8 @@ fun notificationButtons(mode: PlayMode, isFavorite: Boolean, labels: ButtonLabel
         .setDisplayName(cycleName)
         .setSlots(CommandButton.SLOT_OVERFLOW)
         .build()
-    val heart = CommandButton.Builder(if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED)
+    val heartIcon = if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
+    val heart = CommandButton.Builder(heartIcon)
         .setSessionCommand(SessionCommands.toggleFavorite)
         .setDisplayName(if (isFavorite) labels.removeFromFavorites else labels.addToFavorites)
         .setSlots(CommandButton.SLOT_OVERFLOW)

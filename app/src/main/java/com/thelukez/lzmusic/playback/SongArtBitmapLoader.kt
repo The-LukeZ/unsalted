@@ -46,7 +46,8 @@ class SongArtBitmapLoader(
             authority == MediaStore.AUTHORITY &&
             segments.size == MEDIA_SEGMENTS.size + 1 &&
             segments.take(MEDIA_SEGMENTS.size) == MEDIA_SEGMENTS
-        return if (matches) segments.last().takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.toLongOrNull() else null
+        if (!matches) return null
+        return segments.last().takeIf { it.isNotEmpty() && it.all { c -> c in '0'..'9' } }?.toLongOrNull()
     }
 
     private companion object {

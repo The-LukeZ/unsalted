@@ -46,7 +46,8 @@ class PlayerLayerTest {
         }
     }
 
-    private fun isNowPlayingShown() = compose.onAllNodesWithContentDescription("Collapse").fetchSemanticsNodes().isNotEmpty()
+    private fun isNowPlayingShown() =
+        compose.onAllNodesWithContentDescription("Collapse").fetchSemanticsNodes().isNotEmpty()
 
     private fun openNowPlaying() {
         compose.onNodeWithText("Song").performClick()

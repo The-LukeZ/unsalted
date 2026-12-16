@@ -1,9 +1,9 @@
 package com.thelukez.lzmusic.domain.playback
 
-import kotlin.random.Random
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.random.Random
 
 class ShuffleOrdersTest {
     @Test fun shuffledStartingWithIsPermutation() {

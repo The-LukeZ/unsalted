@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.library
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
@@ -10,7 +11,6 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.test.assertIsEnabled
 import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakeLibraryRepository

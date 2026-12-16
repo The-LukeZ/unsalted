@@ -16,10 +16,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.data.artwork.ArtworkVersions
 import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.domain.settings.ThemeMode
+import com.thelukez.lzmusic.playback.PlayerConnection
 import com.thelukez.lzmusic.ui.LZMusicApp
 import com.thelukez.lzmusic.ui.components.LocalArtworkVersions
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
-import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

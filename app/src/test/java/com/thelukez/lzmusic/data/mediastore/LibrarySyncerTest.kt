@@ -10,9 +10,10 @@ import com.thelukez.lzmusic.data.repository.SettingsRepository
 import com.thelukez.lzmusic.testing.FakeMediaRescanner
 import com.thelukez.lzmusic.testing.FakeMediaStoreSource
 import com.thelukez.lzmusic.testing.mediaStoreSong
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -145,7 +146,7 @@ class LibrarySyncerTest {
         val syncer = syncer()
         source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3"))
         syncer.syncAll()
-        rescanner.scanDone = kotlinx.coroutines.CompletableDeferred()
+        rescanner.scanDone = CompletableDeferred()
         source.songs = listOf(mediaStoreSong(1, displayName = "new.mp3", generationModified = 2))
         assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
         assertEquals(1, rescanner.waitedScans.size)

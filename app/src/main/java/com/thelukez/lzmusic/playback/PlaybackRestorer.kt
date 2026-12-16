@@ -20,7 +20,10 @@ import kotlinx.coroutines.launch
 
 /** The saved queue as player items, in saved order; songs added with "Add to queue" keep their flag. */
 fun RestorableQueue.toMediaItems(): List<MediaItem> =
-    songs.mapIndexed { i, song -> song.toMediaItem().let { if (queue.items[i].userQueued) it.asUserQueueItem() else it } }
+    songs.mapIndexed { i, song ->
+        val item = song.toMediaItem()
+        if (queue.items[i].userQueued) item.asUserQueueItem() else item
+    }
 
 /**
  * Puts the saved queue back into the player: on service start through [restoreInto], or when a controller

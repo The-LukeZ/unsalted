@@ -11,7 +11,6 @@ import com.thelukez.lzmusic.domain.model.Folder
 import com.thelukez.lzmusic.domain.settings.Appearance
 import com.thelukez.lzmusic.domain.settings.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import javax.inject.Inject
 
 /** The minimum track lengths the user can pick, in milliseconds; 0 keeps every track. */
 val MinTrackLengthChoicesMs = listOf(0L, 10_000L, 30_000L, 60_000L, 120_000L)

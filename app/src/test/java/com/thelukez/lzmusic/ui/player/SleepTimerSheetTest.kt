@@ -26,7 +26,11 @@ class SleepTimerSheetTest {
                 SleepTimerSheet(
                     timer = SleepTimerState.Off,
                     remainingMs = { null },
-                    actions = SleepTimerActions(onStartMinutes = { started += it }, onStartEndOfTrack = {}, onCancel = {}),
+                    actions = SleepTimerActions(
+                        onStartMinutes = { started += it },
+                        onStartEndOfTrack = {},
+                        onCancel = {},
+                    ),
                     onDismiss = {},
                 )
             }
@@ -46,7 +50,11 @@ class SleepTimerSheetTest {
                 SleepTimerSheet(
                     timer = SleepTimerState.Off,
                     remainingMs = { null },
-                    actions = SleepTimerActions(onStartMinutes = { started += it }, onStartEndOfTrack = {}, onCancel = {}),
+                    actions = SleepTimerActions(
+                        onStartMinutes = { started += it },
+                        onStartEndOfTrack = {},
+                        onCancel = {},
+                    ),
                     onDismiss = {},
                 )
             }

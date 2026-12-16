@@ -25,8 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,11 +48,12 @@ import com.thelukez.lzmusic.ui.components.SwipeToQueueRow
 import com.thelukez.lzmusic.ui.components.albumArtistLabel
 import com.thelukez.lzmusic.ui.components.albumLabel
 import com.thelukez.lzmusic.ui.components.artistLabel
+import com.thelukez.lzmusic.ui.components.favoriteMarkerSpacing
 import com.thelukez.lzmusic.ui.components.formatDuration
 import com.thelukez.lzmusic.ui.components.rememberEditTagsOfSongs
+import com.thelukez.lzmusic.ui.components.rememberRowPlayback
 import com.thelukez.lzmusic.ui.components.rememberSelectionChrome
 import com.thelukez.lzmusic.ui.components.rememberSongOptions
-import com.thelukez.lzmusic.ui.components.rememberRowPlayback
 import com.thelukez.lzmusic.ui.components.songRowInteraction
 
 @Composable
@@ -266,8 +267,7 @@ internal fun TrackRow(
                 )
             }
             if (isFavorite) {
-                Spacer(Modifier.width(8.dp))
-                FavoriteMarker()
+                FavoriteMarker(Modifier.favoriteMarkerSpacing())
             }
             Spacer(Modifier.width(16.dp))
             Text(

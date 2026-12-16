@@ -1,15 +1,13 @@
 package com.thelukez.lzmusic.ui.components
 
+import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.hasText
-import android.content.Context
-import androidx.test.core.app.ApplicationProvider
-import org.robolectric.shadows.ShadowToast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -17,16 +15,19 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.testing.song
 import com.thelukez.lzmusic.ui.detail.TrackRow
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 /** The favorite row at the top of the song options sheet: label by state, toggle, close. */
 @RunWith(RobolectricTestRunner::class)
@@ -83,7 +84,7 @@ class SongOptionsFavoriteTest {
         compose.waitForIdle()
 
         assertEquals(listOf(7L), toggled)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun tapOnRemoveTogglesTheSongToo() {
@@ -92,7 +93,7 @@ class SongOptionsFavoriteTest {
         compose.waitForIdle()
 
         assertEquals(listOf(7L), toggled)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun withoutAToggleTheRowIsHidden() {
@@ -130,7 +131,12 @@ class SongOptionsFavoriteTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             LZMusicTheme {
-                SongRow(song = song(7, title = "Hold Me"), onClick = {}, onAddToQueue = {}, modifier = Modifier.testTag("row"))
+                SongRow(
+                    song = song(7, title = "Hold Me"),
+                    onClick = {},
+                    onAddToQueue = {},
+                    modifier = Modifier.testTag("row"),
+                )
             }
         }
         compose.onNodeWithTag("row").performTouchInput { longClick() }
@@ -158,7 +164,12 @@ class SongOptionsFavoriteTest {
         var adds = 0
         compose.setContent {
             LZMusicTheme {
-                SongRow(song = song(7, title = "Hold Me"), onClick = {}, onAddToQueue = { adds++ }, modifier = Modifier.testTag("row"))
+                SongRow(
+                    song = song(7, title = "Hold Me"),
+                    onClick = {},
+                    onAddToQueue = { adds++ },
+                    modifier = Modifier.testTag("row"),
+                )
             }
         }
         compose.onNodeWithTag("row").performTouchInput { longClick() }

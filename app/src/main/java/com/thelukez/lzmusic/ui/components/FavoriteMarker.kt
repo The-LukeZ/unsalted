@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.components
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -9,6 +10,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
+
+/** Gap between a row's text column and its [FavoriteMarker]. */
+fun Modifier.favoriteMarkerSpacing(): Modifier = padding(start = 8.dp)
 
 /** Small filled heart that marks a favorite song in a list row. Rows show it only for favorites. */
 @Composable

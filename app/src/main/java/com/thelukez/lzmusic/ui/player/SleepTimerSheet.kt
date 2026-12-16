@@ -79,7 +79,9 @@ fun SleepTimerSheet(
                                 },
                             )
                         },
-                        leadingContent = { Icon(painter = painterResource(R.drawable.ic_timer), contentDescription = null) },
+                        leadingContent = {
+                            Icon(painter = painterResource(R.drawable.ic_timer), contentDescription = null)
+                        },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
                     TimerRow(stringResource(R.string.sleep_turn_off)) {

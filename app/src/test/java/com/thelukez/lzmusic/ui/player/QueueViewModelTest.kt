@@ -84,7 +84,12 @@ class QueueViewModelTest {
     }
 
     @Test fun secondRemoveUsesFreshIndex() = runTest(main.dispatcher) {
-        val queue = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)), QueueEntry(3, item(4)))
+        val queue = listOf(
+            QueueEntry(0, item(1)),
+            QueueEntry(1, item(2)),
+            QueueEntry(2, item(3)),
+            QueueEntry(3, item(4)),
+        )
         conn.queueFlow.value = queue
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
@@ -96,7 +101,12 @@ class QueueViewModelTest {
     }
 
     @Test fun secondRemoveFindsTheItemByIdInTheUpdatedQueue() = runTest(main.dispatcher) {
-        val queue = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)), QueueEntry(3, item(4)))
+        val queue = listOf(
+            QueueEntry(0, item(1)),
+            QueueEntry(1, item(2)),
+            QueueEntry(2, item(3)),
+            QueueEntry(3, item(4)),
+        )
         conn.queueFlow.value = queue
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }
@@ -110,7 +120,12 @@ class QueueViewModelTest {
     }
 
     @Test fun removingAnEarlierRowAfterALaterOneNeedsNoShift() = runTest(main.dispatcher) {
-        val queue = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)), QueueEntry(3, item(4)))
+        val queue = listOf(
+            QueueEntry(0, item(1)),
+            QueueEntry(1, item(2)),
+            QueueEntry(2, item(3)),
+            QueueEntry(3, item(4)),
+        )
         conn.queueFlow.value = queue
         val vm = viewModel()
         backgroundScope.launch { vm.uiState.collect {} }

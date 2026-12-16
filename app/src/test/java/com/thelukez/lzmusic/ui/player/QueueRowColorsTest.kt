@@ -39,12 +39,19 @@ class QueueRowColorsTest {
         assertEquals(colors.surfaceContainerHighest, container(current = true, queued = true, dragging = true))
 
     @Test fun currentRowIsPrimaryTintOverBackground() =
-        assertEquals(colors.primary.copy(alpha = CURRENT_TINT_ALPHA).compositeOver(colors.background), container(current = true))
+        assertEquals(
+            colors.primary.copy(alpha = CURRENT_TINT_ALPHA).compositeOver(colors.background),
+            container(current = true),
+        )
 
-    @Test fun currentWinsOverQueued() = assertEquals(container(current = true), container(current = true, queued = true))
+    @Test fun currentWinsOverQueued() =
+        assertEquals(container(current = true), container(current = true, queued = true))
 
     @Test fun queuedRowIsTertiaryTintOverBackground() =
-        assertEquals(colors.tertiary.copy(alpha = QUEUED_TINT_ALPHA).compositeOver(colors.background), container(queued = true))
+        assertEquals(
+            colors.tertiary.copy(alpha = QUEUED_TINT_ALPHA).compositeOver(colors.background),
+            container(queued = true),
+        )
 
     @Test fun tintedRowsAreOpaque() {
         assertEquals(1f, container(current = true).alpha, 0f)

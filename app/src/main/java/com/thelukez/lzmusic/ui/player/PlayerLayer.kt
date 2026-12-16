@@ -9,7 +9,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -20,8 +19,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,7 +56,6 @@ import kotlin.math.roundToInt
 
 enum class PlayerSheetValue { Collapsed, Expanded }
 
-@OptIn(ExperimentalFoundationApi::class)
 private val SheetStateSaver = Saver<AnchoredDraggableState<PlayerSheetValue>, Boolean>(
     save = { it.currentValue == PlayerSheetValue.Expanded },
     restore = {
@@ -140,7 +138,6 @@ internal fun openPhoneEqualizer(context: Context, sessionId: Int?, launch: (Inte
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PlayerSheet(
     uiState: PlayerUiState,
@@ -245,7 +242,11 @@ private fun PlayerSheet(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .offset { IntOffset(0, (sheetState.offset.takeUnless { it.isNaN() } ?: if (progress() == 1f) 0f else collapsedOffsetPx).roundToInt()) }
+                    .offset {
+                        val offset = sheetState.offset.takeUnless { it.isNaN() }
+                            ?: if (progress() == 1f) 0f else collapsedOffsetPx
+                        IntOffset(0, offset.roundToInt())
+                    }
                     .background(background),
             ) {
                 if (showMiniPlayer) {

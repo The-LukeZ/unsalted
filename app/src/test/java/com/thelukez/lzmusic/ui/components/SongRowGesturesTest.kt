@@ -16,8 +16,10 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -26,13 +28,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
-import androidx.compose.ui.test.down
-import androidx.compose.ui.test.moveBy
 import androidx.compose.ui.test.up
 import com.thelukez.lzmusic.testing.song
 import com.thelukez.lzmusic.ui.detail.TrackRow
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -107,7 +108,7 @@ class SongRowGesturesTest {
         compose.waitForIdle()
 
         assertEquals(1, plays)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun swipeRightAddsAndDoesNotOpenTheSheet() {
@@ -117,7 +118,7 @@ class SongRowGesturesTest {
 
         assertEquals(1, adds)
         assertEquals(0, plays)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun slowSwipeRightPastLongPressTimeoutDoesNotOpenTheSheet() {
@@ -130,7 +131,7 @@ class SongRowGesturesTest {
         }
         compose.waitForIdle()
 
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
         assertEquals(0, plays)
         assertTrue(HapticFeedbackType.LongPress !in haptics)
     }
@@ -155,7 +156,7 @@ class SongRowGesturesTest {
         }
         compose.waitForIdle()
 
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
         assertEquals(0, plays)
         assertTrue(HapticFeedbackType.LongPress !in haptics)
     }
@@ -179,7 +180,7 @@ class SongRowGesturesTest {
         compose.waitForIdle()
 
         assertEquals(1, page)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
         assertEquals(0, adds)
         assertEquals(0, plays)
     }
@@ -224,7 +225,7 @@ class SongRowGesturesTest {
 
         assertEquals(1, adds)
         assertEquals(0, plays)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun goToAlbumAndArtistNavigateAndCloseTheSheet() {
@@ -235,7 +236,7 @@ class SongRowGesturesTest {
         compose.waitForIdle()
 
         assertEquals(listOf(5L), albums)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
 
         compose.onNodeWithTag("row").performTouchInput { longClick() }
         compose.waitForIdle()
@@ -243,7 +244,7 @@ class SongRowGesturesTest {
         compose.waitForIdle()
 
         assertEquals(listOf("the holders"), artists)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 
     @Test fun trackRowLongPressOpensTheSheetAndHasNoMoreOptionsButton() {
@@ -287,6 +288,6 @@ class SongRowGesturesTest {
         compose.onNodeWithTag("track").performTouchInput { swipeRight() }
         compose.waitForIdle()
         assertEquals(1, adds)
-        assertTrue(!sheetShown())
+        assertFalse(sheetShown())
     }
 }

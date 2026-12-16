@@ -41,7 +41,9 @@ import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import kotlin.math.roundToInt
 
-/** Width the strip takes at the end edge. The tabs reserve it so showing or hiding the letters never reflows the list. */
+/**
+ * Width the strip takes at the end edge. The tabs reserve it so showing or hiding the letters never reflows the list.
+ */
 val AlphabetScrollerWidth = 28.dp
 
 /** Test tag of the letter bubble shown while the strip is touched. */

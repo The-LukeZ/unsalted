@@ -11,7 +11,6 @@ import com.thelukez.lzmusic.domain.model.indexOfSong
 import com.thelukez.lzmusic.domain.search.searchWords
 import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -27,6 +26,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
 
 private const val QUERY_DEBOUNCE_MS = 150L
 

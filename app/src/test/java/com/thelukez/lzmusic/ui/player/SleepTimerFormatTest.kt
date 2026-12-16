@@ -1,7 +1,7 @@
 package com.thelukez.lzmusic.ui.player
 
-import androidx.test.core.app.ApplicationProvider
 import android.content.Context
+import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.playback.SleepTimer
 import org.junit.Assert.assertEquals

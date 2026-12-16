@@ -28,7 +28,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
 
-/** The ways into the tag editor: the song options row, the app-root opener with its 500 song limit, the Now Playing row. */
+/**
+ * The ways into the tag editor: the song options row, the app-root opener with its 500 song limit, the Now Playing row.
+ */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EditTagsEntryTest {

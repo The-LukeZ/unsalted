@@ -62,7 +62,9 @@ private fun CoverImage(
     darkPlaceholder: Boolean = false,
 ) {
     Box(
-        modifier = modifier.background(if (darkPlaceholder) SurfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = modifier.background(
+            if (darkPlaceholder) SurfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHigh,
+        ),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

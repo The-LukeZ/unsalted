@@ -14,7 +14,7 @@ The following plans are TBD:
 
 ## TODO
 
-nothing here...
+- Change Project name to "Unsalted" (insider joke with a few Discord friends - we are 8 people named "butter" in a Discord; 'Unsalted' fits because of this thing is "without bloat")
 
 ## Backlog
 
@@ -73,15 +73,6 @@ nothing here...
 - Drag down anywhere on Now Playing to close it. The content scrolls first; leftover drag moves the sheet. Letting go past 35 % of the way closes it (or opens it from the mini-player), also after holding still.
 - Checked on the phone, including the largest font size.
 
-## Small issues (Plan 5)
-
-None of these block use. Each one gets its own run later.
-
-### Code and tests
-
-- The imports in `AlbumDetailScreen.kt` are out of order.
-- The helper that marks the sheet as closed (`SheetNestedScroll.kt`) copies foundation's `snapTo` extension, and its KDoc wrongly says `snapTo` does not exist.
-
 ## Tag editing notes (Plan 4)
 
 - Songs show their own embedded cover. Album views (grid, header, album search results, playlist tiles) use MediaStore's album thumbnail, which may still show the old cover or another song's cover after a cover edit.
@@ -130,5 +121,5 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Code and tests
 
-- Favorite marker spacing is repeated in three rows (helper); `QueueViewModel` seeds favorites with an empty set.
-- Cleanup: double blank lines in four ViewModels; `UserQueue.kt` KDoc on a constant; duplicated `button_shuffle` string; `isAlbumArtUri` uses `Char::isDigit` (use '0'..'9'); possibly unneeded `@OptIn(ExperimentalFoundationApi::class)`; long lines; import order; fully qualified names in tests; `assertTrue(!x)` instead of `assertFalse`.
+- `QueueViewModel` seeds favorites with an empty set (`FavoritesRepository.favoriteIds` is a plain `Flow`, so the current value needs a repository API change).
+- About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.

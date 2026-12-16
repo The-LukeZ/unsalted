@@ -6,13 +6,13 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.thelukez.lzmusic.domain.model.Song
 
-/**
- * The play order is the current item, then the user queue (songs added with "Add to queue" that have not
- * played yet), then the context (the rest of the list the current song was started from). Queue items carry
- * [KEY_USER_QUEUE] in their metadata extras so the controller and the service-side player both see them.
- * The pending queue is every flagged item after the current one in play order, wherever the user dragged
- * them. Flagged items at or before the current one have played; the "Queued" marker and clearing go by the flag.
- */
+// The play order is the current item, then the user queue (songs added with "Add to queue" that have not
+// played yet), then the context (the rest of the list the current song was started from). Queue items carry
+// KEY_USER_QUEUE in their metadata extras so the controller and the service-side player both see them.
+// The pending queue is every flagged item after the current one in play order, wherever the user dragged
+// them. Flagged items at or before the current one have played; the "Queued" marker and clearing go by the flag.
+
+/** Metadata extras key that flags a media item as added with "Add to queue". */
 const val KEY_USER_QUEUE = "com.thelukez.lzmusic.USER_QUEUE"
 
 val MediaItem.isUserQueueItem: Boolean
@@ -79,7 +79,9 @@ internal fun Player.addToUserQueue(songs: List<Song>, toMediaItem: (Song) -> Med
 internal fun userQueueIndicesToClear(entries: List<QueueEntry>, currentIndex: Int): List<Int> =
     entries.filter { it.userQueued && it.index != currentIndex }.map { it.index }.sortedDescending()
 
-/** Contiguous runs of [indices], highest run first, so removing them in this order never shifts a run still to remove. */
+/**
+ * Contiguous runs of [indices], highest run first, so removing them in this order never shifts a run still to remove.
+ */
 internal fun descendingRanges(indices: List<Int>): List<IntRange> {
     val ranges = ArrayList<IntRange>()
     var run: IntRange? = null

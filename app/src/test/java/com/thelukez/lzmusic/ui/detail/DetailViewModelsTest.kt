@@ -1,12 +1,12 @@
 package com.thelukez.lzmusic.ui.detail
 
-import com.thelukez.lzmusic.testing.album
-import com.thelukez.lzmusic.domain.text.normalizeKey
 import com.thelukez.lzmusic.domain.model.Song
+import com.thelukez.lzmusic.domain.text.normalizeKey
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakeLibraryRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
 import com.thelukez.lzmusic.testing.MainDispatcherRule
+import com.thelukez.lzmusic.testing.album
 import com.thelukez.lzmusic.testing.song
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +18,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import com.thelukez.lzmusic.testing.album as testAlbum
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DetailViewModelsTest {
@@ -51,9 +52,9 @@ class DetailViewModelsTest {
         val before = listOf(song(1, albumId = 10), song(2, albumId = 10))
         val after = before.map { it.copy(albumId = 20, albumArtist = "Shakira") }
         val repo = FakeLibraryRepository().apply {
-            albumFlow[10] = MutableStateFlow(com.thelukez.lzmusic.testing.album(10))
+            albumFlow[10] = MutableStateFlow(testAlbum(10))
             albumSongsFlow[10] = MutableStateFlow(before)
-            albumFlow[20] = MutableStateFlow(com.thelukez.lzmusic.testing.album(20))
+            albumFlow[20] = MutableStateFlow(testAlbum(20))
             albumSongsFlow[20] = MutableStateFlow(after)
             songsFlow.value = before
         }
@@ -73,7 +74,7 @@ class DetailViewModelsTest {
 
     @Test fun albumWhoseSongsAreGoneStaysMissing() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply {
-            albumFlow[10] = MutableStateFlow(com.thelukez.lzmusic.testing.album(10))
+            albumFlow[10] = MutableStateFlow(testAlbum(10))
             albumSongsFlow[10] = MutableStateFlow(listOf(song(1, albumId = 10)))
             songsFlow.value = listOf(song(1, albumId = 10))
         }

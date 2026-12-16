@@ -51,7 +51,10 @@ class LibrarySessionCallback(
             ownPackage = ownPackage,
         )
 
-    /** Every controller gets the default playback commands (Bluetooth, Auto and Wear need them); the custom ones only if trusted. */
+    /**
+     * Every controller gets the default playback commands (Bluetooth, Auto and Wear need them); the custom ones only if
+     * trusted.
+     */
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
@@ -89,7 +92,10 @@ class LibrarySessionCallback(
             customCommand.customAction == SessionCommands.MOVE_IN_PLAY_ORDER
         val allowed = if (ownUiOnly) session.allowsOwnUiOnly(controller) else session.allowsCustomCommands(controller)
         if (!allowed) {
-            val denied = SessionError(SessionError.ERROR_PERMISSION_DENIED, "Custom commands are not allowed for this controller")
+            val denied = SessionError(
+                SessionError.ERROR_PERMISSION_DENIED,
+                "Custom commands are not allowed for this controller",
+            )
             return Futures.immediateFuture(SessionResult(denied))
         }
         val player = session.player

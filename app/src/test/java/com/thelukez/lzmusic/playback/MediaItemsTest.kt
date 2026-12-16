@@ -16,11 +16,22 @@ class MediaItemsTest {
     @Test fun mediaItemRoundTrip() {
         val item = song(42, title = "T", artist = null, albumId = 9).toMediaItem()
         assertEquals(QueueItem(42, "T", null, "Album", 9, "", 180_000), item.toQueueItem())
-        assertEquals(songUri(42), item.buildUpon().setUri(null as Uri?).build().withPlayableUri().localConfiguration!!.uri)
+        assertEquals(
+            songUri(42),
+            item.buildUpon().setUri(null as Uri?).build().withPlayableUri().localConfiguration!!.uri,
+        )
     }
 
     @Test fun metadataIsMapped() {
-        val item = song(5, albumId = 3, trackNumber = 2, discNumber = 1, year = 1999, genre = "Rock", albumArtist = "AA").toMediaItem()
+        val item = song(
+            5,
+            albumId = 3,
+            trackNumber = 2,
+            discNumber = 1,
+            year = 1999,
+            genre = "Rock",
+            albumArtist = "AA",
+        ).toMediaItem()
         val m = item.mediaMetadata
         assertEquals("5", item.mediaId)
         assertEquals(songUri(5), item.localConfiguration!!.uri)

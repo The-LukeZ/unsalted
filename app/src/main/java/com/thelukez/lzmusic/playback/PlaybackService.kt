@@ -148,14 +148,16 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun refreshButtons(exo: ExoPlayer) {
-        librarySession?.setMediaButtonPreferences(notificationButtons(exo.playMode(), currentSong.isFavorite, buttonLabels()))
+        librarySession?.setMediaButtonPreferences(
+            notificationButtons(exo.playMode(), currentSong.isFavorite, buttonLabels()),
+        )
     }
 
     private fun buttonLabels() = ButtonLabels(
         repeatOff = getString(R.string.button_repeat_off),
         repeatAll = getString(R.string.button_repeat_all),
         repeatOne = getString(R.string.button_repeat_one),
-        shuffle = getString(R.string.button_shuffle),
+        shuffle = getString(R.string.shuffle),
         addToFavorites = getString(R.string.button_add_to_favorites),
         removeFromFavorites = getString(R.string.button_remove_from_favorites),
     )
@@ -187,7 +189,11 @@ class PlaybackService : MediaLibraryService() {
     /** Tells the phone's equalizer, and the app, when the player moves to another audio session. */
     private inner class AudioSessionListener : Player.Listener {
         override fun onAudioSessionIdChanged(audioSessionId: Int) {
-            if (audioSessionId == C.AUDIO_SESSION_ID_UNSET || audioSessionId == this@PlaybackService.audioSessionId) return
+            if (audioSessionId == C.AUDIO_SESSION_ID_UNSET ||
+                audioSessionId == this@PlaybackService.audioSessionId
+            ) {
+                return
+            }
             sendAudioEffectBroadcast(AudioEffectSession.closeIntent(packageName, this@PlaybackService.audioSessionId))
             this@PlaybackService.audioSessionId = audioSessionId
             sendAudioEffectBroadcast(AudioEffectSession.openIntent(packageName, audioSessionId))
@@ -246,9 +252,12 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun PlaybackException.isSkippable(): Boolean =
-        errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED..PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
-            errorCode in PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ||
-            errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+        errorCode in PlaybackException.ERROR_CODE_IO_UNSPECIFIED..
+            PlaybackException.ERROR_CODE_IO_READ_POSITION_OUT_OF_RANGE ||
+            errorCode in PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED..
+                PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED ||
+            errorCode in PlaybackException.ERROR_CODE_DECODER_INIT_FAILED..
+                PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
 
     /** The audio effect session broadcasts are best effort; a failure must never take the service down. */
     private fun sendAudioEffectBroadcast(intent: Intent) {

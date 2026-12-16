@@ -1,7 +1,6 @@
 package com.thelukez.lzmusic.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -45,7 +44,6 @@ data class RowSelection(val selected: Boolean, val onToggle: () -> Unit)
  * Background, tap, long-press and checkbox semantics shared by the song rows. Outside selection mode a tap runs
  * [onClick] and a long-press runs [onOpenOptions]; in selection mode both toggle the row.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun Modifier.songRowInteraction(
     selection: RowSelection?,
@@ -105,7 +103,6 @@ internal fun Modifier.songRowInteraction(
  * hides the matching sheet row. While [selection] is not null the row is in selection mode: tap and long-press
  * toggle it, the swipe is off, and the row shows and announces whether it is checked.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SongRow(
     song: Song,
@@ -183,8 +180,7 @@ fun SongRow(
                 )
             }
             if (isFavorite) {
-                Spacer(Modifier.width(8.dp))
-                FavoriteMarker()
+                FavoriteMarker(Modifier.favoriteMarkerSpacing())
             }
             Spacer(Modifier.width(16.dp))
             Text(

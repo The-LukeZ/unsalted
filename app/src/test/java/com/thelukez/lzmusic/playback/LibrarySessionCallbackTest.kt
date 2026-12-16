@@ -129,7 +129,10 @@ class LibrarySessionCallbackTest {
 
     @Test fun sleepTimerCommandStartsAndCancelsTheTimer() {
         startAsOwnUi()
-        assertEquals(SessionResult.RESULT_SUCCESS, controller.send(SessionCommands.setSleepTimer, sleepArgs(60_000)).resultCode)
+        assertEquals(
+            SessionResult.RESULT_SUCCESS,
+            controller.send(SessionCommands.setSleepTimer, sleepArgs(60_000)).resultCode,
+        )
         assertEquals(SleepTimerState.Until(60_000), sleepTimer.state.value)
         assertEquals(SessionResult.RESULT_SUCCESS, controller.send(SessionCommands.cancelSleepTimer).resultCode)
         assertEquals(SleepTimerState.Off, sleepTimer.state.value)
@@ -138,7 +141,10 @@ class LibrarySessionCallbackTest {
     @Test fun sleepTimerCommandAcceptsTheLongestTimer() {
         startAsOwnUi()
         val longest = SleepTimer.MAX_MINUTES * 60_000L
-        assertEquals(SessionResult.RESULT_SUCCESS, controller.send(SessionCommands.setSleepTimer, sleepArgs(longest)).resultCode)
+        assertEquals(
+            SessionResult.RESULT_SUCCESS,
+            controller.send(SessionCommands.setSleepTimer, sleepArgs(longest)).resultCode,
+        )
         assertEquals(SleepTimerState.Until(longest), sleepTimer.state.value)
     }
 
@@ -152,8 +158,14 @@ class LibrarySessionCallbackTest {
     @Test fun sleepTimerCommandWithoutADurationIsABadValue() {
         startAsOwnUi()
         assertEquals(SessionResult.RESULT_ERROR_BAD_VALUE, controller.send(SessionCommands.setSleepTimer).resultCode)
-        assertEquals(SessionResult.RESULT_ERROR_BAD_VALUE, controller.send(SessionCommands.setSleepTimer, sleepArgs(0)).resultCode)
-        assertEquals(SessionResult.RESULT_ERROR_BAD_VALUE, controller.send(SessionCommands.setSleepTimer, sleepArgs(-5)).resultCode)
+        assertEquals(
+            SessionResult.RESULT_ERROR_BAD_VALUE,
+            controller.send(SessionCommands.setSleepTimer, sleepArgs(0)).resultCode,
+        )
+        assertEquals(
+            SessionResult.RESULT_ERROR_BAD_VALUE,
+            controller.send(SessionCommands.setSleepTimer, sleepArgs(-5)).resultCode,
+        )
         assertEquals(SleepTimerState.Off, sleepTimer.state.value)
     }
 

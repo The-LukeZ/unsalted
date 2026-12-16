@@ -25,7 +25,10 @@ class ErrorSkipPolicy {
         consecutiveFailures = 0
     }
 
-    /** Forgets the failure streak. The streak keeps counting while paused: that is what stops a loop of unplayable files. */
+    /**
+     * Forgets the failure streak. The streak keeps counting while paused: that is what stops a loop of unplayable
+     * files.
+     */
     fun reset() {
         consecutiveFailures = 0
     }

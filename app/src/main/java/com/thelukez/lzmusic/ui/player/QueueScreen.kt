@@ -6,15 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -56,9 +56,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.playback.QueueEntry
-import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.components.FavoriteMarker
+import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
+import com.thelukez.lzmusic.ui.components.favoriteMarkerSpacing
 import kotlinx.coroutines.delay
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -125,7 +126,9 @@ internal fun QueueContent(
     }
 
     val listState = rememberLazyListState(
-        initialFirstVisibleItemIndex = uiState.entries.indexOfFirst { it.index == uiState.currentIndex }.coerceAtLeast(0),
+        initialFirstVisibleItemIndex = uiState.entries
+            .indexOfFirst { it.index == uiState.currentIndex }
+            .coerceAtLeast(0),
     )
     val reorderState = rememberReorderableLazyListState(listState) { from, to -> moveEntry(from.index, to.index) }
 
@@ -168,7 +171,8 @@ internal fun QueueContent(
                             onRemove(entry)
                         },
                         onMoveUp = if (position > 0) ({ moveEntry(position, position - 1) }) else null,
-                        onMoveDown = if (position < entries.lastIndex) ({ moveEntry(position, position + 1) }) else null,
+                        onMoveDown =
+                            if (position < entries.lastIndex) ({ moveEntry(position, position + 1) }) else null,
                         dragHandle = {
                             // Reports the end of the drag too when this row leaves the list mid-drag.
                             val dragTracker = rememberRowDragTracker { dragging = it }
@@ -288,8 +292,7 @@ internal fun QueueRow(
                 }
             }
             if (isFavorite) {
-                Spacer(Modifier.width(8.dp))
-                FavoriteMarker()
+                FavoriteMarker(Modifier.favoriteMarkerSpacing())
             }
             dragHandle()
         }

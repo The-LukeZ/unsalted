@@ -105,10 +105,16 @@ class NotificationButtonsTest {
         val favoriteIds = MutableStateFlow(setOf(2L))
         val current = CurrentSongFavorite(favoriteIds)
         current.onMediaItemTransition(MediaItem.Builder().setMediaId("1").build())
-        assertEquals(CommandButton.ICON_HEART_UNFILLED, notificationButtons(PlayMode(), current.isFavorite, labels)[1].icon)
+        assertEquals(
+            CommandButton.ICON_HEART_UNFILLED,
+            notificationButtons(PlayMode(), current.isFavorite, labels)[1].icon,
+        )
         // The next song is a favorite: the very next button build shows it, with no lookup in between.
         current.onMediaItemTransition(MediaItem.Builder().setMediaId("2").build())
-        assertEquals(CommandButton.ICON_HEART_FILLED, notificationButtons(PlayMode(), current.isFavorite, labels)[1].icon)
+        assertEquals(
+            CommandButton.ICON_HEART_FILLED,
+            notificationButtons(PlayMode(), current.isFavorite, labels)[1].icon,
+        )
     }
 
     @Test fun heartFollowsFavoriteChangesOfTheCurrentSong() {

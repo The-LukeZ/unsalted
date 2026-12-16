@@ -182,7 +182,8 @@ class NowPlayingScreenTest {
         show()
         val labels = controls + listOf("Collapse", "More options", "Add to favorites", "Seek bar", "Queue")
         for (label in labels) {
-            val node = if (label == "Queue") compose.onNodeWithText(label) else compose.onNodeWithContentDescription(label)
+            val node =
+                if (label == "Queue") compose.onNodeWithText(label) else compose.onNodeWithContentDescription(label)
             node.assertIsDisplayed()
         }
         val root = compose.onRoot().getBoundsInRoot()
@@ -321,7 +322,16 @@ class NowPlayingScreenTest {
     @Test fun sheetRowsHaveButtonRole() {
         showSheet()
         val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
-        for (label in listOf("Equalizer", "Sleep timer", "Add to playlist", "Go to album", "Go to artist", "Share", "Clear queued songs")) {
+        val labels = listOf(
+            "Equalizer",
+            "Sleep timer",
+            "Add to playlist",
+            "Go to album",
+            "Go to artist",
+            "Share",
+            "Clear queued songs",
+        )
+        for (label in labels) {
             compose.onNodeWithText(label).assert(button)
         }
     }

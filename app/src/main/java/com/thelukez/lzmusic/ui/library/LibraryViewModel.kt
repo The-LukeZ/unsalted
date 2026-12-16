@@ -2,8 +2,8 @@ package com.thelukez.lzmusic.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.CreateResult
+import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.LibraryRepository
 import com.thelukez.lzmusic.data.repository.PlaylistRepository
 import com.thelukez.lzmusic.data.repository.SettingsRepository
@@ -22,7 +22,6 @@ import com.thelukez.lzmusic.domain.sort.SortOrder
 import com.thelukez.lzmusic.domain.sort.applySort
 import com.thelukez.lzmusic.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * [rootSongs] are the songs stored directly in the storage root, shown at the end of the Folders tab, in the

@@ -227,7 +227,9 @@ class MediaControllerPlayerConnection internal constructor(
 
     override fun togglePlayPause() = withController {
         val hold = activeHold?.takeIf { clock() - activeHoldAtMs <= PENDING_HOLD_MAX_AGE_MS }
-        if (hold != null && it.playbackState == Player.STATE_IDLE && it.currentMediaItem?.mediaId == hold.songId.toString()) {
+        if (hold != null && it.playbackState == Player.STATE_IDLE &&
+            it.currentMediaItem?.mediaId == hold.songId.toString()
+        ) {
             // The writer is changing this song's file: preparing now would reopen it mid-write. The player shows
             // paused during the hold, so a tap always means play; the refresh runs it once the write is done.
             playQueuedDuringHold = true

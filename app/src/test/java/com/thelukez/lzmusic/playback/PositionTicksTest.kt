@@ -32,7 +32,12 @@ class PositionTicksTest {
         val playing = MutableStateFlow(true)
         val seen = mutableListOf<Long>()
         backgroundScope.launch {
-            positionTicks(playing, MutableStateFlow(0), 250, { position.also { position += 250 } }).collect { seen += it }
+            positionTicks(
+                playing,
+                MutableStateFlow(0),
+                250,
+                { position.also { position += 250 } },
+            ).collect { seen += it }
         }
         runCurrent()
         advanceTimeBy(500)

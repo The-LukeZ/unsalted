@@ -47,7 +47,11 @@ fun ProvideEditTags(
             if (songIds.size > MAX_SONGS_PER_EDIT) {
                 Toast.makeText(
                     context,
-                    context.resources.getQuantityString(R.plurals.tag_too_many_songs, MAX_SONGS_PER_EDIT, MAX_SONGS_PER_EDIT),
+                    context.resources.getQuantityString(
+                        R.plurals.tag_too_many_songs,
+                        MAX_SONGS_PER_EDIT,
+                        MAX_SONGS_PER_EDIT,
+                    ),
                     Toast.LENGTH_SHORT,
                 ).show()
             } else {

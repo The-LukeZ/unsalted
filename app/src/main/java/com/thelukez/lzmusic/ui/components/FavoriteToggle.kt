@@ -10,8 +10,8 @@ import androidx.lifecycle.viewModelScope
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
 import com.thelukez.lzmusic.data.repository.toggleOrLog
 import dagger.hilt.android.lifecycle.HiltViewModel
-import javax.inject.Inject
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 /**
  * The one path from a song options sheet to the favorites. A database failure is logged, not thrown, like the

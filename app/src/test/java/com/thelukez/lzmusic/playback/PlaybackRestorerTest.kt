@@ -72,7 +72,9 @@ class PlaybackRestorerTest {
 
     private fun fullOrder(): List<Int> {
         val timeline = player.currentTimeline
-        return playOrder(timeline.getFirstWindowIndex(true)) { timeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true) }
+        return playOrder(timeline.getFirstWindowIndex(true)) {
+            timeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true)
+        }
     }
 
     private fun applyResumption(isForPlayback: Boolean): MediaSession.MediaItemsWithStartPosition {
@@ -170,7 +172,9 @@ class PlaybackRestorerTest {
         // The user removed every item; the persister cleared the save.
         player.clearMediaItems()
         repo.loadResult = null
-        val error = assertThrows(ExecutionException::class.java) { restorer.resumption(player, isForPlayback = true).get() }
+        val error = assertThrows(ExecutionException::class.java) {
+            restorer.resumption(player, isForPlayback = true).get()
+        }
         assertTrue(error.cause is UnsupportedOperationException)
         assertEquals(0, player.mediaItemCount)
         assertEquals(2, repo.loads)
@@ -205,7 +209,9 @@ class PlaybackRestorerTest {
         restore()
         player.clearMediaItems()
         repo.loadError = IllegalStateException("database broken")
-        val error = assertThrows(ExecutionException::class.java) { restorer.resumption(player, isForPlayback = true).get() }
+        val error = assertThrows(ExecutionException::class.java) {
+            restorer.resumption(player, isForPlayback = true).get()
+        }
         assertTrue(error.cause is UnsupportedOperationException)
     }
 

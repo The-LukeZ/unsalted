@@ -153,7 +153,8 @@ class QueuePersister(
                     commitQueue()
                 }
             } else if (events.contains(Player.EVENT_TIMELINE_CHANGED)) {
-                // A cleared queue is saved at once: a Bluetooth resume within the debounce would bring the old one back.
+                // A cleared queue is saved at once: a Bluetooth resume within the debounce would bring the old one
+                // back.
                 queueJob?.cancel()
                 commitQueue()
             }
@@ -205,7 +206,10 @@ class QueuePersister(
         lastPositionWrite = null
     }
 
-    /** Skipped while a queue write is pending: the database may still hold the old queue, and that write carries the position. */
+    /**
+     * Skipped while a queue write is pending: the database may still hold the old queue, and that write carries the
+     * position.
+     */
     private fun writePosition() {
         if (queueJob?.isActive == true) return
         val index = player.currentLibraryIndex() ?: return

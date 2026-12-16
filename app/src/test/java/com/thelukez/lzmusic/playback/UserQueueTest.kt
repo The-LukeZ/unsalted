@@ -31,7 +31,9 @@ class UserQueueTest {
     /** Song IDs from the current item on, following the play order (shuffle order when shuffled). */
     private fun Player.order(): List<Long> {
         val shuffle = shuffleModeEnabled
-        return playOrder(currentMediaItemIndex) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, shuffle) }
+        return playOrder(currentMediaItemIndex) {
+            currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, shuffle)
+        }
             .map { getMediaItemAt(it).mediaId.toLong() }
     }
 
@@ -151,7 +153,9 @@ class UserQueueTest {
 
     /** [ShufflingPlayer.moveInPlayOrder] takes player indices; these are play-order positions (0 is the first item). */
     private fun ShufflingPlayer.moveInPlayOrderPositions(from: Int, to: Int) {
-        val order = playOrder(currentTimeline.getFirstWindowIndex(true)) { currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true) }
+        val order = playOrder(currentTimeline.getFirstWindowIndex(true)) {
+            currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true)
+        }
         moveInPlayOrder(order[from], order[to])
     }
 
@@ -305,7 +309,8 @@ class UserQueueTest {
         val queued = { id: Long -> song(id).toMediaItem().asUserQueueItem() }
         val context = { id: Long -> song(id).toMediaItem() }
         p.setMediaItems(
-            listOf(context(X)) + listOf(queued(100), queued(101), queued(102)) + listOf(context(D), context(E), context(F)) +
+            listOf(context(X)) + listOf(queued(100), queued(101), queued(102)) +
+                listOf(context(D), context(E), context(F)) +
                 listOf(queued(103), queued(104)) + listOf(context(G)),
             0,
             0L,

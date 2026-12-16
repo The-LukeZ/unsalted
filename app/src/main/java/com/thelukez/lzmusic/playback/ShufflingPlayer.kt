@@ -225,7 +225,8 @@ class ShufflingPlayer(
         super.setMediaItem(mediaItem, resetPosition)
     }
 
-    override fun moveMediaItem(currentIndex: Int, newIndex: Int) = moveMediaItems(currentIndex, currentIndex + 1, newIndex)
+    override fun moveMediaItem(currentIndex: Int, newIndex: Int) =
+        moveMediaItems(currentIndex, currentIndex + 1, newIndex)
 
     /**
      * Keeps the play order: ExoPlayer puts the moved items at random shuffle positions, so the order from before
@@ -245,7 +246,8 @@ class ShufflingPlayer(
         exo.setShuffleOrder(DefaultShuffleOrder(remapOrderAfterMove(order, fromIndex, to, target), random.nextLong()))
     }
 
-    override fun replaceMediaItem(index: Int, mediaItem: MediaItem) = replaceMediaItems(index, index + 1, listOf(mediaItem))
+    override fun replaceMediaItem(index: Int, mediaItem: MediaItem) =
+        replaceMediaItems(index, index + 1, listOf(mediaItem))
 
     /**
      * Keeps the play order. ExoPlayer updates items in place when the URI stays the same, but otherwise adds

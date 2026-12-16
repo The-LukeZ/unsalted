@@ -29,12 +29,18 @@ fun SelectionTopBar(
         title = { Text(pluralStringResource(R.plurals.selected_count, count, count)) },
         navigationIcon = {
             IconButton(onClick = onClose) {
-                Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.selection_close))
+                Icon(
+                    painterResource(R.drawable.ic_close),
+                    contentDescription = stringResource(R.string.selection_close),
+                )
             }
         },
         actions = {
             IconButton(onClick = onSelectAll) {
-                Icon(painterResource(R.drawable.ic_select_all), contentDescription = stringResource(R.string.select_all))
+                Icon(
+                    painterResource(R.drawable.ic_select_all),
+                    contentDescription = stringResource(R.string.select_all),
+                )
             }
         },
         modifier = modifier,

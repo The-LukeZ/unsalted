@@ -255,7 +255,10 @@ class MediaControllerPlayerConnectionTest {
         assertTrue("position ${player.currentPosition}", player.currentPosition >= 5_000)
     }
 
-    /** Phone bug: play pressed while a tag write holds the song restarted preparation, so the player read the file mid-write. */
+    /**
+     * Phone bug: play pressed while a tag write holds the song restarted preparation, so the player read the file mid-
+     * write.
+     */
     @Test fun playDuringHoldIsQueuedUntilTheRefresh() {
         player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
         player.prepare()
@@ -384,7 +387,9 @@ class MediaControllerPlayerConnectionTest {
         settle()
         assertTrue(connection.state.value.isPlaying)
         val seen = mutableListOf<Long>()
-        val collector = CoroutineScope(Dispatchers.Main.immediate).launch { connection.positionMs().collect { seen += it } }
+        val collector = CoroutineScope(Dispatchers.Main.immediate).launch {
+            connection.positionMs().collect { seen += it }
+        }
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
         assertTrue("ticks ${seen.size}", seen.size > 2)
 
@@ -414,7 +419,11 @@ class MediaControllerPlayerConnectionTest {
     }
 
     @Test fun clearUserQueueRemovesQueuedSongsWhenConnected() {
-        player.setMediaItems(songs.take(2).map { it.toMediaItem() } + listOf(song(50).toMediaItem().asUserQueueItem()), 0, 0)
+        player.setMediaItems(
+            songs.take(2).map { it.toMediaItem() } + listOf(song(50).toMediaItem().asUserQueueItem()),
+            0,
+            0,
+        )
         connect()
         assertTrue(connection.clearUserQueue())
         settle()

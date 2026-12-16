@@ -14,9 +14,9 @@ import com.thelukez.lzmusic.playback.PlayerConnection
 import com.thelukez.lzmusic.playback.userQueueIndicesToClear
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -75,7 +75,8 @@ class PlayerViewModel internal constructor(
         .onStart { emit(DEFAULT_PLAYER_BACKGROUND_ARGB) }
 
     val uiState: StateFlow<PlayerUiState> =
-        combine(conn.state, isFavorite, background, conn.sleepTimer, conn.queue) { state, favorite, backgroundArgb, sleepTimer, queue ->
+        combine(conn.state, isFavorite, background, conn.sleepTimer, conn.queue) {
+                state, favorite, backgroundArgb, sleepTimer, queue ->
             PlayerUiState(
                 current = state.current,
                 isPlaying = state.isPlaying,
