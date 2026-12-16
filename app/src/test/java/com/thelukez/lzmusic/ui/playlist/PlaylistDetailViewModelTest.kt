@@ -174,6 +174,23 @@ class PlaylistDetailViewModelTest {
         assertEquals(listOf(1L, 2L, 3L), vm.uiState.value.songs.map(Song::id))
     }
 
+    @Test fun queuedMoveIsSkippedAfterAnEarlierSaveFailed() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
+        val gate = CompletableDeferred<Unit>()
+        repo.moveGate = gate
+        repo.moveError = java.io.IOException("disk full")
+        // The second drag is made on the list the first one produced ([2, 3, 1]).
+        vm.move(0, 2)
+        settle()
+        vm.move(0, 1)
+        settle()
+        gate.complete(Unit)
+        settle()
+        // The first save failed; the second must not run on the saved [1, 2, 3] and make up an order.
+        assertEquals(listOf(1L, 2L, 3L), repo.entries.value.getValue(1L))
+        assertEquals(listOf(1L, 2L, 3L), vm.uiState.value.songs.map(Song::id))
+    }
+
     @Test fun movedListShowsAtOnceBeforeTheSaveLands() = runTest(main.dispatcher) {
         val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
         val gate = CompletableDeferred<Unit>()

@@ -38,7 +38,7 @@ class FakePlaylistRepository(
     val mostPlayedIds = MutableStateFlow<List<Long>>(emptyList())
     val recentlyPlayedIds = MutableStateFlow<List<Long>>(emptyList())
 
-    /** When set, [move] throws it, like a failed save. */
+    /** When set, the next [move] throws it once, like a failed save. */
     var moveError: Exception? = null
 
     /** When set, [move] waits for it first, so a test can hold a save back while the list is reordered again. */
@@ -135,7 +135,10 @@ class FakePlaylistRepository(
 
     override suspend fun move(key: PlaylistKey.User, from: Int, to: Int) {
         moveGate?.await()
-        moveError?.let { throw it }
+        moveError?.let {
+            moveError = null
+            throw it
+        }
         val ids = entries.value[key.id].orEmpty()
         val inLibrary = library.value.map { it.id }.toSet()
         val visible = ids.filter { it in inLibrary }.toMutableList()

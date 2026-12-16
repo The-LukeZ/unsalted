@@ -91,6 +91,9 @@ class PlaylistDetailViewModel @AssistedInject constructor(
      */
     private val pendingOrder = MutableStateFlow<List<Long>?>(null)
     private var movesInFlight = 0
+
+    /** Bumped when a save fails: moves made before that were based on an order that was never saved, so they are skipped. */
+    private var moveGeneration = 0
     private val moveLock = Mutex()
 
     val uiState: StateFlow<PlaylistDetailUiState> = combine(
@@ -191,13 +194,18 @@ class PlaylistDetailViewModel @AssistedInject constructor(
         if (from == to || from !in shown.indices || to !in shown.indices) return
         pendingOrder.value = shown.toMutableList().apply { add(to, removeAt(from)) }
         movesInFlight++
+        val generation = moveGeneration
         viewModelScope.launch {
             try {
-                moveLock.withLock { repo.move(user, from, to) }
+                moveLock.withLock {
+                    // An earlier save failed meanwhile; these indices are for a list that was never saved.
+                    if (generation == moveGeneration) repo.move(user, from, to)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Could not save the new order of playlist ${user.id}", e)
+                moveGeneration++
                 pendingOrder.value = null
                 moveFailedEvents.trySend(Unit)
             } finally {
