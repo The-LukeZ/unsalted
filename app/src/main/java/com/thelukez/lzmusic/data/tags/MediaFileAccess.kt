@@ -30,7 +30,8 @@ interface MediaFileAccess {
 
     /**
      * True when MediaStore still has a row for the song, including one that is trashed or pending (those are hidden
-     * from a plain query). False only when the song is gone for good.
+     * from a plain query). False only when the song is gone for good. Throws [java.io.IOException] when MediaStore
+     * cannot answer, so the caller never mistakes an unreachable provider for a missing song.
      */
     fun hasRow(songId: Long): Boolean
 }

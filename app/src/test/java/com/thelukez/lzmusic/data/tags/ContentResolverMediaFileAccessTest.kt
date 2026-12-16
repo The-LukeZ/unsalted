@@ -15,6 +15,7 @@ import com.thelukez.lzmusic.domain.tags.sha256Hex
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -24,6 +25,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class ContentResolverMediaFileAccessTest {
@@ -47,6 +49,9 @@ class ContentResolverMediaFileAccessTest {
 
         /** When true, no query finds a row. */
         var noRow = false
+
+        /** When true, a query returns null, like a MediaProvider that is not reachable yet. */
+        var nullCursor = false
 
         /** The song's bytes on disk; set by the test before any open. */
         lateinit var file: File
@@ -85,7 +90,8 @@ class ContentResolverMediaFileAccessTest {
             addRow(projection.map { if (it == MediaStore.MediaColumns.DISPLAY_NAME) displayName else "/storage/emulated/0/Music/$displayName" })
         }
 
-        override fun query(uri: Uri, projection: Array<out String>?, queryArgs: Bundle?, cancellationSignal: CancellationSignal?): Cursor {
+        override fun query(uri: Uri, projection: Array<out String>?, queryArgs: Bundle?, cancellationSignal: CancellationSignal?): Cursor? {
+            if (nullCursor) return null
             if (queryArgs != null) this.queryArgs += queryArgs
             val visible = !noRow && (!hidden || (
                 queryArgs?.getInt(MediaStore.QUERY_ARG_MATCH_TRASHED) == MediaStore.MATCH_INCLUDE &&
@@ -120,6 +126,13 @@ class ContentResolverMediaFileAccessTest {
         provider.noRow = true
 
         assertFalse(access.hasRow(ID))
+    }
+
+    /** A null result means MediaStore is not reachable, not that the song is gone: recovery must keep its backup. */
+    @Test fun hasRowThrowsWhenTheQueryReturnsNull() {
+        provider.nullCursor = true
+
+        assertThrows(IOException::class.java) { access.hasRow(ID) }
     }
 
     @Test fun copyWritesTheTargetAndTheUnsyncedCopy() {

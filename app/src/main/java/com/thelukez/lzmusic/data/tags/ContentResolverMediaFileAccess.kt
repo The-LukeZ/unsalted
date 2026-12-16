@@ -99,7 +99,10 @@ class ContentResolverMediaFileAccess(private val contentResolver: ContentResolve
             putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, MediaStore.MATCH_INCLUDE)
             putInt(MediaStore.QUERY_ARG_MATCH_PENDING, MediaStore.MATCH_INCLUDE)
         }
-        contentResolver.query(uri(songId), arrayOf(MediaStore.MediaColumns._ID), args, null)?.use { it.moveToFirst() } ?: false
+        // A null result means MediaProvider is not reachable (for example right after boot), not that the row is gone.
+        val cursor = contentResolver.query(uri(songId), arrayOf(MediaStore.MediaColumns._ID), args, null)
+            ?: throw IOException("song $songId: MediaStore query returned null")
+        cursor.use { it.moveToFirst() }
     }
 
     /**
