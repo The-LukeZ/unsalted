@@ -1,6 +1,7 @@
 package com.thelukez.lzmusic.ui.components
 
 import android.content.Intent
+import android.net.Uri
 import com.thelukez.lzmusic.playback.songUri
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -18,7 +19,7 @@ class ShareSongTest {
 
         assertEquals(Intent.ACTION_SEND, intent.action)
         assertEquals("audio/mpeg", intent.type)
-        assertEquals(uri, intent.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java))
+        assertEquals(uri, intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java))
         assertEquals("Some Song", intent.getStringExtra(Intent.EXTRA_TITLE))
         assertTrue((intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0)
         val clip = intent.clipData

@@ -2,6 +2,7 @@ package com.thelukez.lzmusic.playback
 
 import android.content.Context
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.test.utils.FakeMediaSourceFactory
 import androidx.media3.test.utils.TestExoPlayerBuilder
 import androidx.test.core.app.ApplicationProvider
@@ -51,7 +52,7 @@ class DroppedResumeInServiceOrderTest {
         ),
         songs = songs,
     )
-    private lateinit var exo: androidx.media3.exoplayer.ExoPlayer
+    private lateinit var exo: ExoPlayer
     private lateinit var player: ShufflingPlayer
     private lateinit var persister: QueuePersister
 

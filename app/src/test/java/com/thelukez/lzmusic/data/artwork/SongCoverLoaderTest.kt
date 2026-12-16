@@ -13,6 +13,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -75,7 +76,7 @@ class SongCoverLoaderTest {
     }
 
     @Test fun ioFailureWhileReadingTheEmbeddedPictureFallsBackToTheThumbnail() {
-        val loader = SongCoverLoader(embeddedPicture = { throw java.io.IOException("close failed") }, thumbnail = mediaStoreThumbnail)
+        val loader = SongCoverLoader(embeddedPicture = { throw IOException("close failed") }, thumbnail = mediaStoreThumbnail)
 
         assertTrue(loader.load(songId = 7, width = 64, height = 64) === thumbnail)
     }

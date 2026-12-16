@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.detail
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
@@ -65,7 +66,7 @@ class TrackRowTest {
     @Test fun songRowShowsMarkerOnlyForFavorites() {
         compose.setContent {
             LZMusicTheme {
-                androidx.compose.foundation.layout.Column {
+                Column {
                     SongRow(song(1), onClick = {}, onAddToQueue = {}, isFavorite = true)
                     SongRow(song(2), onClick = {}, onAddToQueue = {})
                 }

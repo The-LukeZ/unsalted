@@ -30,6 +30,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.IOException
 
 // Robolectric for android.util.Log, which the failed-move path writes to.
 @RunWith(RobolectricTestRunner::class)
@@ -166,7 +167,7 @@ class PlaylistDetailViewModelTest {
         val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
         var failures = 0
         backgroundScope.launch { vm.moveFailed.collect { failures++ } }
-        repo.moveError = java.io.IOException("disk full")
+        repo.moveError = IOException("disk full")
         vm.move(0, 2)
         settle()
         assertEquals(1, failures)
@@ -178,7 +179,7 @@ class PlaylistDetailViewModelTest {
         val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
         val gate = CompletableDeferred<Unit>()
         repo.moveGate = gate
-        repo.moveError = java.io.IOException("disk full")
+        repo.moveError = IOException("disk full")
         // The second drag is made on the list the first one produced ([2, 3, 1]).
         vm.move(0, 2)
         settle()

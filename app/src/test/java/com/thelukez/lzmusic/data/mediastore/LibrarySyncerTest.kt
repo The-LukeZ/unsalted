@@ -25,6 +25,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
+import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
 class LibrarySyncerTest {
@@ -136,7 +137,7 @@ class LibrarySyncerTest {
         val syncer = syncer()
         source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3"))
         syncer.syncAll()
-        rescanner.failure = java.io.IOException("scanner died")
+        rescanner.failure = IOException("scanner died")
         source.songs = listOf(mediaStoreSong(1, displayName = "new.mp3", generationModified = 2))
         assertEquals(SyncResult.Success(0, 1, 0, full = false), syncer.syncAll())
         assertEquals("new.mp3", dao.getAll().single().displayName)

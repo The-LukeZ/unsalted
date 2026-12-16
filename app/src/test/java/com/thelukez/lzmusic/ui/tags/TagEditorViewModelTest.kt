@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.tags
 
+import android.app.Application
 import androidx.room3.Room
 import androidx.test.core.app.ApplicationProvider
 import com.thelukez.lzmusic.data.artwork.ArtworkVersions
@@ -146,7 +147,7 @@ class TagEditorViewModelTest {
             library = library,
             engine = engine,
             files = files,
-            coverEncoder = CoverArtEncoder(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver),
+            coverEncoder = CoverArtEncoder(ApplicationProvider.getApplicationContext<Application>().contentResolver),
             songDao = db.songDao(),
             coordinator = coordinator,
             io = main.dispatcher,
@@ -370,7 +371,7 @@ class TagEditorViewModelTest {
             library = library,
             engine = engine,
             files = files,
-            coverEncoder = CoverArtEncoder(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver),
+            coverEncoder = CoverArtEncoder(ApplicationProvider.getApplicationContext<Application>().contentResolver),
             songDao = db.songDao(),
             coordinator = coordinator(),
             io = main.dispatcher,

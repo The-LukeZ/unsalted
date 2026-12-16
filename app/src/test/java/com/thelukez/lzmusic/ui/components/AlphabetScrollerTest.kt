@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.ui.components
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
@@ -65,7 +66,7 @@ class AlphabetScrollerTest {
         compose.setContent {
             LZMusicTheme {
                 Box(Modifier.height(400.dp).width(200.dp)) {
-                    Box(Modifier.align(androidx.compose.ui.Alignment.CenterEnd)) {
+                    Box(Modifier.align(Alignment.CenterEnd)) {
                         AlphabetScroller(
                             sections = sections,
                             onJump = { jumps += it },

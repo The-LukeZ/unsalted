@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 class NotificationButtonsTest {
@@ -90,7 +91,7 @@ class NotificationButtonsTest {
         for (seed in 0 until 10) {
             val player = ShufflingPlayer(
                 TestExoPlayerBuilder(ApplicationProvider.getApplicationContext<Context>()).build(),
-                kotlin.random.Random(seed),
+                Random(seed),
             )
             player.setMediaItems(items, 3, 0)
             player.addMediaItems(4, queued)

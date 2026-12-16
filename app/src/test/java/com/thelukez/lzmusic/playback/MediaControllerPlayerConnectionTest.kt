@@ -33,6 +33,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowLog
+import java.time.Duration
 import kotlin.random.Random
 
 /** The connection against a real session in this process, connected through its controller seam. */
@@ -256,8 +257,8 @@ class MediaControllerPlayerConnectionTest {
     }
 
     /**
-     * Phone bug: play pressed while a tag write holds the song restarted preparation, so the player read the file mid-
-     * write.
+     * Phone bug: play pressed while a tag write holds the song restarted preparation, so the player read the file
+     * mid-write.
      */
     @Test fun playDuringHoldIsQueuedUntilTheRefresh() {
         player.setMediaItems(songs.map { it.toMediaItem() }, 1, 5_000)
@@ -320,7 +321,7 @@ class MediaControllerPlayerConnectionTest {
         settle()
         player.play()
         repeat(50) {
-            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMinutes(1))
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(1))
             settle()
         }
         player.pause()
@@ -390,13 +391,13 @@ class MediaControllerPlayerConnectionTest {
         val collector = CoroutineScope(Dispatchers.Main.immediate).launch {
             connection.positionMs().collect { seen += it }
         }
-        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
         assertTrue("ticks ${seen.size}", seen.size > 2)
 
         connection.onStop(owner)
         settle()
         val afterStop = seen.size
-        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(2))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2))
 
         assertEquals(afterStop, seen.size)
         collector.cancel()

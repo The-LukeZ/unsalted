@@ -1,11 +1,13 @@
 package com.thelukez.lzmusic.data.tags
 
+import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Bundle
+import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
@@ -83,7 +85,7 @@ class ContentResolverMediaFileAccessTest {
             addRow(projection.map { if (it == MediaStore.MediaColumns.DISPLAY_NAME) displayName else "/storage/emulated/0/Music/$displayName" })
         }
 
-        override fun query(uri: Uri, projection: Array<out String>?, queryArgs: Bundle?, cancellationSignal: android.os.CancellationSignal?): Cursor {
+        override fun query(uri: Uri, projection: Array<out String>?, queryArgs: Bundle?, cancellationSignal: CancellationSignal?): Cursor {
             if (queryArgs != null) this.queryArgs += queryArgs
             val visible = !noRow && (!hidden || (
                 queryArgs?.getInt(MediaStore.QUERY_ARG_MATCH_TRASHED) == MediaStore.MATCH_INCLUDE &&
@@ -102,7 +104,7 @@ class ContentResolverMediaFileAccessTest {
 
     @Before fun setUp() {
         provider = Robolectric.buildContentProvider(FakeMediaProvider::class.java).create(MediaStore.AUTHORITY).get()
-        access = ContentResolverMediaFileAccess(ApplicationProvider.getApplicationContext<android.app.Application>().contentResolver)
+        access = ContentResolverMediaFileAccess(ApplicationProvider.getApplicationContext<Application>().contentResolver)
     }
 
     /** Trashed and pending rows are hidden from a plain query; recovery must still see them as existing. */
