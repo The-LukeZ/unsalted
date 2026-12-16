@@ -237,9 +237,12 @@ class ShufflingPlayer(
         val count = mediaItemCount
         super.moveMediaItems(fromIndex, toIndex, newIndex)
         if (order == null || order.size != count || mediaItemCount != count) return
-        // ExoPlayer clamps the target so the whole block fits.
-        val target = minOf(newIndex, count - (toIndex - fromIndex))
-        exo.setShuffleOrder(DefaultShuffleOrder(remapOrderAfterMove(order, fromIndex, toIndex, target), random.nextLong()))
+        // ExoPlayer clamps the range and the target like this, and does nothing when there is nothing to move.
+        val to = minOf(toIndex, count)
+        if (fromIndex >= count || fromIndex == to) return
+        val target = minOf(newIndex, count - (to - fromIndex))
+        if (target == fromIndex) return
+        exo.setShuffleOrder(DefaultShuffleOrder(remapOrderAfterMove(order, fromIndex, to, target), random.nextLong()))
     }
 
     override fun replaceMediaItem(index: Int, mediaItem: MediaItem) = replaceMediaItems(index, index + 1, listOf(mediaItem))

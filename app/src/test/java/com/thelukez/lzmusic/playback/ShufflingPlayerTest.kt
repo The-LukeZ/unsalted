@@ -155,6 +155,28 @@ class ShufflingPlayerTest {
         }
     }
 
+    @Test fun moveWithIndicesPastTheEndIsClampedAndKeepsPlayOrderWithShuffle() {
+        val many = (0 until 10).map(::idItem)
+        for (seed in 0 until 10) {
+            val p = shufflingPlayer(Random(seed))
+            p.shuffleModeEnabled = true
+            p.setMediaItems(many, 4, 0)
+            val before = p.fullOrderIds()
+            // toIndex past the end: ExoPlayer clamps it, here to a no-op.
+            p.moveMediaItems(0, 100, 0)
+            assertEquals("seed $seed to past end", before, p.fullOrderIds())
+            // fromIndex at or past the end: nothing to move.
+            p.moveMediaItems(10, 100, 0)
+            assertEquals("seed $seed from past end", before, p.fullOrderIds())
+            p.moveMediaItem(10, 0)
+            assertEquals("seed $seed single past end", before, p.fullOrderIds())
+            // toIndex past the end with a real block: items 7 to 9 move to the front.
+            p.moveMediaItems(7, 100, 0)
+            assertEquals("seed $seed clamped block", before, p.fullOrderIds())
+            p.release()
+        }
+    }
+
     @Test fun moveWithShuffleOffLeavesTheItemListMoved() {
         val many = (0 until 6).map(::idItem)
         player.setMediaItems(many, 0, 0)
