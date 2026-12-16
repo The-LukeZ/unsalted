@@ -28,7 +28,7 @@ Single `app` module, package `com.thelukez.lzmusic`:
 - Tag writes go only through the safe-write flow.
 - Plans are split per milestone group in `.superpowers/plans/`.
 - A full-size overlay must not carry `pointerInput` or `clickable` unless it is meant to block touches: it hides everything below it from hit testing (this broke the whole app once, see `PlayerLayer`).
-- README: remove an item when you fix it; new feature notes go in a "Plan N features" section, open work in the TODO section.
+- README: remove an item when you fix it; open work lives in the TODO section. No per-plan feature lists.
 
 ## Live testing on device
 
