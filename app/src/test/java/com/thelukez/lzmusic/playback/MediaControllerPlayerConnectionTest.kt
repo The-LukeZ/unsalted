@@ -14,6 +14,8 @@ import androidx.test.core.app.ApplicationProvider
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.thelukez.lzmusic.data.artwork.ArtworkVersions
+import com.thelukez.lzmusic.domain.playback.SleepTimerState
+import com.thelukez.lzmusic.domain.playback.toExtras
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.song
 import kotlinx.coroutines.CoroutineScope
@@ -95,6 +97,20 @@ class MediaControllerPlayerConnectionTest {
             if (connection.state.value.isConnected) return
         }
         error("not connected")
+    }
+
+    /** Session extras that carry only the timer must not make the connection forget the audio session id. */
+    @Test fun extrasWithoutSessionIdKeepTheKnownId() {
+        session.setSessionExtras(serviceSessionExtras(42, SleepTimerState.Off))
+        connect()
+        settle()
+        assertEquals(42, connection.audioSessionId.value)
+
+        session.setSessionExtras(SleepTimerState.EndOfTrack.toExtras())
+        settle()
+
+        assertEquals(SleepTimerState.EndOfTrack, connection.sleepTimer.value)
+        assertEquals(42, connection.audioSessionId.value)
     }
 
     @Test fun staleHoldIsDroppedOnLateConnect() {

@@ -81,6 +81,10 @@ fun showAddedToQueueToast(context: Context) {
  * Fill color of the list a [SwipeToQueueRow] sits in. Unspecified means the theme background, which is what
  * a screen's Scaffold uses. A list on another container color provides it here so the sliding row stays
  * opaque against it.
+ *
+ * No screen provides it today: every host of [SwipeToQueueRow] (library tabs, search, album, artist, folder and
+ * playlist screens) draws its list straight on its own `Scaffold`, whose default container is
+ * `colorScheme.background`. Provide it when a row is first hosted on any other surface.
  */
 val LocalListContainerColor = compositionLocalOf { Color.Unspecified }
 
