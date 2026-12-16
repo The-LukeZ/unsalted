@@ -199,15 +199,20 @@ class PlaylistDetailViewModel @AssistedInject constructor(
             try {
                 moveLock.withLock {
                     // An earlier save failed meanwhile; these indices are for a list that was never saved.
-                    if (generation == moveGeneration) repo.move(user, from, to)
+                    if (generation != moveGeneration) return@withLock
+                    try {
+                        repo.move(user, from, to)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Still holding the lock: the generation must change before the next queued move can run,
+                        // because releasing the lock can resume that move at once, on this thread.
+                        moveGeneration++
+                        Log.w(TAG, "Could not save the new order of playlist ${user.id}", e)
+                        pendingOrder.value = null
+                        moveFailedEvents.trySend(Unit)
+                    }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Could not save the new order of playlist ${user.id}", e)
-                moveGeneration++
-                pendingOrder.value = null
-                moveFailedEvents.trySend(Unit)
             } finally {
                 movesInFlight--
             }
