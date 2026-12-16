@@ -10,7 +10,7 @@ The following plans are TBD:
 2. M3, M4 and M8 (done)
 3. M5, M6 (the sync part of M7 is done in Plan 3)
 4. Restoring playback state from M7, M9 (done)
-5. M10
+5. M10 (done)
 
 ## TODO
 
@@ -73,24 +73,72 @@ The following plans are TBD:
 - Drag down anywhere on Now Playing to close it. The content scrolls first; leftover drag moves the sheet. Letting go past 35 % of the way closes it (or opens it from the mini-player), also after holding still.
 - Checked on the phone, including the largest font size.
 
-## Tag editing notes (Plan 4)
+## Plan 6 features
 
-- Songs show their own embedded cover. Album views (grid, header, album search results, playlist tiles) use MediaStore's album thumbnail, which may still show the old cover or another song's cover after a cover edit.
+### Settings
+
+- Open Settings with the cogwheel in the library top bar. The bar shows at most three buttons: search, the sort menu (Albums, Artists and Playlists only) and the cogwheel.
+- Theme: System, Light or Dark (default Dark). System follows the system dark mode switch live. Status bar icons stay readable in both themes.
+- "Use wallpaper colors" (Material You) changes the app colors only. The player always uses album colors.
+- The player stays dark in the light theme: Now Playing and the mini-player keep their dark surfaces, text and controls.
+- Minimum track length: Off, 10 s, 30 s (default), 1 min or 2 min. Off shows short clips.
+- Excluded folders: "Add folder" browses the library folder tree one level at a time. An excluded folder and its subfolders disappear from the library. Including a folder again brings its songs back, also in their playlists and favorites.
+- "Rescan library" shows progress and is disabled while a sync runs.
+- "Tab order" opens the tab order dialog (it moved here from the old overflow menu). Each row has "Move up" and "Move down" actions for TalkBack.
+- "Add playlist" is a floating button on the Playlists tab, above the mini-player.
+
+### Player and sheets
+
+- Grabbing Now Playing while it settles stops the animation (no jitter). A mouse wheel at the top does not pull the sheet. The step that marks the sheet closed runs at high priority.
+- Touches outside the player (library, tabs, status bar strip) are not blocked by the player layer.
+- The playing bars in song lists animate in the draw phase only. The highlight is there from the first frame. In selection mode the playing row is announced as "Now playing".
+- Long titles restart their scrolling when the next song has the same title.
+- Now Playing controls stay at least 48 dp in narrow landscape windows (the bar scrolls). Landscape artwork is at most half the width. Sheet rows have the button role. The seek bar is 5 % narrower. Artwork no longer blocks scrolling at large font sizes.
+- Queue: "Move up" and "Move down" actions, removal by song instead of index, a dropped order stays until the player shows it, and the drag flag clears when a row leaves.
+- Sleep timer: a fresh 15 min shows 15:00, 0:00 never shows before the end, the indicator is one line, and the custom field confirms with Done (hint built from the 720 minute maximum). The timer also starts when play resumes from a finished or stopped queue.
+- Equalizer: a denied permission shows "Equalizer could not open" instead of "no equalizer app". An extras update without the audio session id keeps the known id.
+- Swipe to queue: the haptic fires once per threshold crossing, the row fill follows the list background, and swipe and sheet share one "Added to queue" message.
+- Song options sheet: scrolls at large font sizes, survives rotation and has heading semantics.
+
+### Playback, restore and library
+
+- Shuffle: moving or reshuffling keeps the play order of dragged songs, adding to an empty queue shuffles, and clearing the queue removes songs in one batch.
+- Restore: clearing the queue is saved at once. A Bluetooth resume that gets dropped puts shuffle and repeat back and does not skip the start restore.
+- Playback: the error skip streak resets when the queue is replaced or a song is picked. The notification heart shows the right state right after a song change. A failed controller connection is logged. "Go to album" and "Go to artist" are hidden for songs from other apps.
+- Library: renamed songs are rescanned in one call, the album screen starts playing at the tapped song, sharing from song lists makes no MediaStore call, a failed cover color load is retried, playlist reorder survives a failed save and a second drag, select all stops at 2000 songs, and the Playlists tab stays visible with an empty library.
+- Tag editing: backups that no journal entry names are deleted at start, a song deleted before recovery closes its journal entry, a failed journal close after a verified write keeps the edit, and WAV files with an INFO chunk get the same fields there.
+- Play counts have unit tests, and a count crossed right before the service stops is still written.
+
+## Known limitations
+
+By design or not worth fixing now.
+
+- OGG files are not editable (JAudioTagger cannot write them). AAC and Opus are not supported either.
+- Songs show their own embedded cover. Album views (grid, header, album search results, playlist tiles) show the album cover from MediaStore, not per-song covers, and may still show the old cover after a cover edit.
+- Other apps (for example Xiaomi Music) may show old tags until they rescan their own library.
+- The queue screen, the song options sheet and the sleep timer sheet follow the theme (light in the light theme). Only Now Playing stays dark.
+- Sheet animations started in code (back collapse, tap on the mini-player) and foundation flings are not owned by the sheet settler, so a grab during them may still jitter.
+- A trackpad two-finger scroll may not register as a mouse wheel, so it can still pull the sheet at the top.
+- About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
+- `QueueViewModel` seeds favorites with an empty set (`FavoritesRepository.favoriteIds` is a plain `Flow`, so the current value needs a repository API change).
+- Debug build only so far: there is no release signing yet.
+
+## Open checks (not yet done on a phone)
+
+- Largest font size on Settings and on the song options sheet.
+- Restore after a reboot, and Bluetooth or car resume after a reboot.
+- Car test: ID3 tags edited in Plan 4 read correctly in the car; the equalizer stays applied across connect, skip and reconnect without opening its screen.
+- Song list scroll after a cold start in a release build (the Plan 4 stutter item).
+- Other release-build checks, once release signing exists.
+- Wear OS verification is a separate future plan (spec: `.superpowers/specs/2026-12-16-lzmusic-wear-verification-design.md`).
 
 ## Small issues (Plan 4)
 
 None of these block use. Fix if needed later.
 
-- A WAV file that has both an INFO chunk and an ID3 tag only gets the ID3 tag edited; the INFO title may stay old in other players.
-- A kill during the first steps of a tag write can leave a backup in `filesDir/tag-backups/` that is never swept.
-- A journal entry of a song that was deleted before recovery fails on every app start, blocks that song's ID from editing, and shows as a problem in the summary of every later edit batch.
-- If closing the journal fails after a verified write, the next recovery restores the old file and the edit is lost.
-- The song list may stutter briefly after a cold start in the debug build (each row reads its file's cover). Recheck on a release build.
-- The album grid, album header and playlist tiles show the album cover, not a per-song cover (by design).
-- Other apps (for example Xiaomi Music) may show old tags until they rescan their own library.
-- Pressing play while a song's tags are being saved restarts that song's preparation.
+- The song list may stutter briefly after a cold start in the debug build (each row reads its file's cover). Recheck on a release build (see Open checks).
+- Pressing play in the app while a song's tags are being saved waits until the save ends. Play from the notification or a Bluetooth button still restarts that song's preparation.
 - After removing a cover, the per-song fallback thumbnail from Android may stay stale for a while (unverified).
-- OGG files are not editable.
 
 ## Small issues (Plan 3)
 
@@ -114,12 +162,3 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 ### Player UI
 
 - Queue screen: the highlight may jump during a drag.
-- Sleep timer UI: "0:00" can flash for one frame; remaining time is truncated (a fresh 15 min shows 14:59); indicator text has no max lines (large font); custom field hint hard-codes "1 to 720"; no IME Done.
-- Equalizer: a `SecurityException` shows the misleading "no equalizer app" toast; an extras update without the key overwrites the known audio session id with null.
-- Swipe to queue: the haptic repeats on back-and-forth threshold crossings; the row fill uses `colorScheme.background` (seam on other surfaces).
-- Song options sheet: closes on rotation; lower rows can sit below the fold at very large font sizes; header has no heading semantics; "Added to queue" toast is duplicated between swipe and sheet (shared helper).
-
-### Code and tests
-
-- `QueueViewModel` seeds favorites with an empty set (`FavoritesRepository.favoriteIds` is a plain `Flow`, so the current value needs a repository API change).
-- About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
