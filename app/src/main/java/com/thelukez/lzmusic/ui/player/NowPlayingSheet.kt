@@ -2,13 +2,17 @@ package com.thelukez.lzmusic.ui.player
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.ui.components.SheetRow
+import kotlinx.coroutines.launch
 
 /**
- * The "more options" sheet of the Now Playing screen. The caller decides what each row does and
- * when to close the sheet; [onDismiss] runs on swipe-down and tap outside. [onAddToPlaylist] is null when the
+ * The "more options" sheet of the Now Playing screen. The caller decides what each row does; a row slides
+ * the sheet out first and runs its action after, and the action must remove the sheet from composition
+ * (it is where the caller sets its "shown" flag to false). [onDismiss] runs on swipe-down and tap outside. [onAddToPlaylist] is null when the
  * current item has no library song, which hides the row; [onEditTags], [onGoToAlbum] and [onGoToArtist] follow the same rule.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,14 +29,23 @@ fun NowPlayingSheet(
     onClearQueue: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        SheetRow(R.drawable.ic_equalizer, R.string.sheet_equalizer, onEqualizer)
-        SheetRow(R.drawable.ic_timer, R.string.sheet_sleep_timer, onSleepTimer)
-        if (onAddToPlaylist != null) SheetRow(R.drawable.ic_queue_music, R.string.add_to_playlist, onAddToPlaylist)
-        if (onEditTags != null) SheetRow(R.drawable.ic_edit, R.string.edit_tags, onEditTags)
-        if (onGoToAlbum != null) SheetRow(R.drawable.ic_album, R.string.go_to_album, onGoToAlbum)
-        if (onGoToArtist != null) SheetRow(R.drawable.ic_person, R.string.go_to_artist, onGoToArtist)
-        SheetRow(R.drawable.ic_share, R.string.share, onShare)
-        if (showClearQueue) SheetRow(R.drawable.ic_playlist_remove, R.string.clear_user_queue, onClearQueue)
+    val sheetState = rememberModalBottomSheetState()
+    val scope = rememberCoroutineScope()
+    // Removing the sheet at once would skip its exit animation: slide it out, then run the action.
+    fun hideThen(action: () -> Unit): () -> Unit = {
+        scope.launch {
+            sheetState.hide()
+            action()
+        }
+    }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        SheetRow(R.drawable.ic_equalizer, R.string.sheet_equalizer, hideThen(onEqualizer))
+        SheetRow(R.drawable.ic_timer, R.string.sheet_sleep_timer, hideThen(onSleepTimer))
+        if (onAddToPlaylist != null) SheetRow(R.drawable.ic_queue_music, R.string.add_to_playlist, hideThen(onAddToPlaylist))
+        if (onEditTags != null) SheetRow(R.drawable.ic_edit, R.string.edit_tags, hideThen(onEditTags))
+        if (onGoToAlbum != null) SheetRow(R.drawable.ic_album, R.string.go_to_album, hideThen(onGoToAlbum))
+        if (onGoToArtist != null) SheetRow(R.drawable.ic_person, R.string.go_to_artist, hideThen(onGoToArtist))
+        SheetRow(R.drawable.ic_share, R.string.share, hideThen(onShare))
+        if (showClearQueue) SheetRow(R.drawable.ic_playlist_remove, R.string.clear_user_queue, hideThen(onClearQueue))
     }
 }

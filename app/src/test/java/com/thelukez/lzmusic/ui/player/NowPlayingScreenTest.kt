@@ -6,8 +6,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,11 +17,14 @@ import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.domain.model.QueueItem
@@ -204,6 +209,76 @@ class NowPlayingScreenTest {
         for (margin in listOf(shuffle.left - root.left, root.right - repeat.right)) {
             assertTrue("margin $margin", margin >= 15.5.dp && margin <= 16.5.dp)
         }
+    }
+
+    @Config(qualifiers = "w600dp-h500dp")
+    @Test fun landscapeArtworkAtMostHalfWidth() {
+        show()
+        val artwork = compose.onNodeWithTag(ARTWORK_TAG).getBoundsInRoot()
+        val width = artwork.right - artwork.left
+        assertTrue("artwork $width wide in 600 dp", width <= 300.dp)
+        // A normal phone in landscape is not shrunk: the height still sets the size.
+        assertTrue("artwork $width wide", width >= 200.dp)
+    }
+
+    @Config(qualifiers = "w800dp-h360dp")
+    @Test fun landscapeArtworkOnAWidePhoneKeepsTheHeightSize() {
+        show()
+        val artwork = compose.onNodeWithTag(ARTWORK_TAG).getBoundsInRoot()
+        // 360 dp high minus the 16 dp margin on both sides.
+        assertEquals(328f, (artwork.right - artwork.left).value, 1f)
+    }
+
+    // A shorter screen, so the content overflows at 2x font and really scrolls.
+    @Config(qualifiers = "w412dp-h600dp")
+    @Test fun artworkDoesNotBlockScrollAtLargeFont() {
+        show(fontScale = 2f)
+        val column = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+        val scrollPx = { column.fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange].value() }
+        assertEquals(0f, scrollPx(), 0f)
+        compose.onNodeWithTag(ARTWORK_TAG).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        assertTrue("scrolled by ${scrollPx()}", scrollPx() > 8f)
+    }
+
+    private fun showSheet(onEqualizer: () -> Unit = {}) {
+        compose.setContent {
+            LZMusicTheme {
+                NowPlayingSheet(
+                    onEqualizer = onEqualizer,
+                    onSleepTimer = {},
+                    onAddToPlaylist = {},
+                    onEditTags = null,
+                    onGoToAlbum = {},
+                    onGoToArtist = {},
+                    onShare = {},
+                    showClearQueue = true,
+                    onClearQueue = {},
+                    onDismiss = {},
+                )
+            }
+        }
+    }
+
+    @Test fun sheetRowsHaveButtonRole() {
+        showSheet()
+        val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+        for (label in listOf("Equalizer", "Sleep timer", "Add to playlist", "Go to album", "Go to artist", "Share", "Clear queued songs")) {
+            compose.onNodeWithText(label).assert(button)
+        }
+    }
+
+    @Test fun sheetRowRunsItsActionAfterTheExitAnimation() {
+        var ran = 0
+        showSheet(onEqualizer = { ran++ })
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Equalizer").performClick()
+        compose.mainClock.advanceTimeByFrame()
+        // The sheet is still sliding out; the action waits for it.
+        assertEquals(0, ran)
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertEquals(1, ran)
     }
 
     @Test fun queueButtonReachableAtLargeFont() {

@@ -137,9 +137,7 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Player UI
 
-- Now Playing: collapse only from the header; artwork drag blocks scroll at large font; bottom inset read in composition recomposes the nav host per frame during the animation; sheet rows lack `Role.Button`; sheet hide skips the exit animation.
-- Landscape in narrow split screen leaves a thin right column (cap artwork width at ~50%).
-- Queue screen: highlight may jump during a drag; the list may snap back on drop before the player updates; a dragging flag could stick if the row leaves composition; a second remove before the queue updates uses a stale index; the overlay root lets taps in the hint/status-bar strips fall through; no move up/down accessibility actions; `queue_now_playing` string unused.
+- Queue screen: the highlight may jump during a drag.
 - Sleep timer UI: "0:00" can flash for one frame; remaining time is truncated (a fresh 15 min shows 14:59); indicator text has no max lines (large font); custom field hint hard-codes "1 to 720"; no IME Done.
 - Equalizer: a `SecurityException` shows the misleading "no equalizer app" toast; an extras update without the key overwrites the known audio session id with null.
 - Swipe to queue: the haptic repeats on back-and-forth threshold crossings; the row fill uses `colorScheme.background` (seam on other surfaces).
@@ -147,6 +145,6 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 
 ### Code and tests
 
-- Favorite marker spacing is repeated in three rows (helper); `QueueRow` has no Compose test; `QueueViewModel` seeds favorites with an empty set.
+- Favorite marker spacing is repeated in three rows (helper); `QueueViewModel` seeds favorites with an empty set.
 - Missing or weak tests: session `onConnect`/`onCustomCommand`, Now Playing ViewModel actions, `seekTo` with duration 0, sleep timer callback wiring and 720-minute boundary, landscape composable wiring, accent bar drawing/RTL, swipe offset/toast.
 - Cleanup: double blank lines in four ViewModels; `UserQueue.kt` KDoc on a constant; duplicated `button_shuffle` string; `isAlbumArtUri` uses `Char::isDigit` (use '0'..'9'); possibly unneeded `@OptIn(ExperimentalFoundationApi::class)`; long lines; import order; fully qualified names in tests; `assertTrue(!x)` instead of `assertFalse`.

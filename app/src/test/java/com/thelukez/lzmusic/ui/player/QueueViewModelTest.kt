@@ -83,6 +83,63 @@ class QueueViewModelTest {
         assertEquals(listOf(3), conn.removed)
     }
 
+    @Test fun secondRemoveUsesFreshIndex() = runTest(main.dispatcher) {
+        val queue = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)), QueueEntry(3, item(4)))
+        conn.queueFlow.value = queue
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        // Song 2 and Song 4 go, with the player not yet reporting the first removal: Song 4 sits at 2 by then.
+        vm.remove(queue[1])
+        vm.remove(queue[3])
+        assertEquals(listOf(1, 2), conn.removed)
+    }
+
+    @Test fun secondRemoveFindsTheItemByIdInTheUpdatedQueue() = runTest(main.dispatcher) {
+        val queue = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)), QueueEntry(3, item(4)))
+        conn.queueFlow.value = queue
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.remove(queue[1])
+        // The player reports the first removal; the screen's row for Song 4 still carries index 3.
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(3)), QueueEntry(2, item(4)))
+        advanceUntilIdle()
+        vm.remove(queue[3])
+        assertEquals(listOf(1, 2), conn.removed)
+    }
+
+    @Test fun removingAnEarlierRowAfterALaterOneNeedsNoShift() = runTest(main.dispatcher) {
+        val queue = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)), QueueEntry(2, item(3)), QueueEntry(3, item(4)))
+        conn.queueFlow.value = queue
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.remove(queue[3])
+        vm.remove(queue[1])
+        assertEquals(listOf(3, 1), conn.removed)
+    }
+
+    @Test fun removingTheSameRowTwiceSendsOnce() = runTest(main.dispatcher) {
+        val queue = listOf(QueueEntry(0, item(1)), QueueEntry(1, item(2)))
+        conn.queueFlow.value = queue
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.remove(queue[1])
+        vm.remove(queue[1])
+        assertEquals(listOf(1), conn.removed)
+    }
+
+    @Test fun removeOfAnItemThatIsGoneIsIgnored() = runTest(main.dispatcher) {
+        conn.queueFlow.value = listOf(QueueEntry(0, item(1)))
+        val vm = viewModel()
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        vm.remove(QueueEntry(4, item(9)))
+        assertTrue(conn.removed.isEmpty())
+    }
+
     @Test fun playUsesPlayerIndex() = runTest(main.dispatcher) {
         val entry = QueueEntry(5, item(1))
         viewModel().play(entry)

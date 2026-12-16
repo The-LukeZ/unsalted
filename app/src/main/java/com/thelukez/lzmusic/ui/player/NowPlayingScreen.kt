@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -42,6 +43,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
@@ -53,6 +55,9 @@ import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.components.artistLabel
 import com.thelukez.lzmusic.ui.theme.OnDark
 import com.thelukez.lzmusic.ui.theme.OnDarkVariant
+
+/** Test tag of the artwork, both layouts. */
+internal const val ARTWORK_TAG = "nowPlayingArtwork"
 
 /** Everything the Now Playing screen can ask the player to do; bound to [PlayerViewModel]. */
 data class NowPlayingActions(
@@ -113,7 +118,7 @@ fun NowPlayingScreen(
         SongArtworkImage(
             songId = current.songId,
             contentDescription = null,
-            modifier = artworkModifier.clip(RoundedCornerShape(12.dp)),
+            modifier = artworkModifier.clip(RoundedCornerShape(12.dp)).testTag(ARTWORK_TAG),
         )
     }
     val trackInfo: @Composable () -> Unit = {
@@ -157,15 +162,17 @@ fun NowPlayingScreen(
         // Above the scrolling column, so its scroll offers the leftover drag to the sheet.
         val sheetScroll = if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier
         if (isLandscapeLayout(maxWidth, maxHeight)) {
+            val artworkSide = landscapeArtworkSide(maxWidth, maxHeight)
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        .padding(16.dp)
-                        .then(dragModifier),
+                        .width(artworkSide)
+                        .then(dragModifier)
+                        .padding(16.dp),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    artwork(Modifier.fillMaxSize())
+                    artwork(Modifier.fillMaxWidth().aspectRatio(1f))
                 }
                 Column(
                     modifier = Modifier

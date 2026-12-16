@@ -169,10 +169,12 @@ class EditTagsEntryTest {
         var album = 0
         var artist = 0
         setNowPlayingSheet(onGoToAlbum = { album++ }, onGoToArtist = { artist++ })
+        // A row runs its action once the sheet has slid out.
         compose.onNodeWithText("Go to album").performClick()
-        compose.onNodeWithText("Go to artist").performClick()
-
+        compose.waitForIdle()
         assertEquals(1, album)
+        compose.onNodeWithText("Go to artist").performClick()
+        compose.waitForIdle()
         assertEquals(1, artist)
     }
 
@@ -180,6 +182,8 @@ class EditTagsEntryTest {
         var taps = 0
         setNowPlayingSheet(onEditTags = { taps++ })
         compose.onNodeWithText("Edit tags").performClick()
+        // The row runs its action once the sheet has slid out.
+        compose.waitForIdle()
 
         assertEquals(1, taps)
     }

@@ -2,7 +2,7 @@ package com.thelukez.lzmusic.ui
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,8 +14,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -101,8 +107,8 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
         playerViewModel.uiState.map { NowPlayingMarker(it.current?.songId, it.isPlaying) }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = NowPlayingMarker())
     // Lists end above the mini-player, which replaces the navigation bar inset while it shows.
-    // The padding modifier is always applied and only its value animates.
-    val bottomInset by animateDpAsState(
+    // The State is passed on unread: reading it here would recompose this whole nav host on every frame of the animation.
+    val bottomInset = animateDpAsState(
         targetValue = if (playerVisible) miniPlayerDockHeight() else 0.dp,
         label = "playerBottomInset",
     )
@@ -144,7 +150,7 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                     // Each screen closes only its own entry, so a repeated or late close (the back arrow tapped again
                     // while the screen slides out, a "playlist deleted" event) cannot pop another screen or the root.
                     entry<SearchRoute> {
-                        AbovePlayer(bottomInset) {
+                        AbovePlayer(bottomInset::value) {
                             SearchScreen(
                                 onBack = { backStack.popIfTop(SearchRoute) },
                                 onOpenAlbum = { backStack.add(AlbumRoute(it)) },
@@ -153,12 +159,12 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                         }
                     }
                     entry<SettingsRoute> {
-                        AbovePlayer(bottomInset) {
+                        AbovePlayer(bottomInset::value) {
                             SettingsScreen(onBack = { backStack.popIfTop(SettingsRoute) })
                         }
                     }
                     entry<AlbumRoute> { route ->
-                        AbovePlayer(bottomInset) {
+                        AbovePlayer(bottomInset::value) {
                             AlbumDetailScreen(
                                 albumId = route.albumId,
                                 onBack = { backStack.popIfTop(route) },
@@ -167,7 +173,7 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                         }
                     }
                     entry<ArtistRoute> { route ->
-                        AbovePlayer(bottomInset) {
+                        AbovePlayer(bottomInset::value) {
                             ArtistDetailScreen(
                                 artistKey = route.artistKey,
                                 onBack = { backStack.popIfTop(route) },
@@ -176,7 +182,7 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                         }
                     }
                     entry<PlaylistRoute> { route ->
-                        AbovePlayer(bottomInset) {
+                        AbovePlayer(bottomInset::value) {
                             PlaylistDetailScreen(
                                 key = route.key,
                                 onBack = { backStack.popIfTop(route) },
@@ -186,7 +192,7 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                         }
                     }
                     entry<FolderRoute> { route ->
-                        AbovePlayer(bottomInset) {
+                        AbovePlayer(bottomInset::value) {
                             FolderScreen(
                                 path = route.path,
                                 onBack = { backStack.popIfTop(route) },
@@ -197,7 +203,7 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                         }
                     }
                     entry<TagEditorRoute> { route ->
-                        AbovePlayer(bottomInset) {
+                        AbovePlayer(bottomInset::value) {
                             TagEditorScreen(draftKey = route.draftKey, onBack = { backStack.popIfTop(route) })
                         }
                     }
@@ -214,15 +220,35 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
     }
 }
 
-/** A screen whose lists end above the docked mini-player at the very bottom ([bottomInset], 0 without one). */
+/**
+ * A screen whose lists end above the docked mini-player at the very bottom ([bottomInset], 0 without one).
+ * [bottomInset] is read while the screen is laid out, so an animated value resizes the screen on each frame
+ * without composing it, or the nav host around it, again.
+ */
 @Composable
-private fun AbovePlayer(bottomInset: Dp, content: @Composable () -> Unit) {
+internal fun AbovePlayer(bottomInset: () -> Dp, content: @Composable () -> Unit) {
+    val insets = remember(bottomInset) { BottomInsets(bottomInset) }
     Box(
         Modifier
             .fillMaxSize()
-            .padding(bottom = bottomInset)
-            .consumeWindowInsets(PaddingValues(bottom = bottomInset)),
+            .layout { measurable, constraints ->
+                val inset = bottomInset().roundToPx()
+                val placeable = measurable.measure(constraints.offset(vertical = -inset))
+                layout(
+                    constraints.constrainWidth(placeable.width),
+                    constraints.constrainHeight(placeable.height + inset),
+                ) { placeable.place(0, 0) }
+            }
+            .consumeWindowInsets(insets),
     ) {
         content()
     }
+}
+
+/** Only a bottom inset, read from [bottom] each time it is asked for (while measuring). */
+private class BottomInsets(private val bottom: () -> Dp) : WindowInsets {
+    override fun getBottom(density: Density): Int = with(density) { bottom().roundToPx() }
+    override fun getTop(density: Density): Int = 0
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = 0
+    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int = 0
 }

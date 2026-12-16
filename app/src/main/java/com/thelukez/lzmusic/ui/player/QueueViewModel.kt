@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
+import kotlin.math.abs
 
 /**
  * [entries] are in play order and keep played items. [currentIndex] is the player index of the
@@ -62,5 +63,29 @@ class QueueViewModel @Inject constructor(
         }
     }
 
-    fun remove(entry: QueueEntry) = conn.removeQueueItem(entry.index)
+    // Removals sent while the player's queue still shows the list they were made from, in the
+    // indices of that list. Each one shifts the later items down by one in the player.
+    private var removalBase: List<QueueEntry>? = null
+    private val sentRemovals = mutableListOf<QueueEntry>()
+
+    /**
+     * Removes [entry]. Its [QueueEntry.index] was right when the row was drawn, but an earlier removal
+     * may have moved the item since, so the item is found again by its song ID in the player's current
+     * queue (the same index first, then the closest one), and removals the player has not reported yet
+     * are subtracted from the index sent. An item that is gone, or was already removed, is ignored.
+     */
+    fun remove(entry: QueueEntry) {
+        val queue = conn.queue.value
+        if (queue != removalBase) {
+            removalBase = queue
+            sentRemovals.clear()
+        }
+        val candidates = queue.filter { it.item.songId == entry.item.songId && it !in sentRemovals }
+        val target = candidates.firstOrNull { it.index == entry.index }
+            ?: candidates.minByOrNull { abs(it.index - entry.index) }
+            ?: return
+        val shift = sentRemovals.count { it.index < target.index }
+        sentRemovals += target
+        conn.removeQueueItem(target.index - shift)
+    }
 }

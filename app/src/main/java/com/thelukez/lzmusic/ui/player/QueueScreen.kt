@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -28,10 +30,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -54,6 +59,7 @@ import com.thelukez.lzmusic.playback.QueueEntry
 import com.thelukez.lzmusic.ui.components.SongArtworkImage
 import com.thelukez.lzmusic.ui.components.FavoriteMarker
 import com.thelukez.lzmusic.ui.components.artistLabel
+import kotlinx.coroutines.delay
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -80,35 +86,57 @@ fun QueueScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QueueContent(
+internal fun QueueContent(
     uiState: QueueUiState,
     onBack: () -> Unit,
     onPlay: (QueueEntry) -> Unit,
     onMove: (fromPosition: Int, toPosition: Int) -> Unit,
     onRemove: (QueueEntry) -> Unit,
     modifier: Modifier = Modifier,
+    topInsets: WindowInsets = WindowInsets.statusBars,
 ) {
     // A local copy keeps the dragged row stable: the player's list changes under it with every
-    // swap, and rows are keyed by player index. It resyncs from the player once the drag ends.
+    // swap, and rows are keyed by player index. After a move it also keeps the new order until the
+    // player's own queue shows it, so a dropped row does not jump back for a moment.
     var entries by remember { mutableStateOf(uiState.entries) }
     var dragging by remember { mutableStateOf(false) }
-    LaunchedEffect(uiState.entries, dragging) {
-        if (!dragging) entries = uiState.entries
+    var awaitingMove by remember { mutableStateOf(false) }
+    LaunchedEffect(uiState.entries, dragging, awaitingMove) {
+        when {
+            dragging -> Unit
+            !awaitingMove || sameSongOrder(entries, uiState.entries) -> {
+                entries = uiState.entries
+                awaitingMove = false
+            }
+            else -> {
+                // The move may never arrive (the player rejected it): the player's order wins then.
+                delay(MOVE_SETTLE_MS)
+                entries = uiState.entries
+                awaitingMove = false
+            }
+        }
+    }
+
+    fun moveEntry(from: Int, to: Int) {
+        if (from == to || from !in entries.indices || to !in entries.indices) return
+        entries = entries.toMutableList().apply { add(to, removeAt(from)) }
+        awaitingMove = true
+        onMove(from, to)
     }
 
     val listState = rememberLazyListState(
         initialFirstVisibleItemIndex = uiState.entries.indexOfFirst { it.index == uiState.currentIndex }.coerceAtLeast(0),
     )
-    val reorderState = rememberReorderableLazyListState(listState) { from, to ->
-        entries = entries.toMutableList().apply { add(to.index, removeAt(from.index)) }
-        onMove(from.index, to.index)
-    }
+    val reorderState = rememberReorderableLazyListState(listState) { from, to -> moveEntry(from.index, to.index) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
+            // Outermost, so the status bar strip and every gap block taps too: the screen under the
+            // overlay must not react to them.
+            .blockTouchesBelow()
             .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding(),
+            .windowInsetsPadding(topInsets),
     ) {
         TopAppBar(
             title = { Text(stringResource(R.string.queue)) },
@@ -127,7 +155,7 @@ private fun QueueContent(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding(),
         ) {
-            itemsIndexed(entries, key = { _, entry -> "${entry.index}-${entry.item.songId}" }) { _, entry ->
+            itemsIndexed(entries, key = { _, entry -> "${entry.index}-${entry.item.songId}" }) { position, entry ->
                 ReorderableItem(reorderState, key = "${entry.index}-${entry.item.songId}") { isDragging ->
                     QueueRow(
                         entry = entry,
@@ -139,11 +167,15 @@ private fun QueueContent(
                             entries = entries - entry
                             onRemove(entry)
                         },
+                        onMoveUp = if (position > 0) ({ moveEntry(position, position - 1) }) else null,
+                        onMoveDown = if (position < entries.lastIndex) ({ moveEntry(position, position + 1) }) else null,
                         dragHandle = {
+                            // Reports the end of the drag too when this row leaves the list mid-drag.
+                            val dragTracker = rememberRowDragTracker { dragging = it }
                             IconButton(
                                 modifier = Modifier.draggableHandle(
-                                    onDragStarted = { dragging = true },
-                                    onDragStopped = { dragging = false },
+                                    onDragStarted = { dragTracker.started() },
+                                    onDragStopped = { dragTracker.stopped() },
                                 ),
                                 onClick = {},
                             ) {
@@ -170,10 +202,20 @@ private fun QueueRow(
     isDragging: Boolean,
     onClick: () -> Unit,
     onRemove: () -> Unit,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
     dragHandle: @Composable () -> Unit,
 ) {
     val dismissState = rememberSwipeToDismissBoxState()
     val removeLabel = stringResource(R.string.queue_remove)
+    val moveUpLabel = stringResource(R.string.queue_move_up)
+    val moveDownLabel = stringResource(R.string.queue_move_down)
+    // On the row itself, which is the focusable node: TalkBack offers them in its actions menu.
+    val actions = buildList {
+        add(CustomAccessibilityAction(removeLabel) { onRemove(); true })
+        if (onMoveUp != null) add(CustomAccessibilityAction(moveUpLabel) { onMoveUp(); true })
+        if (onMoveDown != null) add(CustomAccessibilityAction(moveDownLabel) { onMoveDown(); true })
+    }
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = !isDragging,
@@ -182,7 +224,6 @@ private fun QueueRow(
         backgroundContent = {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.errorContainer))
         },
-        modifier = Modifier.semantics { customActions = listOf(CustomAccessibilityAction(removeLabel) { onRemove(); true }) },
     ) {
         // Opaque: the swipe background behind the row must not show through.
         val container = queueRowContainer(
@@ -209,6 +250,7 @@ private fun QueueRow(
                     }
                 }
                 .clickable(onClick = onClick)
+                .semantics { customActions = actions }
                 .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -252,4 +294,51 @@ private fun QueueRow(
             dragHandle()
         }
     }
+}
+
+/** How long a dropped order is kept while the player's queue does not show it yet. */
+private const val MOVE_SETTLE_MS = 2_000L
+
+/** True when both lists hold the same songs in the same order. */
+private fun sameSongOrder(a: List<QueueEntry>, b: List<QueueEntry>): Boolean =
+    a.size == b.size && a.indices.all { a[it].item.songId == b[it].item.songId }
+
+/**
+ * Makes the whole area a pointer target, so the screen under the overlay gets no touches from it, also
+ * from the gaps and the status bar strip no child covers. Events are only watched, not consumed: a
+ * consumed event would cancel the taps and drags of the rows.
+ */
+private fun Modifier.blockTouchesBelow(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) awaitPointerEvent()
+    }
+}
+
+/**
+ * Follows the drag of one row and reports it to [report]. The drag-stopped callback never runs when the
+ * row leaves the list mid-drag (it is removed or recycled), so leaving ends a drag it started.
+ */
+internal class RowDragTracker(private val report: (Boolean) -> Unit) {
+    var active = false
+        private set
+
+    fun started() {
+        active = true
+        report(true)
+    }
+
+    fun stopped() {
+        active = false
+        report(false)
+    }
+}
+
+@Composable
+internal fun rememberRowDragTracker(report: (Boolean) -> Unit): RowDragTracker {
+    val latest = rememberUpdatedState(report)
+    val tracker = remember { RowDragTracker { latest.value(it) } }
+    DisposableEffect(tracker) {
+        onDispose { if (tracker.active) tracker.stopped() }
+    }
+    return tracker
 }

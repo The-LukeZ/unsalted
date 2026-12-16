@@ -89,7 +89,8 @@
     <string name="favorite_marker">Favorite</string>
     <string name="queue_drag_handle">Reorder %1$s</string>
     <string name="queue_remove">Remove from queue</string>
-    <string name="queue_now_playing">Now playing</string>
+    <string name="queue_move_up">Move up</string>
+    <string name="queue_move_down">Move down</string>
     <string name="seek_bar">Seek bar</string>
     <string name="seek_position">%1$s of %2$s</string>
     <string name="state_on">On</string>
