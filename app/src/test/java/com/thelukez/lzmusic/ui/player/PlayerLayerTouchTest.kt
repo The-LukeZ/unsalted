@@ -14,6 +14,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.playback.PlayerState
 import com.thelukez.lzmusic.testing.FakeArtworkColorSource
@@ -41,7 +43,7 @@ class PlayerLayerTouchTest {
 
     private var belowClicks = 0
 
-    private fun show() {
+    private fun show(bottomBarHeight: Dp = 0.dp) {
         val conn = FakePlayerConnection()
         conn.stateFlow.value = PlayerState(
             isConnected = true,
@@ -54,7 +56,12 @@ class PlayerLayerTouchTest {
             LZMusicTheme {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().testTag("below").pointerInput(Unit) { detectTapGestures { belowClicks++ } })
-                    PlayerLayer(onOpenAlbum = {}, onOpenArtist = {}, viewModel = viewModel)
+                    PlayerLayer(
+                        onOpenAlbum = {},
+                        onOpenArtist = {},
+                        bottomBarHeight = bottomBarHeight,
+                        viewModel = viewModel,
+                    )
                 }
             }
         }
@@ -66,6 +73,14 @@ class PlayerLayerTouchTest {
     @Test fun collapsedTouchOutsideTheMiniPlayerReachesTheScreenBelow() {
         show()
         compose.onNodeWithTag("below").performTouchInput { click(Offset(width / 2f, 40f)) }
+        compose.waitForIdle()
+        assertEquals(1, belowClicks)
+    }
+
+    // The Library tabs sit under the docked mini-player; the layer once covered them and left the tabs dead.
+    @Test fun collapsedTouchOnTheBarUnderTheMiniPlayerReachesTheScreenBelow() {
+        show(bottomBarHeight = 56.dp)
+        compose.onNodeWithTag("below").performTouchInput { click(Offset(width / 2f, height - 28.dp.toPx())) }
         compose.waitForIdle()
         assertEquals(1, belowClicks)
     }
