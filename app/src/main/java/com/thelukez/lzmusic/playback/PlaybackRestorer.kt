@@ -103,8 +103,9 @@ class PlaybackRestorer(
 
     /**
      * Undoes an answered for-playback resumption whose items never arrived: the player gets its previous repeat
-     * and shuffle mode back, the armed order goes, and the start restore is no longer skipped. Does nothing once
-     * the items were set.
+     * and shuffle mode back (changing shuffle drops the armed order), and the start restore is no longer
+     * skipped. If the player is still empty, that restore runs again now, because the one at service start
+     * already returned. Does nothing once the items were set. Main thread only.
      */
     fun abortPendingResumption(player: ShufflingPlayer) {
         val pending = pendingResume ?: return
@@ -113,6 +114,17 @@ class PlaybackRestorer(
         if (player.shuffleModeEnabled != pending.previousShuffle) player.shuffleModeEnabled = pending.previousShuffle
         player.repeatMode = pending.previousRepeat
         resumedForPlayback = false
+        if (player.mediaItemCount == 0) {
+            scope.launch {
+                try {
+                    restoreInto(player)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    Log.w(TAG, "Could not restore the saved queue after a dropped resumption", e)
+                }
+            }
+        }
     }
 
     /**

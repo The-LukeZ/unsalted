@@ -146,16 +146,19 @@ class QueuePersister(
                 Player.EVENT_REPEAT_MODE_CHANGED,
             )
         ) {
-            queueJob?.cancel()
-            if (player.mediaItemCount == 0) {
-                // A cleared queue is saved at once: a Bluetooth resume within the debounce would bring the old one back.
-                commitQueue()
-            } else {
+            if (player.mediaItemCount > 0) {
+                queueJob?.cancel()
                 queueJob = mainScope.launch {
                     delay(QUEUE_DEBOUNCE_MS)
                     commitQueue()
                 }
+            } else if (events.contains(Player.EVENT_TIMELINE_CHANGED)) {
+                // A cleared queue is saved at once: a Bluetooth resume within the debounce would bring the old one back.
+                queueJob?.cancel()
+                commitQueue()
             }
+            // Else only the shuffle or repeat mode changed on an empty player (a resumption setting it before
+            // Media3 sets the items): there is no queue to save, and the saved one must stay.
         }
 
         if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {

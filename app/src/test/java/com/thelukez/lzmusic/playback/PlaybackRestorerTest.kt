@@ -227,15 +227,21 @@ class PlaybackRestorerTest {
         assertTrue(player.shuffleModeEnabled)
         assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
 
-        restorer.abortPendingResumption(player)
+        val shuffleChanges = mutableListOf<Boolean>()
+        player.addListener(object : Player.Listener {
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                shuffleChanges += shuffleModeEnabled
+            }
+        })
 
-        assertFalse(player.shuffleModeEnabled)
-        assertEquals(Player.REPEAT_MODE_OFF, player.repeatMode)
-        // The start restore is no longer skipped.
-        restore()
+        restorer.abortPendingResumption(player)
         ShadowLooper.idleMainLooper()
+
+        // The previous mode went back first, then the start restore (no longer skipped) set the saved one.
+        assertEquals(listOf(false, true), shuffleChanges)
         assertEquals(6, player.mediaItemCount)
         assertEquals(savedOrder, fullOrder())
+        assertEquals(Player.REPEAT_MODE_ALL, player.repeatMode)
     }
 
     @Test fun appliedResumptionCannotBeAborted() {
