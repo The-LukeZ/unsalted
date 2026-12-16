@@ -125,12 +125,15 @@ fun NowPlayingScreen(
         )
     }
     val seekBar: @Composable () -> Unit = {
-        SeekBar(
-            positionMs = positionMs,
-            durationMs = state.durationMs,
-            onSeekTo = actions.onSeekTo,
-            modifier = Modifier.padding(horizontal = 8.dp),
-        )
+        // 95 % of the width inside the 8 dp padding, centered. Both layouts use this slot.
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            SeekBar(
+                positionMs = positionMs,
+                durationMs = state.durationMs,
+                onSeekTo = actions.onSeekTo,
+                modifier = Modifier.padding(horizontal = 8.dp).fillMaxWidth(0.95f),
+            )
+        }
     }
     val playbackRegion: @Composable () -> Unit = {
         PlaybackRegion(
