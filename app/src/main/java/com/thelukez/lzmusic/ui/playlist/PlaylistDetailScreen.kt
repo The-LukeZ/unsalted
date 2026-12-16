@@ -96,6 +96,11 @@ fun PlaylistDetailScreen(
 
     val currentOnBack by rememberUpdatedState(onBack)
     LaunchedEffect(viewModel) { viewModel.closed.collect { currentOnBack() } }
+    LaunchedEffect(viewModel) {
+        viewModel.moveFailed.collect {
+            Toast.makeText(context, R.string.playlist_move_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
 
     Scaffold(
         topBar = {

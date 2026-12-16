@@ -29,6 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.LibraryTab
@@ -106,6 +109,8 @@ fun TabOrderDialog(
                     items(order, key = { it.name }) { tab ->
                         ReorderableItem(reorderState, key = tab.name) { isDragging ->
                             val label = stringResource(tab.label())
+                            val moveUp = stringResource(R.string.tab_move_up)
+                            val moveDown = stringResource(R.string.tab_move_down)
                             // Transparent on the dialog surface; the dragged row lifts onto a tonal container.
                             ListItem(
                                 leadingContent = { Icon(painterResource(tab.icon()), contentDescription = null) },
@@ -124,7 +129,21 @@ fun TabOrderDialog(
                                         Color.Transparent
                                     },
                                 ),
-                                modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(MaterialTheme.shapes.medium)
+                                    // Dragging is no option for TalkBack or switch users: offer the same move as actions.
+                                    .semantics {
+                                        val index = order.indexOf(tab)
+                                        customActions = buildList {
+                                            if (index > 0) {
+                                                add(CustomAccessibilityAction(moveUp) { order = order.moved(index, index - 1); true })
+                                            }
+                                            if (index < order.lastIndex) {
+                                                add(CustomAccessibilityAction(moveDown) { order = order.moved(index, index + 1); true })
+                                            }
+                                        }
+                                    },
                             ) {
                                 Text(label)
                             }

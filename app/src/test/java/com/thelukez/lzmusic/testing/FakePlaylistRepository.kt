@@ -12,6 +12,7 @@ import com.thelukez.lzmusic.domain.model.PlaylistSummary
 import com.thelukez.lzmusic.domain.model.Song
 import com.thelukez.lzmusic.domain.model.canAdd
 import com.thelukez.lzmusic.domain.model.canRemove
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -36,6 +37,12 @@ class FakePlaylistRepository(
 
     val mostPlayedIds = MutableStateFlow<List<Long>>(emptyList())
     val recentlyPlayedIds = MutableStateFlow<List<Long>>(emptyList())
+
+    /** When set, [move] throws it, like a failed save. */
+    var moveError: Exception? = null
+
+    /** When set, [move] waits for it first, so a test can hold a save back while the list is reordered again. */
+    var moveGate: CompletableDeferred<Unit>? = null
 
     private var nextId = 1L
 
@@ -127,6 +134,8 @@ class FakePlaylistRepository(
     }
 
     override suspend fun move(key: PlaylistKey.User, from: Int, to: Int) {
+        moveGate?.await()
+        moveError?.let { throw it }
         val ids = entries.value[key.id].orEmpty()
         val inLibrary = library.value.map { it.id }.toSet()
         val visible = ids.filter { it in inLibrary }.toMutableList()

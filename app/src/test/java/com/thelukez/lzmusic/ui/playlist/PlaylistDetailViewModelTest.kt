@@ -13,6 +13,7 @@ import com.thelukez.lzmusic.testing.FakePlaylistRepository
 import com.thelukez.lzmusic.testing.InMemoryPreferencesDataStore
 import com.thelukez.lzmusic.testing.MainDispatcherRule
 import com.thelukez.lzmusic.testing.song
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -27,7 +28,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+// Robolectric for android.util.Log, which the failed-move path writes to.
+@RunWith(RobolectricTestRunner::class)
 @OptIn(ExperimentalCoroutinesApi::class)
 class PlaylistDetailViewModelTest {
     @get:Rule val main = MainDispatcherRule()
@@ -155,6 +160,48 @@ class PlaylistDetailViewModelTest {
         vm.move(0, 2)
         settle()
         assertEquals(listOf(2L, 3L, 1L), vm.uiState.value.songs.map(Song::id))
+    }
+
+    @Test fun failedMoveShowsErrorInsteadOfCrash() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
+        var failures = 0
+        backgroundScope.launch { vm.moveFailed.collect { failures++ } }
+        repo.moveError = java.io.IOException("disk full")
+        vm.move(0, 2)
+        settle()
+        assertEquals(1, failures)
+        // The list shows what is saved again.
+        assertEquals(listOf(1L, 2L, 3L), vm.uiState.value.songs.map(Song::id))
+    }
+
+    @Test fun movedListShowsAtOnceBeforeTheSaveLands() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
+        val gate = CompletableDeferred<Unit>()
+        repo.moveGate = gate
+        vm.move(0, 2)
+        settle()
+        assertEquals(listOf(2L, 3L, 1L), vm.uiState.value.songs.map(Song::id))
+        assertEquals(listOf(1L, 2L, 3L), repo.entries.value.getValue(1L))
+        gate.complete(Unit)
+        settle()
+        assertEquals(listOf(2L, 3L, 1L), vm.uiState.value.songs.map(Song::id))
+        assertEquals(listOf(2L, 3L, 1L), repo.entries.value.getValue(1L))
+    }
+
+    @Test fun secondDragBeforeSaveIsKept() = runTest(main.dispatcher) {
+        val vm = vm(createPlaylist("Mix", listOf(1, 2, 3)))
+        val gate = CompletableDeferred<Unit>()
+        repo.moveGate = gate
+        // Both drags happen before Room has saved the first one; the second is made on the list the first produced.
+        vm.move(0, 2)
+        settle()
+        vm.move(0, 1)
+        settle()
+        assertEquals(listOf(3L, 2L, 1L), vm.uiState.value.songs.map(Song::id))
+        gate.complete(Unit)
+        settle()
+        assertEquals(listOf(3L, 2L, 1L), vm.uiState.value.songs.map(Song::id))
+        assertEquals(listOf(3L, 2L, 1L), repo.entries.value.getValue(1L))
     }
 
     @Test fun moveOnFavoritesDoesNothing() = runTest(main.dispatcher) {

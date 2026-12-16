@@ -41,8 +41,14 @@ class SongSelection(initial: Set<Long> = emptySet()) {
         ids = if (id in ids) ids - id else ids + id
     }
 
-    fun selectAll(songs: List<Song>) {
-        ids = songs.mapTo(LinkedHashSet(songs.size)) { it.id }
+    /**
+     * Selects the first [MaxSelected] of [songs], since the selection is kept in saved state and a huge one
+     * can overflow it. Returns true when the list was longer and so cut.
+     */
+    fun selectAll(songs: List<Song>): Boolean {
+        val take = songs.take(MaxSelected)
+        ids = take.mapTo(LinkedHashSet(take.size)) { it.id }
+        return songs.size > MaxSelected
     }
 
     fun clear() {
@@ -56,6 +62,9 @@ class SongSelection(initial: Set<Long> = emptySet()) {
     }
 
     companion object {
+        /** The most songs "Select all" picks. */
+        const val MaxSelected = 2_000
+
         val Saver: Saver<SongSelection, Any> = listSaver<SongSelection, Long>(
             save = { it.ids.toList() },
             restore = { SongSelection(it.toSet()) },

@@ -1,5 +1,6 @@
 package com.thelukez.lzmusic.ui.playlist
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.thelukez.lzmusic.data.repository.FavoritesRepository
@@ -21,9 +22,11 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -33,6 +36,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * [summary] is null until the playlist has loaded; a user playlist that no longer exists stays null and
@@ -79,12 +84,23 @@ class PlaylistDetailViewModel @AssistedInject constructor(
             repo.songs(key).map { it to null }
         }
 
+    /**
+     * The order the user just dragged to, shown until Room's list has caught up with it (so a second drag before
+     * the first is saved starts from the list the user sees). Cleared when Room emits it, when the save fails, and
+     * when all saves are done and Room shows something else. Set and read on the main thread.
+     */
+    private val pendingOrder = MutableStateFlow<List<Long>?>(null)
+    private var movesInFlight = 0
+    private val moveLock = Mutex()
+
     val uiState: StateFlow<PlaylistDetailUiState> = combine(
         repo.summary(key),
         sortedSongs,
         favorites.favoriteIds,
         repo.userPlaylists.map { list -> list.mapNotNull { p -> (p.key as? PlaylistKey.User)?.let { it.id to p.name.orEmpty() } }.toMap() },
-    ) { summary, (songs, sort), favoriteIds, names ->
+        pendingOrder,
+    ) { summary, (stored, sort), favoriteIds, names, pending ->
+        val songs = withPendingOrder(stored, pending)
         initial.copy(
             summary = summary,
             songs = songs,
@@ -95,7 +111,21 @@ class PlaylistDetailViewModel @AssistedInject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
 
+    /** The stored [stored] list, or the [pending] order of the same songs while it is still being saved. */
+    private fun withPendingOrder(stored: List<Song>, pending: List<Long>?): List<Song> {
+        if (pending == null) return stored
+        val storedIds = stored.map { it.id }
+        val settled = storedIds == pending || movesInFlight == 0 || storedIds.toSet() != pending.toSet()
+        if (settled) {
+            pendingOrder.compareAndSet(pending, null)
+            return stored
+        }
+        val byId = stored.associateBy { it.id }
+        return pending.map { byId.getValue(it) }
+    }
+
     private val closedEvents = Channel<Unit>(Channel.CONFLATED)
+    private val moveFailedEvents = Channel<Unit>(Channel.CONFLATED)
     private var isClosed = false
 
     /** Fires once when the screen should close: after [delete], or when a user playlist is gone. */
@@ -148,10 +178,32 @@ class PlaylistDetailViewModel @AssistedInject constructor(
         viewModelScope.launch { settings.setSongSort(order) }
     }
 
-    /** Moves the song at visible index [from] to [to]. Only user playlists have an order. */
+    /** Fires when a reorder could not be saved; the list is back to the saved order then. */
+    val moveFailed: Flow<Unit> = moveFailedEvents.receiveAsFlow()
+
+    /**
+     * Moves the song at visible index [from] to [to]; the new order shows at once and is saved in the order the
+     * moves were made. Only user playlists have an order.
+     */
     fun move(from: Int, to: Int) {
         val user = userKey ?: return
-        viewModelScope.launch { repo.move(user, from, to) }
+        val shown = pendingOrder.value ?: uiState.value.songs.map { it.id }
+        if (from == to || from !in shown.indices || to !in shown.indices) return
+        pendingOrder.value = shown.toMutableList().apply { add(to, removeAt(from)) }
+        movesInFlight++
+        viewModelScope.launch {
+            try {
+                moveLock.withLock { repo.move(user, from, to) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not save the new order of playlist ${user.id}", e)
+                pendingOrder.value = null
+                moveFailedEvents.trySend(Unit)
+            } finally {
+                movesInFlight--
+            }
+        }
     }
 
     /** Returns null when renamed, the reason otherwise. Does nothing on built-in playlists. */
@@ -168,5 +220,9 @@ class PlaylistDetailViewModel @AssistedInject constructor(
     @AssistedFactory
     interface Factory {
         fun create(key: PlaylistKey): PlaylistDetailViewModel
+    }
+
+    private companion object {
+        const val TAG = "PlaylistDetail"
     }
 }

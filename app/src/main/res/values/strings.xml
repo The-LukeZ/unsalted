@@ -17,6 +17,8 @@
     <string name="tab_order_done">Done</string>
     <!-- %1$s is a tab name, for example "Songs". -->
     <string name="tab_drag_handle">Move %1$s</string>
+    <string name="tab_move_up">Move up</string>
+    <string name="tab_move_down">Move down</string>
     <string name="library_empty">No music found on this phone</string>
 
     <!-- Sort menu. -->
@@ -121,6 +123,7 @@
     </plurals>
     <string name="selection_close">Cancel selection</string>
     <string name="select_all">Select all</string>
+    <string name="selection_limit">First %1$d songs selected</string>
     <string name="select">Select</string>
     <string name="row_selected">Selected</string>
     <string name="row_not_selected">Not selected</string>
@@ -141,6 +144,7 @@
     <!-- %1$s is the playlist name. -->
     <string name="playlist_delete_confirm">Delete %1$s? Songs stay on the device.</string>
     <string name="playlist_drag_handle">Move %1$s</string>
+    <string name="playlist_move_failed">Could not save the new order</string>
     <string name="playlist_name_field">Name</string>
     <string name="playlist_error_blank">Enter a name</string>
     <string name="playlist_error_too_long">At most %d characters</string>

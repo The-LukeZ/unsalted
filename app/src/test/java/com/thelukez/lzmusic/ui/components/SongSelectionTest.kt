@@ -40,6 +40,23 @@ class SongSelectionTest {
         assertEquals(false, selection.isActive)
     }
 
+    @Test fun selectAllCapsAtMax() {
+        val selection = SongSelection()
+        val songs = (1L..3_000L).map { song(it) }
+        val capped = selection.selectAll(songs)
+        assertEquals(true, capped)
+        assertEquals(SongSelection.MaxSelected, selection.ids.size)
+        assertEquals(2_000, SongSelection.MaxSelected)
+        // The first songs of the list, in list order.
+        assertEquals((1L..2_000L).toSet(), selection.ids)
+    }
+
+    @Test fun selectAllUnderTheCapIsNotCapped() {
+        val selection = SongSelection()
+        assertEquals(false, selection.selectAll((1L..2_000L).map { song(it) }))
+        assertEquals(2_000, selection.ids.size)
+    }
+
     @Test fun pruneOnlyChangesTheStateWhenSomethingLeft() {
         val selection = SongSelection(setOf(1, 2))
         selection.prune(listOf(song(1), song(2), song(3)))

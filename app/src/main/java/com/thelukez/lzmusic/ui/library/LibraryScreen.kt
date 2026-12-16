@@ -155,22 +155,14 @@ fun LibraryScreen(
             Box(Modifier.fillMaxWidth().height(4.dp)) {
                 if (state.isSyncing) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            if (state.showEmpty) {
-                Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = stringResource(R.string.library_empty),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            } else if (tabOrder != null) {
+            if (tabOrder != null) {
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
                     key = { tabs[it].name },
                 ) { page ->
-                    when (tabs[page]) {
+                    val tab = tabs[page]
+                    if (state.showEmptyOn(tab)) EmptyLibrary() else when (tab) {
                         LibraryTab.Albums -> AlbumsTab(state.albums, state.albumSort, onOpenAlbum, Modifier.fillMaxSize())
                         LibraryTab.Artists -> ArtistsTab(state.artists, state.artistSort, onOpenArtist, Modifier.fillMaxSize())
                         LibraryTab.Folders -> FoldersTab(
@@ -214,6 +206,19 @@ fun LibraryScreen(
                 }
             },
             onDismiss = { showNewPlaylist = false },
+        )
+    }
+}
+
+/** Shown on a tab while the library has no songs. */
+@Composable
+private fun EmptyLibrary() {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Text(
+            text = stringResource(R.string.library_empty),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
         )
     }
 }

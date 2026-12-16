@@ -63,6 +63,26 @@ class LibraryViewModelTest {
         assertTrue(vm.uiState.value.showEmpty)
     }
 
+    @Test fun emptyLibraryKeepsPlaylistsTab() = runTest(main.dispatcher) {
+        val playlists = FakePlaylistRepository().apply { create("Road trip") }
+        val vm = viewModel(FakeLibraryRepository(), FakePlayerConnection(), FakeFavoritesRepository(), playlists = playlists)
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertTrue(state.showEmpty)
+        assertFalse(state.showEmptyOn(LibraryTab.Playlists))
+        assertTrue(state.showEmptyOn(LibraryTab.Albums))
+        assertTrue(state.showEmptyOn(LibraryTab.Artists))
+        assertTrue(state.showEmptyOn(LibraryTab.Folders))
+    }
+
+    @Test fun emptyLibraryWithoutPlaylistsEmptiesEveryTab() = runTest(main.dispatcher) {
+        val vm = viewModel(FakeLibraryRepository(), FakePlayerConnection(), FakeFavoritesRepository())
+        backgroundScope.launch { vm.uiState.collect {} }
+        advanceUntilIdle()
+        assertTrue(LibraryTab.entries.all { vm.uiState.value.showEmptyOn(it) })
+    }
+
     @Test fun exposesRepositoryLists() = runTest(main.dispatcher) {
         val repo = FakeLibraryRepository().apply {
             songsFlow.value = listOf(song(1))

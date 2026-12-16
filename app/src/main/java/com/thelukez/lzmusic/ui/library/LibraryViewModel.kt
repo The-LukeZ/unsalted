@@ -53,6 +53,10 @@ data class LibraryUiState(
     val playlistSort: SortOrder<PlaylistSortField> = SortOrder(PlaylistSortField.Name),
 ) {
     val showEmpty: Boolean get() = isLoaded && !isSyncing && songCount == 0
+
+    /** Whether [tab] shows the empty-library message: every tab does, except Playlists once the user has made one. */
+    fun showEmptyOn(tab: LibraryTab): Boolean =
+        showEmpty && !(tab == LibraryTab.Playlists && userPlaylists.isNotEmpty())
 }
 
 private data class PlaylistLists(

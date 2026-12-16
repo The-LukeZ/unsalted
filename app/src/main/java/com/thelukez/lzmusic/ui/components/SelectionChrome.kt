@@ -33,9 +33,15 @@ class SelectionChrome internal constructor(
     @Composable
     fun TopBar(normal: @Composable () -> Unit) {
         if (selection.isActive) {
+            val context = LocalContext.current
             SelectionTopBar(
                 count = selection.ids.size,
-                onSelectAll = { selection.selectAll(songs.value) },
+                onSelectAll = {
+                    if (selection.selectAll(songs.value)) {
+                        val message = context.getString(R.string.selection_limit, SongSelection.MaxSelected)
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                },
                 onClose = selection::clear,
             )
         } else {
