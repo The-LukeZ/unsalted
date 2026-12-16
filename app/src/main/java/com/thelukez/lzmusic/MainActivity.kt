@@ -49,7 +49,8 @@ class MainActivity : ComponentActivity() {
 
 /**
  * Draws [content] under the stored theme. Draws nothing until the appearance is read (DataStore is local, so
- * that is a few ms), so a light-theme user never sees a dark frame first.
+ * that is a few ms). The window background (dark, see themes.xml) shows meanwhile, so a light-theme user sees a
+ * short dark frame on every start and every recreation (rotation, system dark mode switch).
  */
 @Composable
 internal fun AppearanceGate(settings: SettingsRepository, content: @Composable () -> Unit) {

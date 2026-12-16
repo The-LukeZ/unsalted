@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-/** The app draws nothing until the stored appearance is read, so a light-theme user never sees a dark flash. */
+/** The app draws nothing until the stored appearance is read, so it never draws in the wrong theme first. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MainActivityThemeTest {
