@@ -51,6 +51,21 @@ class SleepTimerTest {
         assertEquals(SleepTimerState.Off, timer.state.value)
     }
 
+    // The longest timer the custom field accepts: 720 minutes, not a second earlier or later.
+    @Test fun longestTimerPausesAtTwelveHours() = runTest {
+        val timer = newTimer()
+        val longestMs = SleepTimer.MAX_MINUTES * 60_000L
+        assertEquals(43_200_000L, longestMs)
+        timer.start(longestMs)
+        assertEquals(SleepTimerState.Until(longestMs), timer.state.value)
+        advanceTimeBy(longestMs - SleepTimer.FADE_MS - 1)
+        assertEquals(1f, target.volume)
+        assertEquals(0, target.pauses)
+        advanceTimeBy(SleepTimer.FADE_MS + 200)
+        assertEquals(1, target.pauses)
+        assertEquals(SleepTimerState.Off, timer.state.value)
+    }
+
     @Test fun startPublishesEndTime() = runTest {
         val timer = newTimer()
         advanceTimeBy(1_000)
@@ -221,6 +236,29 @@ class SleepTimerTest {
         timer.startEndOfTrack()
         listener.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
         assertEquals(SleepTimerState.Off, timer.state.value)
+    }
+
+    @Test fun pausingForAnotherReasonKeepsTheEndOfTrackTimer() = runTest {
+        val timer = newTimer()
+        val listener = SleepTimerPlayerListener(timer)
+        timer.startEndOfTrack()
+        listener.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+        listener.onIsPlayingChanged(false)
+        assertEquals(SleepTimerState.EndOfTrack, timer.state.value)
+        assertTrue(target.pauseAtEndOfMediaItems)
+    }
+
+    @Test fun stoppingPlaybackDoesNotStartOrCancelTheCountdown() = runTest {
+        val wall = wallClock()
+        val timer = SleepTimer(backgroundScope, { wall.now }, target)
+        val listener = SleepTimerPlayerListener(timer)
+        timer.start(60_000)
+        advanceTimeBy(20_000)
+        wall.slept += 2 * 60 * 60_000
+        listener.onIsPlayingChanged(false)
+        listener.onPlayWhenReadyChanged(false, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+        // Only a start of playback checks the end time; a pause leaves the state as it is.
+        assertEquals(SleepTimerState.Until(60_000), timer.state.value)
     }
 
     @Test fun onPlaybackStartedTwiceKeepsOneCountdown() = runTest {

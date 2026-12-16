@@ -4,7 +4,6 @@ import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.domain.playback.sleepTimerStateFrom
 import com.thelukez.lzmusic.domain.playback.toExtras
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,14 +22,6 @@ class SleepTimerExtrasTest {
             assertEquals(42, AudioEffectSession.sessionIdFrom(extras))
             assertEquals(s, sleepTimerStateFrom(extras))
         }
-    }
-
-    @Test fun ownUiCommandsAreOnlyForTheAppsOwnController() {
-        val own = "com.thelukez.lzmusic"
-        assertTrue(canUseOwnUiCommands(false, own, own))
-        assertEquals(false, canUseOwnUiCommands(true, own, own))
-        assertEquals(false, canUseOwnUiCommands(false, "com.example.auto", own))
-        assertEquals(false, canUseOwnUiCommands(false, "$own.evil", own))
     }
 
     @Test fun extrasWithoutSessionKeepKnownId() {

@@ -79,12 +79,8 @@ None of these block use. Each one gets its own run later.
 
 ### Code and tests
 
-- `longTitleIsShownWhole` would also pass if the title were cut off with "…" (accessibility text always holds the full title).
 - The imports in `AlbumDetailScreen.kt` are out of order.
 - The helper that marks the sheet as closed (`SheetNestedScroll.kt`) copies foundation's `snapTo` extension, and its KDoc wrongly says `snapTo` does not exist.
-- Missing tests: seek-bar swipes (a vertical swipe must not seek, a horizontal one must not move the sheet), the landscape layout, a fling released at the top keeps the sheet open, the closed end of the drag, and the `PlayerLayer` wiring of the "mark as closed" step.
-- `RecordingConnection` in `NowPlayingScreenTest` does not filter by input source; add a comment.
-- `dispatchRawDelta` has no guard against an invalid (NaN) sheet position (not reachable today).
 
 ## Tag editing notes (Plan 4)
 
@@ -135,5 +131,4 @@ None of these block use; the Plan 2 final review rated all of them "can wait".
 ### Code and tests
 
 - Favorite marker spacing is repeated in three rows (helper); `QueueViewModel` seeds favorites with an empty set.
-- Missing or weak tests: session `onConnect`/`onCustomCommand`, Now Playing ViewModel actions, `seekTo` with duration 0, sleep timer callback wiring and 720-minute boundary, landscape composable wiring, accent bar drawing/RTL, swipe offset/toast.
 - Cleanup: double blank lines in four ViewModels; `UserQueue.kt` KDoc on a constant; duplicated `button_shuffle` string; `isAlbumArtUri` uses `Char::isDigit` (use '0'..'9'); possibly unneeded `@OptIn(ExperimentalFoundationApi::class)`; long lines; import order; fully qualified names in tests; `assertTrue(!x)` instead of `assertFalse`.

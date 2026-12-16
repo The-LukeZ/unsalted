@@ -8,6 +8,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.unit.Velocity
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The connection that lets a drag down anywhere on Now Playing move the player sheet. */
@@ -105,5 +106,42 @@ class SheetNestedScrollTest {
         val taken = connection.onPreScroll(Offset(0f, -50f), NestedScrollSource.UserInput)
         assertEquals(Offset.Zero, taken)
         assertEquals(120f, state.offset, 0f)
+    }
+
+    // A NaN delta never moves the sheet; foundation would turn it into a NaN offset.
+    @Test fun nanDeltaIsIgnored() {
+        pullDown(120f)
+        val taken = connection.onPostScroll(Offset.Zero, Offset(0f, Float.NaN), NestedScrollSource.UserInput)
+        assertEquals(Offset.Zero, taken)
+        assertEquals(120f, state.offset, 0f)
+        val pushed = connection.onPreScroll(Offset(0f, Float.NaN), NestedScrollSource.UserInput)
+        assertEquals(Offset.Zero, pushed)
+        assertEquals(120f, state.offset, 0f)
+    }
+
+    // Before the sheet has anchors its offset is NaN: a drag must not turn that into a position.
+    @Test fun dragBeforeTheAnchorsAreSetIsIgnored() {
+        val unanchored = AnchoredDraggableState(PlayerSheetValue.Expanded)
+        val connection = sheetNestedScrollConnection(unanchored) { }
+        assertTrue(unanchored.offset.isNaN())
+        assertEquals(Offset.Zero, connection.onPostScroll(Offset.Zero, Offset(0f, 120f), NestedScrollSource.UserInput))
+        assertEquals(Offset.Zero, connection.onPreScroll(Offset(0f, -120f), NestedScrollSource.UserInput))
+        assertTrue(unanchored.offset.isNaN())
+    }
+
+    // The closed end of the drag: a pull longer than the travel stops at the Collapsed anchor.
+    @Test fun dragPastTheClosedEndStopsAtIt() {
+        val taken = connection.onPostScroll(Offset.Zero, Offset(0f, 1500f), NestedScrollSource.UserInput)
+        assertEquals(Offset(0f, 1000f), taken)
+        assertEquals(1000f, state.offset, 0f)
+        // Nothing is left to take at the end.
+        assertEquals(Offset.Zero, connection.onPostScroll(Offset.Zero, Offset(0f, 50f), NestedScrollSource.UserInput))
+    }
+
+    // A fling that starts while the sheet is untouched at the top is the content's own: not taken before the content.
+    @Test fun downwardFlingAtTheTopIsLeftToTheContentFirst() {
+        val taken = runBlocking { connection.onPreFling(Velocity(0f, 900f)) }
+        assertEquals(Velocity.Zero, taken)
+        assertEquals(emptyList<Float>(), flings)
     }
 }

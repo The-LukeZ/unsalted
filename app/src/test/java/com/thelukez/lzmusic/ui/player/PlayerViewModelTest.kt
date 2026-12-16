@@ -5,6 +5,7 @@ import com.thelukez.lzmusic.domain.model.QueueItem
 import com.thelukez.lzmusic.domain.playback.RepeatMode
 import com.thelukez.lzmusic.domain.playback.SleepTimerState
 import com.thelukez.lzmusic.playback.QueueEntry
+import com.thelukez.lzmusic.playback.SleepTimer
 import com.thelukez.lzmusic.testing.FakeArtworkColorSource
 import com.thelukez.lzmusic.testing.FakeFavoritesRepository
 import com.thelukez.lzmusic.testing.FakePlayerConnection
@@ -147,6 +148,46 @@ class PlayerViewModelTest {
         assertEquals(90_000L, conn.lastSeek)
     }
 
+    // A song whose duration is not known yet (0): there is nothing to clamp to, so only a negative position is fixed.
+    @Test fun seekWithoutADurationKeepsThePosition() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1), durationMs = 0)
+        vm.seekTo(45_000)
+        assertEquals(45_000L, conn.lastSeek)
+        vm.seekTo(-5)
+        assertEquals(0L, conn.lastSeek)
+    }
+
+    @Test fun seekToTheEndAndToTheStartIsAllowed() = runTest(main.dispatcher) {
+        val vm = viewModel()
+        conn.stateFlow.value = conn.stateFlow.value.copy(current = item(1), durationMs = 180_000)
+        vm.seekTo(180_000)
+        assertEquals(180_000L, conn.lastSeek)
+        vm.seekTo(0)
+        assertEquals(0L, conn.lastSeek)
+    }
+
+    @Test fun transportActionsReachTheConnection() {
+        val vm = viewModel()
+        vm.togglePlayPause()
+        vm.togglePlayPause()
+        vm.next()
+        vm.previous()
+        vm.previous()
+        vm.previous()
+        assertEquals(2, conn.playPauseToggles)
+        assertEquals(1, conn.nexts)
+        assertEquals(3, conn.previouses)
+    }
+
+    @Test fun toggleShuffleFlipsTheCurrentMode() {
+        val vm = viewModel()
+        vm.toggleShuffle()
+        vm.toggleShuffle()
+        vm.toggleShuffle()
+        assertEquals(listOf(true, false, true), conn.shuffleCalls)
+    }
+
     @Test fun cycleRepeatGoesOffAllOneOff() = runTest(main.dispatcher) {
         val vm = viewModel()
         vm.cycleRepeat()
@@ -159,6 +200,13 @@ class PlayerViewModelTest {
         val vm = viewModel()
         vm.startSleepTimer(15)
         assertEquals(900_000L, conn.sleepTimerStarts.single())
+    }
+
+    @Test fun longestPresetAndOneMinuteBoundsReachTheConnection() {
+        val vm = viewModel()
+        vm.startSleepTimer(1)
+        vm.startSleepTimer(SleepTimer.MAX_MINUTES)
+        assertEquals(listOf(60_000L, 43_200_000L), conn.sleepTimerStarts)
     }
 
     @Test fun endOfTrackAndCancelReachTheConnection() = runTest(main.dispatcher) {

@@ -1,11 +1,11 @@
 package com.thelukez.lzmusic.ui.player
 
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.MutatePriority
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -86,6 +86,29 @@ class SheetSettleTest {
 
     @Test fun stillReleaseJustShortOfThirtyFivePercentUpReturnsToCollapsed() {
         assertEquals(PlayerSheetValue.Collapsed, releasedAt(0.34f, from = PlayerSheetValue.Collapsed))
+    }
+
+    // A fling that ends at the content's top, with the sheet not pulled, leaves the sheet open: a still release,
+    // a slow one and an upward one all stay at Expanded.
+    @Test fun flingReleasedAtTopKeepsSheetOpen() {
+        assertEquals(PlayerSheetValue.Expanded, releasedAt(travel = 0f, velocity = 0f))
+    }
+
+    @Test fun slowFlingReleasedAtTopKeepsSheetOpen() {
+        assertEquals(PlayerSheetValue.Expanded, releasedAt(travel = 0f, velocity = 50f))
+    }
+
+    @Test fun upwardFlingReleasedAtTopKeepsSheetOpen() {
+        assertEquals(PlayerSheetValue.Expanded, releasedAt(travel = 0f, velocity = -3_000f))
+    }
+
+    // Pulled to the closed end, the release (still or fast) settles at Collapsed.
+    @Test fun dragToClosedEndCollapses() {
+        assertEquals(PlayerSheetValue.Collapsed, releasedAt(travel = 1f))
+    }
+
+    @Test fun fastDragToClosedEndCollapses() {
+        assertEquals(PlayerSheetValue.Collapsed, releasedAt(travel = 1f, velocity = 3_000f))
     }
 
     // A long drag down reaches the Collapsed bound while the finger is still down: Now Playing hides, no

@@ -19,10 +19,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
@@ -45,13 +46,18 @@ import org.robolectric.annotation.GraphicsMode
 class NowPlayingScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun show(fontScale: Float = 1f, nestedScrollConnection: NestedScrollConnection? = null) {
+    private val noActions = NowPlayingActions({}, {}, {}, {}, {}, {}, {})
+
+    private fun show(
+        fontScale: Float = 1f,
+        nestedScrollConnection: NestedScrollConnection? = null,
+        actions: NowPlayingActions = noActions,
+    ) {
         val state = PlayerUiState(
             current = QueueItem(7, "Song", "Artist", "Album", 1, "artist", 180_000),
             isPlaying = true,
             durationMs = 180_000,
         )
-        val actions = NowPlayingActions({}, {}, {}, {}, {}, {}, {})
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
@@ -73,7 +79,11 @@ class NowPlayingScreenTest {
         }
     }
 
-    /** A connection that takes every leftover downward drag, as the sheet does, and counts it. */
+    /**
+     * A connection that takes every leftover downward drag, as the sheet does, and counts it. It does not
+     * filter by input source (the real one ignores everything but [NestedScrollSource.UserInput]): the test
+     * gestures are all user input, and the source rules are covered in SheetNestedScrollTest.
+     */
     private class RecordingConnection : NestedScrollConnection {
         var pulled = 0f
 
@@ -133,6 +143,54 @@ class NowPlayingScreenTest {
             }
         }
         assertTrue("sheet drag ${sheet.pulled}", sheet.pulled > 0f)
+    }
+
+    // The seek bar only reacts to horizontal drags: a vertical one that starts on it must not seek.
+    @Test fun verticalSwipeOnSeekBarDoesNotSeek() {
+        val seeks = mutableListOf<Long>()
+        show(actions = noActions.copy(onSeekTo = { seeks += it }))
+        compose.onNodeWithContentDescription("Seek bar").performTouchInput { swipeDown() }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Seek bar").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        assertEquals(emptyList<Long>(), seeks)
+    }
+
+    // ...and a horizontal one is the slider's: it seeks and the sheet does not move.
+    @Test fun horizontalSwipeOnSeekBarDoesNotMoveSheet() {
+        val seeks = mutableListOf<Long>()
+        val sheet = RecordingConnection()
+        show(nestedScrollConnection = sheet, actions = noActions.copy(onSeekTo = { seeks += it }))
+        compose.onNodeWithContentDescription("Seek bar").performTouchInput {
+            swipe(Offset(width * 0.2f, centerY), Offset(width * 0.7f, centerY))
+        }
+        compose.waitForIdle()
+        assertEquals(1, seeks.size)
+        assertEquals(0f, sheet.pulled, 0f)
+        // Back the other way: seeks again, still no sheet.
+        compose.onNodeWithContentDescription("Seek bar").performTouchInput {
+            swipe(Offset(width * 0.7f, centerY), Offset(width * 0.3f, centerY))
+        }
+        compose.waitForIdle()
+        assertEquals(2, seeks.size)
+        assertEquals(0f, sheet.pulled, 0f)
+    }
+
+    // A wide, short window (a phone on its side): every control is on screen, none cut off.
+    @Config(qualifiers = "w800dp-h360dp")
+    @Test fun landscapeLayoutShowsAllControls() {
+        show()
+        val labels = controls + listOf("Collapse", "More options", "Add to favorites", "Seek bar", "Queue")
+        for (label in labels) {
+            val node = if (label == "Queue") compose.onNodeWithText(label) else compose.onNodeWithContentDescription(label)
+            node.assertIsDisplayed()
+        }
+        val root = compose.onRoot().getBoundsInRoot()
+        val artwork = compose.onNodeWithTag(ARTWORK_TAG).getBoundsInRoot()
+        val play = compose.onNodeWithContentDescription("Pause").getBoundsInRoot()
+        // The artwork column is on the left, the controls in the column beside it.
+        assertTrue("artwork ${artwork.right}, play ${play.left}", artwork.right <= play.left)
+        assertTrue(play.bottom <= root.bottom)
     }
 
     @Test fun queueIsLastWithSmallGap() {

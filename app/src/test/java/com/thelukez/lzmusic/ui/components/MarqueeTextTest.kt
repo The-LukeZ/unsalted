@@ -11,10 +11,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
 import org.junit.Assert.assertFalse
@@ -49,7 +51,11 @@ class MarqueeTextTest {
                 }
             }
         }
-        compose.onNodeWithText(longTitle).assertExists()
+        // The accessibility text always holds the whole title, so look at the drawn text: no "..." at its end.
+        val layouts = mutableListOf<TextLayoutResult>()
+        val node = compose.onNodeWithText(longTitle).fetchSemanticsNode()
+        assertTrue(node.config[SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts))
+        assertFalse("title was cut off with an ellipsis", layouts.single().isLineEllipsized(0))
     }
 
     // The same title on the next song must start from the left again: the key is the song, not the text.

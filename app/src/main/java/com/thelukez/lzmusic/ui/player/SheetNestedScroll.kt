@@ -76,16 +76,20 @@ internal fun sheetNestedScrollConnection(
 
     private fun isWheel(source: NestedScrollSource) = source == NestedScrollSource.UserInput && isMouseWheel()
 
+    /** Moves the sheet by [delta] and returns how much it took; 0 for a NaN [delta] or before the anchors are set. */
+    private fun dispatchRawDelta(delta: Float): Float =
+        if (delta.isNaN() || state.offset.isNaN()) 0f else state.dispatchRawDelta(delta)
+
     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
         if (available.y < 0f && isPulledDown() && !isWheel(source)) {
-            Offset(0f, state.dispatchRawDelta(available.y))
+            Offset(0f, dispatchRawDelta(available.y))
         } else {
             Offset.Zero
         }
 
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset =
         if (source == NestedScrollSource.UserInput && available.y > 0f && !isWheel(source)) {
-            Offset(0f, state.dispatchRawDelta(available.y))
+            Offset(0f, dispatchRawDelta(available.y))
         } else {
             Offset.Zero
         }

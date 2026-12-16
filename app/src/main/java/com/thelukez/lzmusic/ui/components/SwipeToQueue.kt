@@ -11,7 +11,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -239,7 +239,8 @@ fun SwipeToQueueRow(
         }
         Box(
             modifier = Modifier
-                .offset { IntOffset((offset * (if (rtl) -1f else 1f)).roundToInt(), 0) }
+                // Absolute: `offset` would mirror the sign again in right-to-left and slide the row the wrong way.
+                .absoluteOffset { IntOffset((offset * (if (rtl) -1f else 1f)).roundToInt(), 0) }
                 .drawBehind { if (offset > 0f) drawRect(surface) },
         ) {
             content(rowModifier)

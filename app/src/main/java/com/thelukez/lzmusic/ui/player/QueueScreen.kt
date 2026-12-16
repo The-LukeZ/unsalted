@@ -195,7 +195,7 @@ internal fun QueueContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QueueRow(
+internal fun QueueRow(
     entry: QueueEntry,
     isCurrent: Boolean,
     isFavorite: Boolean,
