@@ -14,8 +14,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.thelukez.lzmusic"
-        minSdk = 34
+        applicationId = "com.thelukez.unsalted"
+        minSdk = 33
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"

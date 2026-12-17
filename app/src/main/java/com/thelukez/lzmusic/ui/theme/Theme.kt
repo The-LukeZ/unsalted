@@ -52,7 +52,7 @@ fun LZMusicTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = when {
-        // minSdk 34, so dynamic color is always available.
+        // Dynamic color needs API 31 and minSdk is 33, so it is always available.
         dynamicColor -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

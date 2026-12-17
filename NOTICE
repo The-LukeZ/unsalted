@@ -1,0 +1,21 @@
+Unsalted
+Copyright (c) 2026 The-LukeZ
+
+The app's own source code is licensed under the PolyForm Noncommercial
+License 1.0.0 (see LICENSE). That license does not apply to third-party
+libraries, which keep their own terms.
+
+JAudioTagger
+------------
+Name:     JAudioTagger (net.jthink:jaudiotagger)
+Version:  3.0.1
+License:  GNU Lesser General Public License, version 2.1 or (at your option)
+          any later version (stated in the library's source file headers;
+          its POM lists "LGPL" and links http://www.gnu.org/copyleft/lesser.html)
+Source:   https://bitbucket.org/ijabz/jaudiotagger/src/v3.0.1/ (tag v3.0.1; also jaudiotagger-3.0.1-sources.jar on Maven Central)
+Website:  https://bitbucket.org/ijabz/jaudiotagger
+
+Unsalted links JAudioTagger as an unmodified library to read and write audio
+tags. You may replace it with a modified version of the library: its source
+code is available at the URL above. The PolyForm Noncommercial License of
+this app does not override the LGPL for JAudioTagger.

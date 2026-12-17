@@ -1,10 +1,10 @@
 <resources>
-    <string name="app_name">LZMusic</string>
+    <string name="app_name">Unsalted</string>
 
-    <string name="permission_title">Let LZMusic find your music</string>
-    <string name="permission_body">LZMusic plays the audio files on this phone. It needs permission to read them. Nothing leaves your phone.</string>
+    <string name="permission_title">Let Unsalted find your music</string>
+    <string name="permission_body">Unsalted plays the audio files on this phone. It needs permission to read them. Nothing leaves your phone.</string>
     <string name="permission_allow">Allow access</string>
-    <string name="permission_body_permanent">Audio access is turned off. Allow \"Music and audio\" for LZMusic in Settings to see your library.</string>
+    <string name="permission_body_permanent">Audio access is turned off. Allow \"Music and audio\" for Unsalted in Settings to see your library.</string>
     <string name="permission_open_settings">Open settings</string>
 
     <string name="tab_songs">Songs</string>
@@ -181,6 +181,13 @@
     <string name="settings_rescan">Rescan library</string>
     <string name="settings_rescan_summary">Read every audio file on the phone again</string>
     <string name="settings_rescanning">Scanning your music</string>
+    <string name="settings_support">Support Unsalted</string>
+    <string name="settings_support_summary">Leave a tip on Ko-fi</string>
+    <string name="no_browser">No browser found</string>
+    <string name="tip_prompt_title">Enjoying Unsalted?</string>
+    <string name="tip_prompt_body">Unsalted is free. If you like it, you can leave a tip on Ko-fi.</string>
+    <string name="tip_prompt_open">Open Ko-fi</string>
+    <string name="tip_prompt_dismiss">Not now</string>
     <string name="folder_picker_title">Exclude a folder</string>
     <string name="folder_picker_root">Storage</string>
     <string name="folder_picker_up">Up</string>

@@ -1,6 +1,8 @@
-# LZMusic
+# Unsalted
 
-An Android music player. Milestones M1 to M10 are done (Plans 1 to 6). Debug build only so far.
+Unsalted is an Android music player (code name LZMusic; the Kotlin package is still `com.thelukez.lzmusic`). Milestones M1 to M10 are done (Plans 1 to 6). Debug build only so far.
+
+License: PolyForm Noncommercial 1.0.0 (source-available, free for noncommercial use), see LICENSE and NOTICE.
 
 ## TODO
 
@@ -8,14 +10,11 @@ An Android music player. Milestones M1 to M10 are done (Plans 1 to 6). Debug bui
 
 In this order:
 
-1. Rename the project to "Unsalted" (insider joke with a few Discord friends: we are 8 people named "butter" in a Discord; 'Unsalted' fits because this thing is "without bloat"). This changes `applicationId` and the app name, so do it before anything is installed or published; changing the `applicationId` later makes a different app.
-2. Fix the light-theme queue bug (system bar icons almost invisible, see "Bugs to fix").
-3. Release signing: create a keystore (kept out of git), add a `signingConfig` for the release build type.
-4. Build the release variant and install it on the phone.
-5. Implement release and update workflow: Automated runs, semi-automated releases (needs its own plan)
-6. Phone checks that still count for the release: restore after a reboot, and Bluetooth or car resume after a reboot.
-7. Check `backup_rules` and `data_extraction_rules` for the Room database and DataStore, since `allowBackup` is on.
-8. Add a LICENSE and read the JAudioTagger license terms (LGPL) before distributing.
+1. Release signing: create a keystore (kept out of git), add a `signingConfig` for the release build type.
+2. Build the release variant and install it on the phone.
+3. Implement release and update workflow: Automated runs, semi-automated releases (needs its own plan)
+4. Phone checks that still count for the release: restore after a reboot, and Bluetooth or car resume after a reboot.
+5. LGPL 2.1 section 6 for JAudioTagger: ship the LGPL 2.1 text and the JAudioTagger notice with the APK (a licenses file plus a Settings row).
 
 R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first).
 
@@ -26,7 +25,6 @@ R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first)
 
 ### Bugs to fix
 
-- Light theme, queue open: the system bar icons stay light on the light queue background, so clock and battery are almost invisible. `PlayerBarIcons` (`PlayerLayer.kt`) only sees the sheet progress; pass `showQueue` and use light icons only for `expanded && !showQueue` in a light theme. Add a test.
 - `QueueRowTest.accentBarIsOnTheLeftInLtr` fails in about half of the full-suite runs (blank Robolectric pixel capture; passes alone). Harden or retire the pixel probe; `QueueRowColorsTest` already covers the colors.
 - Status bar icon switch uses the 0.5 sheet progress, not the moment the dark sheet reaches the bar, and the first frame after rotation or a first song load uses the theme style (short flicker).
 - Playing a song from the notification or a Bluetooth button while its tags are being saved still restarts the preparation (in-app play waits).
@@ -68,6 +66,7 @@ By design or not worth fixing now.
 - About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
 - `QueueViewModel` seeds favorites with an empty set (`FavoritesRepository.favoriteIds` is a plain `Flow`, so the current value needs a repository API change).
 - Debug build only so far: there is no release signing yet.
+- minSdk is 33: the app requests `READ_MEDIA_AUDIO`, which exists from API 33. Below that the request is always denied, so the library would never load. Lower levels need a `READ_EXTERNAL_STORAGE` branch in `AudioPermission.kt`.
 - The sheet can stay slightly open after a grab during a settle followed by a horizontal drag (seek bar or queue row swipe); the next vertical drag settles it.
 - In the light theme, primary and tertiary text on surfaceContainer has a contrast of about 4.0 to 4.3, below WCAG AA (4.5).
 - Settings shows the default values (Dark, 30 s) for one frame before the stored ones load.
