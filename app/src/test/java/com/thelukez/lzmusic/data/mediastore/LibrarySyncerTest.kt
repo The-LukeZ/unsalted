@@ -331,6 +331,16 @@ class LibrarySyncerTest {
         assertEquals(2, source.fullQueries)
     }
 
+    @Test fun emptySongsTableForcesAFullSyncDespiteMatchingSyncMarks() = runTest {
+        val syncer = syncer()
+        source.songs = listOf(mediaStoreSong(1), mediaStoreSong(2))
+        syncer.syncAll()
+        // A restored backup keeps the DataStore sync marks but not the database.
+        dao.deleteByIds(listOf(1L, 2L))
+        assertEquals(SyncResult.Success(2, 0, 0, full = true), syncer.syncAll())
+        assertEquals(listOf(1L, 2L), dao.getAll().map { it.id })
+    }
+
     @Test fun incrementalRescansOnlyRenamedChangedRows() = runTest {
         val syncer = syncer()
         source.songs = listOf(mediaStoreSong(1, displayName = "old.mp3"), mediaStoreSong(2))

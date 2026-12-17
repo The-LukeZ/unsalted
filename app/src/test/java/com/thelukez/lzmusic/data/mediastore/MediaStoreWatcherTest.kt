@@ -69,8 +69,9 @@ class MediaStoreWatcherTest {
         assertEquals(0, source.fullQueries)
         advanceTimeBy(600)
         runCurrent()
-        assertEquals(1, source.fullQueries)
+        // The sync reads Room (a thread hop) before it queries MediaStore: wait for it, then count.
         awaitSyncFinished()
+        assertEquals(1, source.fullQueries)
     }
 
     @Test fun startingTwiceRegistersOnlyOneObserver() = runTest {
@@ -82,8 +83,8 @@ class MediaStoreWatcherTest {
         advanceTimeBy(1_100)
         runCurrent()
         // Two registered observers would each run a sync.
-        assertEquals(1, source.fullQueries)
         awaitSyncFinished()
+        assertEquals(1, source.fullQueries)
     }
 
     /** Room runs the sync's writes on its own thread; closing the database under them leaks a connection. */

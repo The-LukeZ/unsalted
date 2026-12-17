@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
    Same excludes as data_extraction_rules.xml, for Android 11 and older (API 31+ uses data_extraction_rules.xml).
+   The Room database (lzmusic.db) is excluded because its rows are keyed by the MediaStore ids of one device.
    See https://developer.android.com/guide/topics/data/autobackup
 -->
 <full-backup-content>
     <exclude domain="file" path="tag-journal" />
     <exclude domain="file" path="tag-backups" />
+    <exclude domain="database" path="lzmusic.db" />
+    <exclude domain="database" path="lzmusic.db-wal" />
+    <exclude domain="database" path="lzmusic.db-shm" />
 </full-backup-content>

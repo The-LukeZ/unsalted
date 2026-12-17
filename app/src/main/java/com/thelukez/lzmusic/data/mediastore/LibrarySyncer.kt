@@ -60,7 +60,8 @@ class LibrarySyncer @Inject constructor(
             val volumes = source.volumes()
             val filter = settings.libraryFilter.first()
             val fingerprint = filter.fingerprint()
-            val plan = decideSync(stateStore.read(), volumes, fingerprint, forceFull)
+            // Sync marks outlive the database after a restore or reinstall: an empty table needs a full read.
+            val plan = decideSync(stateStore.read(), volumes, fingerprint, forceFull || dao.songCount() == 0)
             val result = when (plan) {
                 SyncPlan.Full -> fullSync(filter)
                 is SyncPlan.Incremental -> incrementalSync(plan, volumes, filter)

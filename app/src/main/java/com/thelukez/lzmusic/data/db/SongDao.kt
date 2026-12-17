@@ -99,6 +99,9 @@ interface SongDao {
     @Query("SELECT COUNT(*) FROM songs")
     fun observeSongCount(): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM songs")
+    suspend fun songCount(): Int
+
     @Query("SELECT relativePath, COUNT(*) AS songCount FROM songs GROUP BY relativePath")
     fun observeFolderCounts(): Flow<List<FolderCountRow>>
 

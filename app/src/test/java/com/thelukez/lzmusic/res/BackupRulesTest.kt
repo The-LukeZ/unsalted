@@ -6,9 +6,15 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** The tag-edit journal and backups must stay out of Auto Backup and device transfer (see the XML comments). */
+/**
+ * The tag-edit journal, its backups and the Room database must stay out of Auto Backup and device transfer
+ * (see the XML comments): they name MediaStore ids and paths of one device.
+ */
 class BackupRulesTest {
-    private val expected = setOf("file:tag-journal", "file:tag-backups")
+    private val expected = setOf(
+        "file:tag-journal", "file:tag-backups",
+        "database:lzmusic.db", "database:lzmusic.db-wal", "database:lzmusic.db-shm",
+    )
 
     private fun excludes(file: String, section: String?): Set<String> {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/res/xml/$file"))
@@ -22,4 +28,7 @@ class BackupRulesTest {
     @Test fun deviceTransferExcludesJournalAndBackups() = assertEquals(expected, excludes("data_extraction_rules.xml", "device-transfer"))
 
     @Test fun legacyFullBackupExcludesJournalAndBackups() = assertEquals(expected, excludes("backup_rules.xml", null))
+
+    @Test fun bothFilesExcludeTheSamePaths() =
+        assertEquals(excludes("backup_rules.xml", null), excludes("data_extraction_rules.xml", "cloud-backup"))
 }
