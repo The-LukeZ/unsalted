@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Unit tests, lint, unsigned release build
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+      - name: Merged release manifest has no network permissions
+        run: |
+          manifest=$(find app/build/intermediates -path '*merged_manifest*' -path '*elease*' -name AndroidManifest.xml | head -n 1)
+          if [ -z "$manifest" ]; then
+            echo "merged release manifest not found" >&2
+            exit 1
+          fi
+          scripts/check-manifest.sh "$manifest"
