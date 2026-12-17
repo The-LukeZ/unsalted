@@ -33,3 +33,23 @@ internal fun barStyle(darkTheme: Boolean, playerBehind: Boolean): SystemBarStyle
     } else {
         SystemBarStyle.dark(Color.TRANSPARENT)
     }
+
+/** Which system bars have the dark player behind them, so their icons must be light. */
+data class BarsOverPlayer(val statusBar: Boolean, val navigationBar: Boolean)
+
+/**
+ * The bars over the player. The queue follows the theme, so in a light theme it is light and covers both bars: their
+ * icons must then be dark, as if no player were there. Otherwise the status bar is over the expanded player, and the
+ * navigation bar is over it too, or under the docked mini-player ([dockCoversNavigationBar]).
+ */
+internal fun barsOverPlayer(
+    expanded: Boolean,
+    showQueue: Boolean,
+    lightTheme: Boolean,
+    dockCoversNavigationBar: Boolean,
+): BarsOverPlayer =
+    if (expanded && showQueue && lightTheme) {
+        BarsOverPlayer(statusBar = false, navigationBar = false)
+    } else {
+        BarsOverPlayer(statusBar = expanded, navigationBar = expanded || dockCoversNavigationBar)
+    }
