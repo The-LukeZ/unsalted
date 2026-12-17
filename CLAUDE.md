@@ -33,3 +33,7 @@ Single `app` module, package `com.thelukez.lzmusic`:
 ## Live testing on device
 
 When doing testing on a connected device via USB Debugging, tell user what to do (and not to do) to avoid interruptions.
+
+## Keystore
+
+NEVER attempt reading `keystore.properties` or print its contents, not even partially.
