@@ -19,6 +19,7 @@ import com.thelukez.lzmusic.domain.settings.ThemeMode
 import com.thelukez.lzmusic.playback.PlayerConnection
 import com.thelukez.lzmusic.ui.LZMusicApp
 import com.thelukez.lzmusic.ui.components.LocalArtworkVersions
+import com.thelukez.lzmusic.ui.support.TipPromptHost
 import com.thelukez.lzmusic.ui.theme.LZMusicTheme
 import com.thelukez.lzmusic.ui.theme.LocalPlayerBehindBars
 import com.thelukez.lzmusic.ui.theme.PlayerBehindBars
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
             AppearanceGate(settings) {
                 CompositionLocalProvider(LocalArtworkVersions provides artworkVersions.versions) {
                     LZMusicApp()
+                    TipPromptHost(settings)
                 }
             }
         }

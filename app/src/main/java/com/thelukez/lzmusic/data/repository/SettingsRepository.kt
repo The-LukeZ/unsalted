@@ -11,7 +11,9 @@ import com.thelukez.lzmusic.data.mediastore.LibraryFilter
 import com.thelukez.lzmusic.domain.LibraryTab
 import com.thelukez.lzmusic.domain.LibraryTabOrder
 import com.thelukez.lzmusic.domain.settings.Appearance
+import com.thelukez.lzmusic.domain.settings.TIP_PROMPT_INTERVAL_MS
 import com.thelukez.lzmusic.domain.settings.ThemeMode
+import com.thelukez.lzmusic.domain.settings.shouldShowTipPrompt
 import com.thelukez.lzmusic.domain.sort.AlbumSortField
 import com.thelukez.lzmusic.domain.sort.ArtistSortField
 import com.thelukez.lzmusic.domain.sort.PlaylistSortField
@@ -19,6 +21,7 @@ import com.thelukez.lzmusic.domain.sort.SongSortField
 import com.thelukez.lzmusic.domain.sort.SortOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -84,6 +87,15 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[USE_WALLPAPER_COLORS] = enabled }
     }
 
+    /** Whether the monthly tip prompt is due now; [installedMs] is `PackageInfo.firstInstallTime`. */
+    suspend fun tipPromptDue(nowMs: Long, installedMs: Long): Boolean =
+        shouldShowTipPrompt(nowMs, installedMs, dataStore.data.first()[TIP_LAST_SHOWN_MS])
+
+    /** Records that the user answered the tip prompt, so the next one waits [TIP_PROMPT_INTERVAL_MS]. */
+    suspend fun markTipPromptShown(nowMs: Long) {
+        dataStore.edit { it[TIP_LAST_SHOWN_MS] = nowMs }
+    }
+
     private inline fun <reified F : Enum<F>> sortFlow(key: Preferences.Key<String>): Flow<SortOrder<F>> =
         dataStore.data.map { parseSort<F>(it[key]) }.distinctUntilChanged()
 
@@ -108,6 +120,9 @@ class SettingsRepository @Inject constructor(
 
         /** Comma-separated [LibraryTab] names, for example "Playlists,Albums,Artists,Folders". */
         val LIBRARY_TAB_ORDER = stringPreferencesKey("library_tab_order")
+
+        /** Epoch millis of the last answered tip prompt. */
+        val TIP_LAST_SHOWN_MS = longPreferencesKey("tip_last_shown_ms")
 
         /**
          * Reads "<Field>:asc" or "<Field>:desc"; anything else gives the first field, ascending. The stored

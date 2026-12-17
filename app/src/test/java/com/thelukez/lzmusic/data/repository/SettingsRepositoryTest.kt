@@ -3,6 +3,7 @@ package com.thelukez.lzmusic.data.repository
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.thelukez.lzmusic.data.mediastore.LibraryFilter
 import com.thelukez.lzmusic.domain.LibraryTab
@@ -155,5 +156,22 @@ class SettingsRepositoryTest {
         val dataStore = dataStore()
         dataStore.edit { it[stringPreferencesKey("theme_mode")] = "Purple" }
         assertEquals(ThemeMode.Dark, SettingsRepository(dataStore).appearance.first().themeMode)
+    }
+
+    @Test fun notDueBeforeAWeekAfterInstall() = runTest {
+        val repo = repo()
+        val day = 24L * 60 * 60 * 1000
+        assertEquals(false, repo.tipPromptDue(nowMs = 6 * day, installedMs = 0L))
+        assertEquals(true, repo.tipPromptDue(nowMs = 7 * day, installedMs = 0L))
+    }
+
+    @Test fun dueAfterAWeekThenNotDueForThirtyDaysAfterMarkShown() = runTest {
+        val dataStore = dataStore()
+        val repo = SettingsRepository(dataStore)
+        val day = 24L * 60 * 60 * 1000
+        repo.markTipPromptShown(8 * day)
+        assertEquals(8 * day, dataStore.data.first()[longPreferencesKey("tip_last_shown_ms")])
+        assertEquals(false, repo.tipPromptDue(nowMs = 37 * day, installedMs = 0L))
+        assertEquals(true, repo.tipPromptDue(nowMs = 38 * day, installedMs = 0L))
     }
 }

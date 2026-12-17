@@ -29,6 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -38,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.lzmusic.R
 import com.thelukez.lzmusic.domain.settings.ThemeMode
 import com.thelukez.lzmusic.ui.library.TabOrderDialog
+import com.thelukez.lzmusic.ui.support.openSupportPage
 
 /** App settings: appearance, then the library (what it holds, tab order, rescan). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,6 +52,8 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showTabOrder by rememberSaveable { mutableStateOf(false) }
     var showFolderPicker by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
 
     Scaffold(
         topBar = {
@@ -154,6 +159,14 @@ fun SettingsScreen(
                     modifier = Modifier
                         .alpha(if (idle) 1f else 0.38f)
                         .clickable(enabled = idle, onClick = viewModel::rescan),
+                )
+            }
+            item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_support)) },
+                    supportingContent = { Text(stringResource(R.string.settings_support_summary)) },
+                    modifier = Modifier.clickable { openSupportPage(uriHandler, context) },
                 )
             }
         }
