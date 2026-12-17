@@ -12,7 +12,7 @@ In this order:
 2. Fix the light-theme queue bug (system bar icons almost invisible, see "Bugs to fix").
 3. Release signing: create a keystore (kept out of git), add a `signingConfig` for the release build type.
 4. Build the release variant and install it on the phone.
-5. Release-build phone checks: the car test (ID3 tags and the equalizer, see "Phone checks not done yet") and the song list scroll after a cold start.
+5. Implement release and update workflow: Automated runs, semi-automated releases (needs its own plan)
 6. Phone checks that still count for the release: restore after a reboot, and Bluetooth or car resume after a reboot.
 7. Check `backup_rules` and `data_extraction_rules` for the Room database and DataStore, since `allowBackup` is on.
 8. Add a LICENSE and read the JAudioTagger license terms (LGPL) before distributing.
