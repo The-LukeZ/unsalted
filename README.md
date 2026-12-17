@@ -25,7 +25,6 @@ R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first)
 
 ### Bugs to fix
 
-- `QueueRowTest.accentBarIsOnTheLeftInLtr` fails in about half of the full-suite runs (blank Robolectric pixel capture; passes alone). Harden or retire the pixel probe; `QueueRowColorsTest` already covers the colors.
 - Status bar icon switch uses the 0.5 sheet progress, not the moment the dark sheet reaches the bar, and the first frame after rotation or a first song load uses the theme style (short flicker).
 - Playing a song from the notification or a Bluetooth button while its tags are being saved still restarts the preparation (in-app play waits).
 - After removing a cover, the per-song fallback thumbnail from Android may stay stale for a while (unverified).
