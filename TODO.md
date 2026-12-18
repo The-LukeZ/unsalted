@@ -4,7 +4,7 @@ Open work. Remove an item when it is fixed.
 
 ## Before the first release
 
-1. Phone checks that still count: restore after a reboot, and Bluetooth or car resume after a reboot.
+Nothing blocking. The reboot restore and Bluetooth or car resume checks (see Phone checks below) are tested together with the first release.
 
 R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first, see Cleanups).
 
