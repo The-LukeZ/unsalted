@@ -35,3 +35,12 @@ jobs:
           scripts/check-manifest.sh "$manifest"
       - name: Unit tests and lint
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: test-reports
+          path: |
+            app/build/reports/tests
+            app/build/test-results
+          retention-days: 7
