@@ -23,8 +23,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Unit tests, lint, unsigned release build
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+      - name: Unsigned release build
+        run: ./gradlew :app:assembleRelease
       - name: Merged release manifest has no network permissions
         run: |
           manifest=$(find app/build/intermediates -path '*merged_manifest*' -path '*elease*' -name AndroidManifest.xml | head -n 1)
@@ -33,3 +33,5 @@ jobs:
             exit 1
           fi
           scripts/check-manifest.sh "$manifest"
+      - name: Unit tests and lint
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug
