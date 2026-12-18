@@ -127,7 +127,8 @@ class ShufflingPlayer(
                     "hashCode" -> System.identityHashCode(proxy)
                     else -> "ShufflingPlayer.augmentedListener($target)"
                 }
-                method.name == "onAvailableCommandsChanged" -> target.onAvailableCommandsChanged(availableCommands)
+                method.name == "onAvailableCommandsChanged" && args?.singleOrNull() is Player.Commands ->
+                    target.onAvailableCommandsChanged(availableCommands)
                 else -> try {
                     method.invoke(target, *(args ?: emptyArray()))
                 } catch (e: InvocationTargetException) {

@@ -1,5 +1,7 @@
 # Unsalted
 
+![Unsalted: a local music player for Android](.github/social-preview.png)
+
 A local music player for Android. It plays the music already on your phone, edits tags safely, and has no network access.
 
 ## Features

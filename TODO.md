@@ -2,14 +2,9 @@
 
 Open work. Remove an item when it is fixed.
 
-## Before the first release
-
-Nothing blocking. The reboot restore and Bluetooth or car resume checks (see Phone checks below) are tested together with the first release.
-
-R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first, see Cleanups).
-
 ## Next
 
+- R8 is on for release builds but not tested on the phone yet. Check the release APK: playback and the `ShufflingPlayer` proxy (repeat one, next at the last song), library sync (Room), tag editing and cover art, Hilt start-up.
 - Crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song. Needs its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
 - Wear OS verification as its own plan (spec: `.superpowers/specs/2026-12-16-unsalted-wear-verification-design.md`, not yet approved).
 - Google Play: needs its own plan (closed testing first, research the requirements).
@@ -42,7 +37,6 @@ R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first,
 - Share from the Now Playing sheet still reads the MIME type with `contentResolver.getType` (a main-thread MediaStore call), because `QueueItem` carries no MIME type.
 - `QueueViewModel` seeds favorites with an empty set; give `FavoritesRepository` a `StateFlow` of ids (`favoriteIds` is a plain `Flow`, so this needs a repository API change).
 - About 90 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
-- `ShufflingPlayer` matches `onAvailableCommandsChanged` by `method.name`; match on `args?.singleOrNull() is Player.Commands` before enabling R8.
 - Lower minSdk than 33 needs a `READ_EXTERNAL_STORAGE` branch in `AudioPermission.kt`.
 - Tests to add: a real-ExoPlayer test that `seekToNextMediaItem` reports SEEK, `ErrorSkipPolicy` clearing on Stop, `EditRecovery` with a throwing `hasRow`, grab-stops-settle and mouse wheel on the new player touch chains, `AppearanceGate` applying the bar style, a text-on-surfaceContainer pair in `ThemeContrastTest`, `PlayCountTrackerTest` with separate scopes, tab-order Move up/down actions.
 - Possible splits: `QueueScreen.kt` drag tracker into `QueueDrag.kt`, the pointer and settle code of `SheetNestedScroll.kt` into `SheetGestures.kt`.
