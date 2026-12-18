@@ -183,6 +183,10 @@
     <string name="settings_rescanning">Scanning your music</string>
     <string name="settings_support">Support Unsalted</string>
     <string name="settings_support_summary">Leave a tip on Ko-fi</string>
+    <string name="settings_licenses">Open source licenses</string>
+    <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
+    <string name="licenses_title">Open source licenses</string>
+    <string name="licenses_load_failed">Could not load the license texts</string>
     <string name="no_browser">No browser found</string>
     <string name="tip_prompt_title">Enjoying Unsalted?</string>
     <string name="tip_prompt_body">Unsalted is free. If you like it, you can leave a tip on Ko-fi.</string>

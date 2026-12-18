@@ -42,11 +42,12 @@ import com.thelukez.unsalted.domain.settings.ThemeMode
 import com.thelukez.unsalted.ui.library.TabOrderDialog
 import com.thelukez.unsalted.ui.support.openSupportPage
 
-/** App settings: appearance, then the library (what it holds, tab order, rescan). */
+/** App settings: appearance, then the library (what it holds, tab order, rescan), then support and licenses. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenLicenses: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -167,6 +168,13 @@ fun SettingsScreen(
                     headlineContent = { Text(stringResource(R.string.settings_support)) },
                     supportingContent = { Text(stringResource(R.string.settings_support_summary)) },
                     modifier = Modifier.clickable { openSupportPage(uriHandler, context) },
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_licenses)) },
+                    supportingContent = { Text(stringResource(R.string.settings_licenses_summary)) },
+                    modifier = Modifier.clickable(onClick = onOpenLicenses),
                 )
             }
         }

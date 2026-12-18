@@ -27,6 +27,9 @@ data object SearchRoute : NavKey
 @Serializable
 data object SettingsRoute : NavKey
 
+@Serializable
+data object LicensesRoute : NavKey
+
 /** The tag editor; [draftKey] points at the selected song IDs in [com.thelukez.unsalted.ui.tags.TagEditDrafts]. */
 @Serializable
 data class TagEditorRoute(val draftKey: Long) : NavKey

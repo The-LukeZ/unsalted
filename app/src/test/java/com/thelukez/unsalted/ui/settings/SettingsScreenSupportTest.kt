@@ -35,7 +35,7 @@ class SettingsScreenSupportTest {
         val vm = SettingsViewModel(SettingsRepository(InMemoryPreferencesDataStore()), FakeLibraryRepository())
         compose.setContent {
             CompositionLocalProvider(LocalUriHandler provides handler) {
-                UnsaltedTheme { SettingsScreen(onBack = {}, viewModel = vm) }
+                UnsaltedTheme { SettingsScreen(onBack = {}, onOpenLicenses = {}, viewModel = vm) }
             }
         }
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Support Unsalted"))

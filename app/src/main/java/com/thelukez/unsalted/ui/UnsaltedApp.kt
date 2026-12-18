@@ -39,10 +39,12 @@ import com.thelukez.unsalted.ui.detail.AlbumDetailScreen
 import com.thelukez.unsalted.ui.detail.ArtistDetailScreen
 import com.thelukez.unsalted.ui.detail.FolderScreen
 import com.thelukez.unsalted.ui.library.LibraryScreen
+import com.thelukez.unsalted.ui.licenses.LicensesScreen
 import com.thelukez.unsalted.ui.navigation.AlbumRoute
 import com.thelukez.unsalted.ui.navigation.ArtistRoute
 import com.thelukez.unsalted.ui.navigation.FolderRoute
 import com.thelukez.unsalted.ui.navigation.LibraryRoute
+import com.thelukez.unsalted.ui.navigation.LicensesRoute
 import com.thelukez.unsalted.ui.navigation.PlaylistRoute
 import com.thelukez.unsalted.ui.navigation.SearchRoute
 import com.thelukez.unsalted.ui.navigation.SettingsRoute
@@ -160,7 +162,15 @@ private fun LibraryNavDisplay(backStack: NavBackStack<NavKey>) {
                     }
                     entry<SettingsRoute> {
                         AbovePlayer(bottomInset::value) {
-                            SettingsScreen(onBack = { backStack.popIfTop(SettingsRoute) })
+                            SettingsScreen(
+                                onBack = { backStack.popIfTop(SettingsRoute) },
+                                onOpenLicenses = { backStack.add(LicensesRoute) },
+                            )
+                        }
+                    }
+                    entry<LicensesRoute> {
+                        AbovePlayer(bottomInset::value) {
+                            LicensesScreen(onBack = { backStack.popIfTop(LicensesRoute) })
                         }
                     }
                     entry<AlbumRoute> { route ->

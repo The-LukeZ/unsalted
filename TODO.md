@@ -5,8 +5,6 @@ Open work. Remove an item when it is fixed.
 ## Before the first release
 
 1. Phone checks that still count: restore after a reboot, and Bluetooth or car resume after a reboot.
-2. LGPL 2.1 section 6 for JAudioTagger: ship the LGPL 2.1 text and the JAudioTagger notice with the APK (a licenses file plus a Settings row).
-3. Dry-run the `Release` workflow with a test tag, then delete the test release and tag.
 
 R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first, see Cleanups).
 

@@ -1,0 +1,13 @@
+JAudioTagger 3.0.1
+
+Unsalted uses JAudioTagger (net.jthink:jaudiotagger) to read and write audio tags.
+
+Authors and copyright: JAudioTagger is maintained by Paul Taylor (jthink.net). Its source files carry copyright notices of several authors, including Raphael Slinckx (Entagged, 2003-2005) and Christian Laireiter (2003-2005). See the library source for the full list.
+
+License: GNU Lesser General Public License, version 2.1 or (at your option) any later version. The full text of version 2.1 is shown below.
+
+Source code: https://bitbucket.org/ijabz/jaudiotagger/src/v3.0.1/ (tag v3.0.1, also available as jaudiotagger-3.0.1-sources.jar on Maven Central)
+
+Project: https://bitbucket.org/ijabz/jaudiotagger
+
+Unsalted links JAudioTagger as an unmodified library. You may replace it with a modified version of the library. Unsalted is open source: the source code and build instructions are at https://github.com/The-LukeZ/unsalted, so you can rebuild the app with your own version of JAudioTagger. The license of Unsalted itself does not change the terms under which JAudioTagger is licensed to you.

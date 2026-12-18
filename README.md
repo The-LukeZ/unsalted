@@ -56,4 +56,4 @@ Open work and known bugs are tracked in [TODO.md](TODO.md).
 
 ## License
 
-PolyForm Noncommercial 1.0.0 (source-available, free for noncommercial use). See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the third-party components.
+PolyForm Noncommercial 1.0.0 (source-available, free for noncommercial use). See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the third-party components. The app shows the same notice and the LGPL 2.1 text for JAudioTagger under Settings, Open source licenses.
