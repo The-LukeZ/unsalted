@@ -12,7 +12,7 @@ Use current stable versions of libraries and tooling (check Maven before adding 
 
 ## Layout
 
-Single `app` module, package `com.thelukez.lzmusic`:
+Single `app` module, package `com.thelukez.unsalted`:
 
 - `ui/` Compose screens and ViewModels (`player`, `library`, `settings`, `theme`, `components`, ...)
 - `domain/` models and pure logic

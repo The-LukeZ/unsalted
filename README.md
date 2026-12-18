@@ -1,6 +1,6 @@
 # Unsalted
 
-Unsalted is an Android music player (code name LZMusic; the Kotlin package is still `com.thelukez.lzmusic`). Milestones M1 to M10 are done (Plans 1 to 6). Debug build only so far.
+Unsalted is an Android music player (the Kotlin package is `com.thelukez.unsalted`). Milestones M1 to M10 are done (Plans 1 to 6). Debug build only so far.
 
 License: PolyForm Noncommercial 1.0.0 (source-available, free for noncommercial use), see LICENSE and NOTICE.
 
@@ -21,7 +21,7 @@ R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first)
 ### Next
 
 - Add a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song. Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
-- Wear OS verification as its own plan (spec: `.superpowers/specs/2026-12-16-lzmusic-wear-verification-design.md`, not yet approved).
+- Wear OS verification as its own plan (spec: `.superpowers/specs/2026-12-16-unsalted-wear-verification-design.md`, not yet approved).
 
 ### Bugs to fix
 

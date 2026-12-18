@@ -2,7 +2,7 @@
 <!--
    The tag-edit journal and its backups name MediaStore IDs and absolute paths of one device. Restored on
    another device they could overwrite an unrelated song, and one large backup can fail the whole cloud backup.
-   The Room database (lzmusic.db) is excluded for the same reason: favorites, playlists and play counts are
+   The Room database (unsalted.db) is excluded for the same reason: favorites, playlists and play counts are
    keyed by MediaStore song ids, which differ per device. The app rebuilds the library with a full sync.
    See https://developer.android.com/about/versions/12/backup-restore#xml-changes
 -->
@@ -10,15 +10,15 @@
     <cloud-backup>
         <exclude domain="file" path="tag-journal" />
         <exclude domain="file" path="tag-backups" />
-        <exclude domain="database" path="lzmusic.db" />
-        <exclude domain="database" path="lzmusic.db-wal" />
-        <exclude domain="database" path="lzmusic.db-shm" />
+        <exclude domain="database" path="unsalted.db" />
+        <exclude domain="database" path="unsalted.db-wal" />
+        <exclude domain="database" path="unsalted.db-shm" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="tag-journal" />
         <exclude domain="file" path="tag-backups" />
-        <exclude domain="database" path="lzmusic.db" />
-        <exclude domain="database" path="lzmusic.db-wal" />
-        <exclude domain="database" path="lzmusic.db-shm" />
+        <exclude domain="database" path="unsalted.db" />
+        <exclude domain="database" path="unsalted.db-wal" />
+        <exclude domain="database" path="unsalted.db-shm" />
     </device-transfer>
 </data-extraction-rules>
