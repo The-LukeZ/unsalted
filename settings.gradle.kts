@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "LZMusic"
+rootProject.name = "Unsalted"
 include(":app")

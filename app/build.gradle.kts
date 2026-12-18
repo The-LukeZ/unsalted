@@ -44,7 +44,7 @@ val hasReleaseSigning = listOf(
 ).all { it != null }
 
 android {
-    namespace = "com.thelukez.lzmusic"
+    namespace = "com.thelukez.unsalted"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }

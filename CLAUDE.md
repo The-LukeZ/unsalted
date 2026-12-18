@@ -1,4 +1,4 @@
-Superpowers stuff (specs and plans) goes in the respective directories in `.superpowers/` instead of `.docs/`. The directory is git-ignored (local only). Delete finished plans, and the `.superpowers/sdd/` workspace of a finished run; open work lives in the README TODO.
+Superpowers stuff (specs and plans) goes in the respective directories in `.superpowers/` instead of `.docs/`. The directory is git-ignored (local only). Delete finished plans, and the `.superpowers/sdd/` workspace of a finished run; open work lives in `TODO.md`.
 
 ## Build
 
@@ -12,7 +12,7 @@ Use current stable versions of libraries and tooling (check Maven before adding 
 
 ## Layout
 
-Single `app` module, package `com.thelukez.lzmusic`:
+Single `app` module, package `com.thelukez.unsalted`:
 
 - `ui/` Compose screens and ViewModels (`player`, `library`, `settings`, `theme`, `components`, ...)
 - `domain/` models and pure logic
@@ -28,7 +28,7 @@ Single `app` module, package `com.thelukez.lzmusic`:
 - Tag writes go only through the safe-write flow.
 - Plans are split per milestone group in `.superpowers/plans/`.
 - A full-size overlay must not carry `pointerInput` or `clickable` unless it is meant to block touches: it hides everything below it from hit testing (this broke the whole app once, see `PlayerLayer`).
-- README: remove an item when you fix it; open work lives in the TODO section. No per-plan feature lists.
+- `TODO.md`: remove an item when you fix it; open work lives there, not in the README. The README is for readers (what it is, install, build, release), no logs or per-plan feature lists.
 
 ## Live testing on device
 

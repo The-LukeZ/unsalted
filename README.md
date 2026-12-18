@@ -1,72 +1,59 @@
 # Unsalted
 
-Unsalted is an Android music player (code name LZMusic; the Kotlin package is still `com.thelukez.lzmusic`). Milestones M1 to M10 are done (Plans 1 to 6). Debug build only so far.
+A local music player for Android. It plays the music already on your phone, edits tags safely, and has no network access.
 
-License: PolyForm Noncommercial 1.0.0 (source-available, free for noncommercial use), see LICENSE and NOTICE.
+## Features
 
-## TODO
+- Library by songs, albums, artists, folders and playlists, with search and sorting. Tab order is yours to change.
+- Now Playing sheet with album-based colors, a queue you can reorder, shuffle and repeat modes, and a sleep timer (minutes or end of track).
+- Favorites, playlists and play counts, kept in an on-device database.
+- Tag editor: title, artist, album, album artist, track, disc, year, genre and cover art. Writes go through a safe flow that keeps a backup and verifies the result.
+- Media notification, Bluetooth and car controls, and resume after a restart.
+- System equalizer support, light and dark theme, optional wallpaper colors.
+- No network permission. The merged release manifest is checked in CI to make sure it stays that way.
 
-### Before the first release
+## Requirements
 
-In this order:
+Android 13 (API 33) or newer. The app asks for the audio permission to read your library.
 
-1. Release signing: create a keystore (kept out of git), add a `signingConfig` for the release build type.
-2. Build the release variant and install it on the phone.
-3. Implement release and update workflow: Automated runs, semi-automated releases (needs its own plan)
-4. Phone checks that still count for the release: restore after a reboot, and Bluetooth or car resume after a reboot.
-5. LGPL 2.1 section 6 for JAudioTagger: ship the LGPL 2.1 text and the JAudioTagger notice with the APK (a licenses file plus a Settings row).
+## Install
 
-R8 stays off for the first release (fix the `ShufflingPlayer` proxy match first).
+Download the signed APK from the [Releases page](https://github.com/The-LukeZ/unsalted/releases) and open it on the phone. Android asks once to allow installs from the browser or file manager you used.
 
-### Next
+## Build from source
 
-- Add a crossfade duration setting (number of seconds): start the next song early by that duration. If playback stops during a crossfade, treat the outgoing song as complete so resume plays only the incoming song. Deferred to its own plan: a real crossfade needs a second player instance (session, queue saving, play counts and the equalizer all assume one).
-- Wear OS verification as its own plan (spec: `.superpowers/specs/2026-12-16-lzmusic-wear-verification-design.md`, not yet approved).
+Needs JDK 21 and the Android SDK (set `sdk.dir` in `local.properties`).
 
-### Bugs to fix
+```
+./gradlew :app:assembleDebug         # debug APK
+./gradlew :app:testDebugUnitTest     # unit tests (JVM + Robolectric)
+./gradlew :app:lintDebug
+```
 
-- Status bar icon switch uses the 0.5 sheet progress, not the moment the dark sheet reaches the bar, and the first frame after rotation or a first song load uses the theme style (short flicker).
-- Playing a song from the notification or a Bluetooth button while its tags are being saved still restarts the preparation (in-app play waits).
-- After removing a cover, the per-song fallback thumbnail from Android may stay stale for a while (unverified).
-- Once All songs took a couple of seconds to open and froze the UI. It did not reproduce (only a ~0.5 s frame drop at cold start in a debug build). Watch for it.
-- Queue screen: the highlight may jump during a drag.
-- Known limitations below that are really bugs: the sheet staying slightly open, light-theme contrast, the Settings flicker.
+The project is a single `app` module. Room is the UI's only data source, MediaStore only feeds the library sync, and the UI reaches the player only through `PlayerConnection`.
 
-### Phone checks not done yet
+## Releasing
 
-- Largest font size on Settings, the song options sheet and the sleep timer.
-- Restore after a reboot, and Bluetooth or car resume after a reboot. A dropped Bluetooth resume puts shuffle and repeat back and does not skip the start restore (unit-tested only).
-- Car test: ID3 tags edited with the tag editor read correctly in the car; the equalizer stays applied across connect, skip and reconnect without opening its screen.
-- Song list scroll after a cold start in a release build (the song list may stutter briefly after a cold start in the debug build, each row reads its file's cover).
-- System bar icons with Now Playing expanded in the light theme, and with the options and sleep timer sheets open.
-- `queueEntries()` is recomputed on every timeline change on the main thread; not measured on 10k-song queues.
+Releases are cut from a green `main`.
 
-### Small cleanups and test gaps
+1. `git tag vX.Y.Z` and `git push origin vX.Y.Z`. The tag is the only version input: `v1.2.3` becomes versionName `1.2.3` and versionCode `10203` (minor and patch stay at 99 or below).
+2. The `Release` workflow builds and signs the APK and AAB, checks the signature and the manifest, and creates a **draft** GitHub release with generated notes. A suffix such as `v1.2.3-rc1` makes it a pre-release.
+3. Open the draft, check the APK name (`unsalted-X.Y.Z.apk`) and the notes, then publish.
 
-- Share from the Now Playing sheet still reads the MIME type with `contentResolver.getType` (a main-thread MediaStore call), because `QueueItem` carries no MIME type.
-- `QueueViewModel` seeds favorites with an empty set; give `FavoritesRepository` a `StateFlow` of ids.
-- About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
-- `ShufflingPlayer` matches `onAvailableCommandsChanged` by `method.name`; match on `args?.singleOrNull() is Player.Commands` before enabling R8.
-- Tests to add: a real-ExoPlayer test that `seekToNextMediaItem` reports SEEK, `ErrorSkipPolicy` clearing on Stop, `EditRecovery` with a throwing `hasRow`, grab-stops-settle and mouse wheel on the new player touch chains, `AppearanceGate` applying the bar style, a text-on-surfaceContainer pair in `ThemeContrastTest`, `PlayCountTrackerTest` with separate scopes, tab-order Move up/down actions.
-- Possible splits: `QueueScreen.kt` drag tracker into `QueueDrag.kt`, the pointer and settle code of `SheetNestedScroll.kt` into `SheetGestures.kt`.
-- Sync: `LibrarySyncer` depends on `TagEditCoordinator` only for `rescanTimeoutMs` (move it next to `MediaRescanner`); the sync lock can be held up to 30 s on a hung scanner.
-- Tag edit: the backup sweep matches by normalized absolute path; a verified write with a failed journal close leaves Room stale until the next sync; an INFO year with a full date rejects the edit (fails safe).
+Signing needs four repository secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`. For local release builds, put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in a git-ignored `keystore.properties`.
+
+The keystore and its passwords live outside git, with two backups. Losing the keystore means installed copies can never be updated. Do not upload to Google Play before the keystore is chosen as the app signing key.
 
 ## Known limitations
 
-By design or not worth fixing now.
-
-- OGG files are not editable (JAudioTagger cannot write them). AAC and Opus are not supported either.
-- Songs show their own embedded cover. Album views (grid, header, album search results, playlist tiles) show the album cover from MediaStore, not per-song covers, and may still show the old cover after a cover edit.
+- OGG files cannot be edited (the tag library cannot write them). AAC and Opus are not supported.
+- Album views show the album cover from MediaStore, so they may show an old cover after a cover edit. Songs show their own embedded cover.
 - Other apps (for example Xiaomi Music) may show old tags until they rescan their own library.
-- The queue screen, the song options sheet and the sleep timer sheet follow the theme (light in the light theme). Only Now Playing stays dark.
-- Sheet animations started in code (back collapse, tap on the mini-player) and foundation flings are not owned by the sheet settler, so a grab during them may still jitter.
-- A trackpad two-finger scroll may not register as a mouse wheel, so it can still pull the sheet at the top.
-- About 220 lines over 120 characters remain, outside `playback/`, `ui/player/` and `ui/components/`.
-- `QueueViewModel` seeds favorites with an empty set (`FavoritesRepository.favoriteIds` is a plain `Flow`, so the current value needs a repository API change).
-- Debug build only so far: there is no release signing yet.
-- minSdk is 33: the app requests `READ_MEDIA_AUDIO`, which exists from API 33. Below that the request is always denied, so the library would never load. Lower levels need a `READ_EXTERNAL_STORAGE` branch in `AudioPermission.kt`.
-- The sheet can stay slightly open after a grab during a settle followed by a horizontal drag (seek bar or queue row swipe); the next vertical drag settles it.
-- In the light theme, primary and tertiary text on surfaceContainer has a contrast of about 4.0 to 4.3, below WCAG AA (4.5).
-- Settings shows the default values (Dark, 30 s) for one frame before the stored ones load.
-- The proxy match by `method.name` in `ShufflingPlayer` is latent while R8 is off. Fix it (match on `args?.singleOrNull() is Player.Commands`) before enabling R8.
+- Below Android 13 the audio permission does not exist, so the library would never load.
+- In the light theme, primary and tertiary text on some surfaces has a contrast of about 4.0 to 4.3, below WCAG AA (4.5).
+
+Open work and known bugs are tracked in [TODO.md](TODO.md).
+
+## License
+
+PolyForm Noncommercial 1.0.0 (source-available, free for noncommercial use). See [LICENSE](LICENSE) and [NOTICE](NOTICE) for the third-party components.
