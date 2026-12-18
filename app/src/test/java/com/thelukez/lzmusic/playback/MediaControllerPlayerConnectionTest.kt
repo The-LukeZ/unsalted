@@ -59,7 +59,13 @@ class MediaControllerPlayerConnectionTest {
 
     @Before fun setUp() {
         player = ShufflingPlayer(
-            ExoPlayer.Builder(context).setMediaSourceFactory(FakeMediaSourceFactory()).build(),
+            ExoPlayer.Builder(context)
+                .setMediaSourceFactory(FakeMediaSourceFactory())
+                // The tests move Robolectric's fake clock by minutes while ExoPlayer's real playback thread runs in
+                // real time. A slow thread then looks "stuck" and the player stops with ERROR_CODE_TIMEOUT.
+                .setStuckPlayingDetectionTimeoutMs(Int.MAX_VALUE)
+                .setStuckPlayingNotEndingTimeoutMs(Int.MAX_VALUE)
+                .build(),
             Random(7),
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -325,7 +331,11 @@ class MediaControllerPlayerConnectionTest {
             settle()
         }
         player.pause()
-        assertEquals(Player.STATE_ENDED, player.playbackState)
+        assertEquals(
+            "pos ${player.currentPosition} dur ${player.duration} playWhenReady ${player.playWhenReady}",
+            Player.STATE_ENDED,
+            player.playbackState,
+        )
 
         assertEquals(null, runBlocking { connection.holdForEdit(11) })
         settle()
@@ -351,8 +361,10 @@ class MediaControllerPlayerConnectionTest {
 
         assertEquals(0, player.mediaItemCount)
         assertFalse(failing.state.value.isConnected)
-        val warnings = ShadowLog.getLogs().filter { it.type == Log.WARN }
-        assertEquals(1, warnings.size)
+        // Only this class's own tag: the setUp player's wake lock manager logs a permission WARN from its playback
+        // thread, which can land after the clear() above.
+        val warnings = ShadowLog.getLogsForTag("PlayerConnection").filter { it.type == Log.WARN }
+        assertEquals(warnings.joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }, 1, warnings.size)
         assertEquals("service refused", warnings.single().throwable?.message)
     }
 

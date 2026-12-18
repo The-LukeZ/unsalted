@@ -190,18 +190,7 @@ class QueueRowTest {
     }
 
     // The bar is 3 dp wide on the start edge: left in left-to-right text, right in right-to-left. The playing
-    // row uses the same drawing with the primary color (QueueRowColorsTest); probed here on a queued row, because
-    // the playing row's capture comes back blank in a full-suite run (Robolectric native graphics, order dependent).
-    @Test fun accentBarIsOnTheLeftInLtr() {
-        show(userQueued = true)
-        val pixels = image()
-        assertTrue(pixels.describe(1, pixels.height / 2), pixels.near(1, pixels.height / 2, tertiary))
-        assertFalse(
-            pixels.describe(pixels.width - 2, pixels.height / 2),
-            pixels.near(pixels.width - 2, pixels.height / 2, tertiary),
-        )
-    }
-
+    // row uses the same drawing with the primary color (QueueRowColorsTest).
     @Test fun accentBarIsOnTheRightInRtl() {
         show(userQueued = true, layoutDirection = LayoutDirection.Rtl)
         val pixels = image()

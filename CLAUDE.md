@@ -5,7 +5,7 @@ Superpowers stuff (specs and plans) goes in the respective directories in `.supe
 Run Gradle from PowerShell (faster than Git Bash):
 
 - Build: `.\gradlew.bat :app:assembleDebug`
-- Unit tests (JVM + Robolectric): `.\gradlew.bat :app:testDebugUnitTest` (about 1130 tests, several minutes). `QueueRowTest.accentBarIsOnTheLeftInLtr` is flaky in full runs (see README TODO).
+- Unit tests (JVM + Robolectric): `.\gradlew.bat :app:testDebugUnitTest` (about 1130 tests, several minutes).
 - Install on the connected phone: `.\gradlew.bat :app:installDebug`
 
 Use current stable versions of libraries and tooling (check Maven before adding or bumping a dependency).
@@ -33,3 +33,7 @@ Single `app` module, package `com.thelukez.lzmusic`:
 ## Live testing on device
 
 When doing testing on a connected device via USB Debugging, tell user what to do (and not to do) to avoid interruptions.
+
+## Keystore
+
+NEVER attempt reading `keystore.properties` or print its contents, not even partially.
