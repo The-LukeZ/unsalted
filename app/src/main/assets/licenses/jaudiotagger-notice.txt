@@ -10,4 +10,4 @@ Source code: https://bitbucket.org/ijabz/jaudiotagger/src/v3.0.1/ (tag v3.0.1, a
 
 Project: https://bitbucket.org/ijabz/jaudiotagger
 
-Unsalted links JAudioTagger as an unmodified library. You may replace it with a modified version of the library. Unsalted is open source: the source code and build instructions are at https://github.com/The-LukeZ/unsalted, so you can rebuild the app with your own version of JAudioTagger. The license of Unsalted itself does not change the terms under which JAudioTagger is licensed to you.
+Unsalted links JAudioTagger as an unmodified library. You may replace it with a modified version of the library. The source code of Unsalted is available, with build instructions, at https://github.com/The-LukeZ/unsalted, so you can rebuild the app with your own version of JAudioTagger. The license of Unsalted itself does not change the terms under which JAudioTagger is licensed to you.
