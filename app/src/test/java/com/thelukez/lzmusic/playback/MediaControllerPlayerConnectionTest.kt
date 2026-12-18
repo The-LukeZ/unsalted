@@ -325,7 +325,11 @@ class MediaControllerPlayerConnectionTest {
             settle()
         }
         player.pause()
-        assertEquals(Player.STATE_ENDED, player.playbackState)
+        assertEquals(
+            "pos ${player.currentPosition} dur ${player.duration} playWhenReady ${player.playWhenReady}",
+            Player.STATE_ENDED,
+            player.playbackState,
+        )
 
         assertEquals(null, runBlocking { connection.holdForEdit(11) })
         settle()
@@ -352,7 +356,7 @@ class MediaControllerPlayerConnectionTest {
         assertEquals(0, player.mediaItemCount)
         assertFalse(failing.state.value.isConnected)
         val warnings = ShadowLog.getLogs().filter { it.type == Log.WARN }
-        assertEquals(1, warnings.size)
+        assertEquals(warnings.joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }, 1, warnings.size)
         assertEquals("service refused", warnings.single().throwable?.message)
     }
 
