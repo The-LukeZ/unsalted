@@ -326,7 +326,8 @@ class MediaControllerPlayerConnectionTest {
         }
         player.pause()
         assertEquals(
-            "pos ${player.currentPosition} dur ${player.duration} playWhenReady ${player.playWhenReady}",
+            "pos ${player.currentPosition} dur ${player.duration} playWhenReady ${player.playWhenReady} " +
+                "error ${player.playerError}",
             Player.STATE_ENDED,
             player.playbackState,
         )
@@ -355,7 +356,9 @@ class MediaControllerPlayerConnectionTest {
 
         assertEquals(0, player.mediaItemCount)
         assertFalse(failing.state.value.isConnected)
-        val warnings = ShadowLog.getLogs().filter { it.type == Log.WARN }
+        // Only this class's own tag: the setUp player's wake lock manager logs a permission WARN from its playback
+        // thread, which can land after the clear() above.
+        val warnings = ShadowLog.getLogsForTag("PlayerConnection").filter { it.type == Log.WARN }
         assertEquals(warnings.joinToString("\n") { "${it.tag}: ${it.msg} ${it.throwable}" }, 1, warnings.size)
         assertEquals("service refused", warnings.single().throwable?.message)
     }
