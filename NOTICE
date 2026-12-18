@@ -16,6 +16,9 @@ Source:   https://bitbucket.org/ijabz/jaudiotagger/src/v3.0.1/ (tag v3.0.1; also
 Website:  https://bitbucket.org/ijabz/jaudiotagger
 
 Unsalted links JAudioTagger as an unmodified library to read and write audio
-tags. You may replace it with a modified version of the library: its source
-code is available at the URL above. The PolyForm Noncommercial License of
-this app does not override the LGPL for JAudioTagger.
+tags. You may replace it with a modified version of the library; its source
+code is available at the URL above, and relinking/build details are at
+[link to release/repo]. The PolyForm Noncommercial License of this app does
+not override the LGPL for JAudioTagger, and solely to the extent required by
+LGPL 2.1 Section 6, nothing in it prohibits modifying or reverse-engineering
+the combined work for debugging such a modified library.
