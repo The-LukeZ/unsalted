@@ -5,7 +5,6 @@ import android.os.Looper
 import android.util.Log
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
-import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaController
@@ -60,7 +59,13 @@ class MediaControllerPlayerConnectionTest {
 
     @Before fun setUp() {
         player = ShufflingPlayer(
-            ExoPlayer.Builder(context).setMediaSourceFactory(FakeMediaSourceFactory()).build(),
+            ExoPlayer.Builder(context)
+                .setMediaSourceFactory(FakeMediaSourceFactory())
+                // The tests move Robolectric's fake clock by minutes while ExoPlayer's real playback thread runs in
+                // real time. A slow thread then looks "stuck" and the player stops with ERROR_CODE_TIMEOUT.
+                .setStuckPlayingDetectionTimeoutMs(Int.MAX_VALUE)
+                .setStuckPlayingNotEndingTimeoutMs(Int.MAX_VALUE)
+                .build(),
             Random(7),
         )
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -317,12 +322,6 @@ class MediaControllerPlayerConnectionTest {
     /** An ended song reads nothing either: no stop, no reopen. */
     @Test fun endedCurrentSongIsNotHeld() {
         player.setMediaItems(listOf(songs[1].toMediaItem()), 0, 0)
-        val errors = mutableListOf<String>()
-        player.addListener(object : Player.Listener {
-            override fun onPlayerError(error: PlaybackException) {
-                errors += "${error.errorCodeName}: ${error.cause}"
-            }
-        })
         player.prepare()
         connect()
         settle()
@@ -333,8 +332,7 @@ class MediaControllerPlayerConnectionTest {
         }
         player.pause()
         assertEquals(
-            "pos ${player.currentPosition} dur ${player.duration} playWhenReady ${player.playWhenReady} " +
-                "errors $errors",
+            "pos ${player.currentPosition} dur ${player.duration} playWhenReady ${player.playWhenReady}",
             Player.STATE_ENDED,
             player.playbackState,
         )
