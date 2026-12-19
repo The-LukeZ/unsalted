@@ -48,6 +48,7 @@ A local-only Android music player whose merged release manifest is CI-verified t
   - Release metadata on `/download` is fetched at build time from GitHub Releases—zero client-side API rate limits and instant static HTML.
   - A GitHub Actions workflow rebuilds and deploys `web/` to Cloudflare Workers whenever a release is published or `web/**` changes on `main`.
   - No raw app screenshots are rendered on the page; UI visuals are non-interactive HTML/CSS/SVG snapshot mockups modeled after screenshots supplied by the project owner.
+  - **Visual design status**: The current visual design and styling in `web/` are temporary and not final—the whole visual aspect is planned for a full rewrite.
 
 ## Brand Commitments
 

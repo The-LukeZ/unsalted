@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-19T12:31:00.000Z",
+  "title": "Design System: Unsalted Web",
+  "extensions": {
+    "colorMeta": {
+      "espresso-bg": {
+        "role": "neutral",
+        "displayName": "Espresso Bg",
+        "canonical": "#14110e",
+        "tonalRamp": ["#0d0b09", "#14110e", "#221d18", "#352e27", "#53493f", "#817568", "#b5aa9d", "#ede8e1"]
+      },
+      "roast-elevated": {
+        "role": "neutral",
+        "displayName": "Roast Elevated",
+        "canonical": "#1c1814",
+        "tonalRamp": ["#0f0d0a", "#1c1814", "#2b251f", "#403830", "#5f5449", "#8d8073", "#bfb5aa", "#f0ebe5"]
+      },
+      "walnut-surface": {
+        "role": "neutral",
+        "displayName": "Walnut Surface",
+        "canonical": "#221d18",
+        "tonalRamp": ["#110e0b", "#221d18", "#332c24", "#494035", "#695d4f", "#968979", "#c6bcb0", "#f1ece6"]
+      },
+      "umber-high": {
+        "role": "neutral",
+        "displayName": "Umber High",
+        "canonical": "#2c2620",
+        "tonalRamp": ["#14110d", "#2c2620", "#3d352d", "#54493e", "#746759", "#a09282", "#cdc3b8", "#f3efea"]
+      },
+      "cream-text": {
+        "role": "neutral",
+        "displayName": "Cream Text",
+        "canonical": "#f6efd9",
+        "tonalRamp": ["#242014", "#3d3623", "#5c5238", "#7d704f", "#a3946d", "#c8bb96", "#e4d9be", "#f6efd9"]
+      },
+      "oat-secondary": {
+        "role": "neutral",
+        "displayName": "Oat Secondary",
+        "canonical": "#bfb59f",
+        "tonalRamp": ["#232018", "#3b362a", "#585140", "#766d58", "#978e77", "#bfb59f", "#dad3c3", "#f2efe8"]
+      },
+      "driftwood-muted": {
+        "role": "neutral",
+        "displayName": "Driftwood Muted",
+        "canonical": "#9a907d",
+        "tonalRamp": ["#211e18", "#383329", "#524b3d", "#6f6655", "#9a907d", "#b4ac9c", "#d2ccc1", "#efece7"]
+      },
+      "butter-accent": {
+        "role": "tertiary",
+        "displayName": "Butter Accent",
+        "canonical": "#f2da8a",
+        "tonalRamp": ["#2c2409", "#4a3d10", "#6e5c1b", "#967e28", "#be9f38", "#dcbf58", "#f2da8a", "#fbf1cd"]
+      },
+      "coral-primary": {
+        "role": "primary",
+        "displayName": "Coral Primary",
+        "canonical": "#ff8a65",
+        "tonalRamp": ["#331005", "#5a1e0c", "#873117", "#b84826", "#e3633c", "#ff8a65", "#ffb49c", "#ffe3da"]
+      },
+      "coral-hover": {
+        "role": "primary",
+        "displayName": "Coral Hover",
+        "canonical": "#ff9c7d",
+        "tonalRamp": ["#361206", "#5e210e", "#8c351a", "#bf4e2b", "#e86e48", "#ff9c7d", "#ffc2ae", "#ffe8e0"]
+      },
+      "on-coral-dark": {
+        "role": "primary",
+        "displayName": "On Coral Dark",
+        "canonical": "#260a02",
+        "tonalRamp": ["#140501", "#260a02", "#401407", "#5e210e", "#823218", "#aa4d2e", "#d4856a", "#f2d2c7"]
+      },
+      "sky-verified": {
+        "role": "tertiary",
+        "displayName": "Sky Verified",
+        "canonical": "#4fc3f7",
+        "tonalRamp": ["#062433", "#0b3d54", "#125c7f", "#1a7eab", "#28a2d9", "#4fc3f7", "#94dcfa", "#d9f3fe"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero product title only." },
+      "headline": { "displayName": "Headline", "purpose": "Section headings and download page title." },
+      "title": { "displayName": "Title", "purpose": "Card titles and closing call-to-action heading." },
+      "body": { "displayName": "Body", "purpose": "Feature prose, release notes, and requirements." },
+      "mono": { "displayName": "Mono", "purpose": "Android permission names and APK filename patterns." }
+    },
+    "shadows": [
+      { "name": "soft-lift", "value": "0 18px 48px rgba(0, 0, 0, 0.42)", "purpose": "Device snapshot frames and latest release card." },
+      { "name": "card-depth", "value": "0 10px 28px rgba(0, 0, 0, 0.28)", "purpose": "Verified manifest policy panel." },
+      { "name": "coral-action-glow", "value": "0 8px 24px rgba(255, 138, 101, 0.18)", "purpose": "Primary coral pill buttons." }
+    ],
+    "motion": [
+      { "name": "button-transition", "value": "160ms ease-out", "purpose": "Background, border, color, and active press on buttons." },
+      { "name": "nav-transition", "value": "140ms ease-out", "purpose": "Header link color hover transition." }
+    ],
+    "breakpoints": [
+      { "name": "desktop-split", "value": "860px" },
+      { "name": "download-info", "value": "820px" },
+      { "name": "mobile-header", "value": "600px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "High-contrast coral pill button for APK downloads and main CTAs.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#download\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v12\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M5 21h14\"/></svg><span>Download APK</span></a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.8rem 1.35rem; border-radius: 999px; background: #ff8a65; color: #260a02; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.96rem; font-weight: 650; line-height: 1.1; text-decoration: none; box-shadow: 0 8px 24px rgba(255, 138, 101, 0.18); transition: background-color 160ms ease-out, transform 160ms ease-out; } .ds-btn-primary:hover { background: #ff9c7d; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid #f2da8a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Neutral walnut pill button for secondary links like source code and release pages.",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#source\">View source</a>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 0.55rem; padding: 0.8rem 1.35rem; border-radius: 999px; background: #221d18; color: #f6efd9; border: 1px solid rgba(246, 239, 217, 0.2); font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.96rem; font-weight: 650; line-height: 1.1; text-decoration: none; transition: background-color 160ms ease-out, border-color 160ms ease-out; } .ds-btn-secondary:hover { background: #2c2620; border-color: rgba(246, 239, 217, 0.34); } .ds-btn-secondary:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible { outline: 2px solid #f2da8a; outline-offset: 3px; }"
+    },
+    {
+      "name": "Butter Pill",
+      "kind": "chip",
+      "refersTo": "pill-butter",
+      "description": "Requirement and pre-release metadata badge.",
+      "html": "<span class=\"ds-pill-butter\">Android 13+</span>",
+      "css": ".ds-pill-butter { display: inline-flex; align-items: center; padding: 0.34rem 0.78rem; border-radius: 999px; border: 1px solid rgba(242, 218, 138, 0.3); background: rgba(242, 218, 138, 0.12); color: #f2da8a; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.84rem; font-weight: 500; line-height: 1.2; }"
+    },
+    {
+      "name": "Sky Verified Pill",
+      "kind": "chip",
+      "refersTo": "pill-sky",
+      "description": "Offline and permission-absence verification badge.",
+      "html": "<span class=\"ds-pill-sky\">No network permission</span>",
+      "css": ".ds-pill-sky { display: inline-flex; align-items: center; padding: 0.34rem 0.78rem; border-radius: 999px; border: 1px solid rgba(79, 195, 247, 0.32); background: rgba(79, 195, 247, 0.12); color: #4fc3f7; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 0.84rem; font-weight: 500; line-height: 1.2; }"
+    },
+    {
+      "name": "Site Header",
+      "kind": "nav",
+      "description": "Sticky translucent header with brand mark and concise navigation.",
+      "html": "<header class=\"ds-header\"><span class=\"ds-brand\">Unsalted</span><nav class=\"ds-nav\"><a href=\"#\" aria-current=\"page\">Showcase</a><a href=\"#download\">Download</a><a href=\"#github\">GitHub</a></nav></header>",
+      "css": ".ds-header { display: flex; align-items: center; justify-content: space-between; min-height: 4.25rem; padding: 0 1.5rem; background: rgba(20, 17, 14, 0.82); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(246, 239, 217, 0.11); font-family: ui-sans-serif, system-ui, sans-serif; } .ds-brand { color: #f6efd9; font-weight: 780; font-size: 1.08rem; } .ds-nav { display: flex; gap: 1.25rem; } .ds-nav a { color: #bfb59f; text-decoration: none; font-size: 0.93rem; font-weight: 560; transition: color 140ms ease-out; } .ds-nav a:hover, .ds-nav a[aria-current='page'] { color: #f6efd9; } .ds-nav a[aria-current='page'] { text-decoration: underline; text-decoration-color: #f2da8a; text-underline-offset: 0.45em; text-decoration-thickness: 2px; }"
+    },
+    {
+      "name": "Latest Release Card",
+      "kind": "card",
+      "description": "Elevated walnut card presenting the latest static GitHub Release and APK download.",
+      "html": "<article class=\"ds-release-card\"><div><h3 class=\"ds-release-title\">v1.0.0</h3><p class=\"ds-release-meta\">Published Dec 18, 2026 · unsalted-1.0.0.apk</p></div><span class=\"ds-pill-sky\">Verified</span></article>",
+      "css": ".ds-release-card { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; padding: 1.75rem; border-radius: 24px; background: #221d18; border: 1px solid rgba(246, 239, 217, 0.2); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42); font-family: ui-sans-serif, system-ui, sans-serif; } .ds-release-title { margin: 0; color: #f6efd9; font-size: 1.4rem; font-weight: 750; font-variant-numeric: tabular-nums; } .ds-release-meta { margin: 0.4rem 0 0; color: #bfb59f; font-size: 0.92rem; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Warm Tape Deck",
+    "overview": "The current site pairs espresso-dark neutral surfaces with warm butter and cream typography, reserving soft coral for primary actions and cool sky blue for offline/verification states. The mood is calm, tactile, and restrained—reflecting a local Android music player that stays out of the way and avoids third-party network calls. Rather than loading external web fonts, analytics, or fake interactive demos, the baseline stays completely static and relies on native system typography, generous breathing room, and non-interactive HTML/CSS/SVG device snapshots.",
+    "keyCharacteristics": [
+      "Warm espresso-dark ground with soft tonal stepping across elevated panels and cards",
+      "Zero external font CDN requests; native system sans-serif and monospace stacks",
+      "High-contrast coral primary action buttons with dark espresso-maroon ink",
+      "Cool sky blue strictly reserved for offline-verification and safe-write badges",
+      "Non-interactive device snapshot frames illustrating real app screens without simulating playback"
+    ],
+    "rules": [
+      {
+        "name": "The Two-Signal Accent Rule",
+        "body": "Use butter for identity, links, and requirements, coral for primary actions, and sky blue only for verification and offline guarantees.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-External-Noise Rule",
+        "body": "Keep the site's palette self-contained and avoid decorative gradients on text.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do use tabular numerals (font-variant-numeric: tabular-nums) for versions, dates, file sizes, and durations.",
+      "Do pair primary coral buttons (#ff8a65) strictly with dark ink (#260a02) to preserve WCAG AA+ contrast.",
+      "Do keep UI snapshots clearly labeled as illustrative non-interactive mockups inside <figure>/<figcaption>.",
+      "Do honor prefers-reduced-motion on all transitions and smooth scrolling."
+    ],
+    "donts": [
+      "Don't load external font CDNs, tracking scripts, or client-side GitHub API calls.",
+      "Don't place one-sided colored border bars inside rounded cards.",
+      "Don't treat this baseline styling as locked; expect a full visual rewrite in future work.",
+      "Don't fabricate download counts, testimonials, ratings, or press quotes."
+    ]
+  }
+}
