@@ -28,7 +28,7 @@ const discordEmbed: DiscordComponentEmbedPayload = {
         components: [
           {
             type: 10,
-            content: `# **[Unsalted](${siteUrl})**\nA local music player for Android 13+ with safe tag editing and zero network access.`,
+            content: `# **[Unsalted](${siteUrl})**\nAn offline music player for Android 13+. Play the music on your phone, fix song info and cover art, with zero internet access.`,
           },
         ],
         accessory: {
@@ -67,7 +67,7 @@ const discordEmbed: DiscordComponentEmbedPayload = {
 
 <BaseLayout
   title="Unsalted — Local music player for Android"
-  description="Play the music already on your phone, edit tags safely, and stay completely offline."
+  description="Play the music already on your phone, fix song info safely, and stay completely offline."
   discordEmbed={discordEmbed}
 >
   <section class="hero-section">
@@ -84,10 +84,11 @@ const discordEmbed: DiscordComponentEmbedPayload = {
           <h1 class="hero-title">Unsalted</h1>
         </div>
 
-        <p class="hero-lead">A local music player for Android.</p>
+        <p class="hero-lead">An offline music player for Android.</p>
         <p class="hero-desc">
-          Safe tag editing, zero network access, and album-tinted playback for
-          Android 13+.
+          Play the music stored on your phone, fix song details and cover art,
+          and enjoy colors matched to your album art. Works on Android 13+ with
+          zero internet access.
         </p>
 
         <div class="primary-controls">
@@ -125,26 +126,27 @@ const discordEmbed: DiscordComponentEmbedPayload = {
         <div class="feature-copy">
           <h2 class="feature-heading">Library &amp; Playback</h2>
           <p class="feature-desc">
-            Index music straight from device storage into a fast local Room
-            database, with customizable tabs and a docked mini-player.
+            Finds the music already on your phone and keeps it fast to browse.
+            Switch between customizable tabs and control playback anytime from
+            the mini-player at the bottom.
           </p>
           <table class="spec-table">
             <tbody>
               <tr>
-                <th>Source</th>
-                <td>Local Device Storage</td>
+                <th>Music source</th>
+                <td>Files already on your phone</td>
               </tr>
               <tr>
-                <th>Tabs</th>
+                <th>Browse by</th>
                 <td>Playlists, Albums, Artists, Folders</td>
               </tr>
               <tr>
-                <th>Database</th>
-                <td>On-device Room index</td>
+                <th>Playback</th>
+                <td>No gaps between songs, crossfade, sleep timer</td>
               </tr>
               <tr>
-                <th>Playback</th>
-                <td>Gapless, Crossfade, Sleep Timer</td>
+                <th>Privacy</th>
+                <td>Completely offline — no internet access</td>
               </tr>
             </tbody>
           </table>
@@ -159,28 +161,29 @@ const discordEmbed: DiscordComponentEmbedPayload = {
           <TagEditorSnapshot />
         </div>
         <div class="feature-copy">
-          <h2 class="feature-heading">Safe Tag Editor</h2>
+          <h2 class="feature-heading">Fix Song Info &amp; Cover Art</h2>
           <p class="feature-desc">
-            Update metadata and embedded artwork directly on your audio files
-            with automatic pre-commit verification.
+            Clean up song titles, artists, albums, and cover art right inside
+            your audio files. Before saving any change, Unsalted backs up the
+            file and checks the result so nothing gets corrupted.
           </p>
           <table class="spec-table">
             <tbody>
               <tr>
-                <th>Protocol</th>
-                <td>Safe write with backup &amp; verify</td>
+                <th>Safety</th>
+                <td>Backs up &amp; checks files before saving</td>
               </tr>
               <tr>
-                <th>Fields</th>
+                <th>What you can edit</th>
                 <td>Title, Artist, Album, Year, Track, Disc, Genre</td>
               </tr>
               <tr>
-                <th>Artwork</th>
-                <td>Replace or remove embedded cover art</td>
+                <th>Cover art</th>
+                <td>Replace or remove album artwork</td>
               </tr>
               <tr>
-                <th>Formats</th>
-                <td>MP3, FLAC, M4A (tag edits)</td>
+                <th>Supported files</th>
+                <td>MP3, FLAC, M4A</td>
               </tr>
             </tbody>
           </table>
