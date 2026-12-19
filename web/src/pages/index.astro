@@ -177,7 +177,7 @@ const downloadLabel = latestStable
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
-    align-items: start;
+    align-items: stretch;
   }
 
   .module-panel {
@@ -185,8 +185,12 @@ const downloadLabel = latestStable
     flex-direction: column;
   }
 
+  .module-panel .spec-table {
+    margin-bottom: 2rem;
+  }
+
   .module-stage {
-    margin-top: 2rem;
+    margin-top: auto;
     padding-top: 1.5rem;
     border-top: 1px solid var(--metal-border);
   }
