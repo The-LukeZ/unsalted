@@ -2,24 +2,55 @@
 import { GITHUB_RELEASES_URL, GITHUB_REPO_URL } from '../lib/releases';
 ---
 
-<footer class="site-footer">
+<footer class="console-footer">
   <div class="container footer-inner">
-    <div class="footer-brand">
-      <img src="/butter-icon.png" alt="" width="22" height="22" />
-      <span>Unsalted</span>
+    <div class="brand">
+      Unsalted · Local music player for Android
     </div>
 
     <div class="footer-links">
-      <span>Android 13+</span>
-      <a href={`${GITHUB_REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">
-        PolyForm Noncommercial 1.0.0
-      </a>
-      <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-        Releases
-      </a>
-      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
-        Source on GitHub
-      </a>
+      <span class="indicator butter">Android 13+</span>
+      <a href={`${GITHUB_REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">PolyForm Noncommercial 1.0.0</a>
+      <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">Releases</a>
+      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">Source</a>
     </div>
   </div>
 </footer>
+
+<style>
+  .console-footer {
+    margin-top: auto;
+    background: rgba(24, 18, 12, 0.94);
+    border-top: 1px solid var(--metal-border);
+    padding: 1.75rem 0;
+    font-size: 0.85rem;
+    color: var(--text-engraved);
+  }
+
+  .footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .brand {
+    color: var(--text-secondary);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 1.4rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .footer-links a {
+    color: var(--text-secondary);
+  }
+
+  .footer-links a:hover {
+    color: var(--butter-gold);
+  }
+</style>

@@ -155,63 +155,9 @@ async function fetchReleases(): Promise<ReleasesPayload> {
   }
 }
 
-export interface NotesBlock {
-  type: 'heading' | 'list' | 'paragraph';
-  text?: string;
-  items?: string[];
-}
+import { marked } from 'marked';
 
-/**
- * Parses common GitHub Release Markdown (headings, bullet lists, paragraphs)
- * into plain structured blocks so release notes render safely without raw HTML injection.
- */
-export function parseReleaseNotes(markdown: string): NotesBlock[] {
-  if (!markdown.trim()) return [];
-
-  const blocks: NotesBlock[] = [];
-  const lines = markdown.replace(/\r\n/g, '\n').split('\n');
-  let listItems: string[] = [];
-
-  const flushList = () => {
-    if (listItems.length > 0) {
-      blocks.push({ type: 'list', items: listItems });
-      listItems = [];
-    }
-  };
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) {
-      flushList();
-      continue;
-    }
-
-    const headingMatch = line.match(/^#{1,4}\s+(.+)$/);
-    if (headingMatch) {
-      flushList();
-      blocks.push({ type: 'heading', text: stripInlineMarkdown(headingMatch[1]) });
-      continue;
-    }
-
-    const listMatch = line.match(/^[-*]\s+(.+)$/);
-    if (listMatch) {
-      listItems.push(stripInlineMarkdown(listMatch[1]));
-      continue;
-    }
-
-    flushList();
-    blocks.push({ type: 'paragraph', text: stripInlineMarkdown(line) });
-  }
-
-  flushList();
-  return blocks;
-}
-
-function stripInlineMarkdown(value: string): string {
-  return value
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
-    .replace(/\*([^*]+)\*/g, '$1')
-    .trim();
+export async function parseReleaseNotes(markdown: string): Promise<string> {
+  if (!markdown.trim()) return '';
+  return await marked.parse(markdown, { gfm: true });
 }

@@ -10,7 +10,7 @@ interface Props {
 
 const {
   title,
-  description = 'Unsalted is a local music player for Android with safe tag editing and verified zero network access.',
+  description = 'Unsalted is a local music player for Android with safe tag editing.',
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
@@ -26,25 +26,16 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/butter-icon.png" />
-
+    
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Unsalted" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={ogImageURL} />
-
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImageURL} />
-    <meta name="theme-color" content="#14110e" />
   </head>
   <body>
-    <a class="skip-link" href="#main">Skip to content</a>
     <Header />
-    <main id="main">
+    <main>
       <slot />
     </main>
     <Footer />

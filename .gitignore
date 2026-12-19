@@ -21,3 +21,5 @@ keystore.properties
 
 # Local tooling workspace
 /.superpowers/
+/.impeccable/
+/.agent/

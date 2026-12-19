@@ -1,9 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { getReleases, GITHUB_REPO_URL } from '../lib/releases';
 import LibrarySnapshot from '../components/snapshots/LibrarySnapshot.astro';
 import NowPlayingSnapshot from '../components/snapshots/NowPlayingSnapshot.astro';
 import TagEditorSnapshot from '../components/snapshots/TagEditorSnapshot.astro';
-import { getReleases, GITHUB_REPO_URL } from '../lib/releases';
 
 const { latestStable } = await getReleases();
 const downloadLabel = latestStable
@@ -13,376 +13,192 @@ const downloadLabel = latestStable
 
 <BaseLayout
   title="Unsalted — Local music player for Android"
-  description="Play the music already on your phone, edit tags safely, and stay completely offline. No network permissions, no account."
+  description="Play the music already on your phone, edit tags safely, and stay completely offline."
 >
-  <section class="hero">
+  <section class="hero-section">
     <div class="container hero-grid">
-      <div class="hero-copy">
-        <div class="hero-brand-mark">
-          <img src="/butter-icon.png" alt="Unsalted butter note icon" width="64" height="64" />
+      <div class="brand-module">
+        <div class="hero-brand-row">
+          <img class="hero-butter-icon" src="/butter-icon.png" alt="Unsalted app icon" width="76" height="76" />
+          <h1 class="hero-title">Unsalted</h1>
         </div>
 
-        <h1>Unsalted</h1>
-        <p class="hero-lead">
-          A local music player for Android. It plays the music already on your phone,
-          edits tags safely, and has no network access.
+        <p class="hero-lead">A local music player for Android.</p>
+        <p class="hero-desc">
+          Safe tag editing. No network access. Browse your library by album, artist, folder, or playlist with album-tinted playback.
         </p>
 
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="/download/">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 3v12" />
-              <path d="m7 10 5 5 5-5" />
-              <path d="M5 21h14" />
-            </svg>
-            <span class="tabular">{downloadLabel}</span>
+        <div class="status-pills">
+          <span class="pill">Android 13+</span>
+          <span class="pill">Zero network</span>
+          <span class="pill">Source available</span>
+        </div>
+
+        <div class="primary-controls">
+          <a class="switch-btn primary" href="/download/">
+            <span>{downloadLabel}</span>
           </a>
-          <a class="btn btn-secondary" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
-            View source
+          <a class="switch-btn" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+            <span>View Source</span>
           </a>
         </div>
-
-        <ul class="hero-meta" aria-label="Key facts">
-          <li class="pill pill-butter">Android 13+</li>
-          <li class="pill pill-sky">No network permission</li>
-          <li class="pill">Source-available</li>
-        </ul>
       </div>
 
-      <div class="hero-visual">
-        <NowPlayingSnapshot />
-      </div>
-    </div>
-  </section>
-
-  <section class="section feature-band">
-    <div class="container split">
-      <div class="split-copy">
-        <h2>Your library, organized the way you keep it</h2>
-        <p>
-          Browse by songs, albums, artists, folders, and playlists with search and sorting.
-          Reorder the tabs so the view you use most comes first.
-        </p>
-        <ul class="check-list">
-          <li>Favorites, playlists, and play counts live in an on-device database</li>
-          <li>Media notification, Bluetooth and car controls, and resume after a restart</li>
-          <li>System equalizer support, light and dark themes, and optional wallpaper colors</li>
-        </ul>
-      </div>
-      <div class="split-visual">
-        <LibrarySnapshot />
-      </div>
-    </div>
-  </section>
-
-  <section class="section">
-    <div class="container split split-reverse">
-      <div class="split-copy">
-        <h2>Edit tags without risking your files</h2>
-        <p>
-          Update title, artist, album, album artist, track, disc, year, genre, and embedded
-          cover art right on the device. Every write goes through a safe flow that keeps a
-          backup and verifies the result.
-        </p>
-        <ul class="check-list">
-          <li>Writes are backed up and checked before finalizing</li>
-          <li>Per-song embedded covers update directly inside your audio files</li>
-          <li>No cloud uploader or desktop tool needed for quick fixes</li>
-        </ul>
-      </div>
-      <div class="split-visual">
-        <TagEditorSnapshot />
-      </div>
-    </div>
-  </section>
-
-  <section class="section guarantee-section">
-    <div class="container guarantee-grid">
-      <div class="guarantee-copy">
-        <h2>Verified offline in CI</h2>
-        <p>
-          Unsalted does not ask for <code>INTERNET</code> or <code>ACCESS_NETWORK_STATE</code>.
-          Every release build runs a manifest check in CI to make sure no dependency quietly
-          adds network permissions back in.
-        </p>
-        <a href={`${GITHUB_REPO_URL}/blob/main/scripts/check-manifest.sh`} target="_blank" rel="noopener noreferrer">
-          Inspect the CI manifest check
-        </a>
-      </div>
-
-      <div class="manifest-panel" aria-label="Verified manifest policy">
-        <div class="manifest-row">
-          <span class="manifest-perm"><code>android.permission.INTERNET</code></span>
-          <span class="pill pill-sky">Absent</span>
-        </div>
-        <div class="manifest-row">
-          <span class="manifest-perm"><code>android.permission.ACCESS_NETWORK_STATE</code></span>
-          <span class="pill pill-sky">Absent</span>
-        </div>
-        <div class="manifest-row">
-          <span class="manifest-perm"><code>android.permission.READ_MEDIA_AUDIO</code></span>
-          <span class="pill pill-butter">Required</span>
+      <div class="display-module panel">
+        <div class="engraved-title">Now Playing</div>
+        <div class="device-stage">
+          <NowPlayingSnapshot />
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section-tight limitations-section">
-    <div class="container">
-      <div class="section-head">
-        <h2>Requirements &amp; known limitations</h2>
-        <p>
-          Unsalted is built openly and keeps its tradeoffs easy to find before you install.
-        </p>
+  <section class="specs-section">
+    <div class="container specs-grid">
+      <div class="panel module-panel">
+        <div class="engraved-title">Library &amp; Playback</div>
+        <table class="spec-table">
+          <tbody>
+            <tr><th>Source</th><td>Local Device Storage</td></tr>
+            <tr><th>Tabs</th><td>Playlists, Albums, Artists, Folders</td></tr>
+            <tr><th>Database</th><td>On-device Room index</td></tr>
+            <tr><th>Playback</th><td>Gapless, Crossfade, Sleep Timer</td></tr>
+          </tbody>
+        </table>
+        <div class="device-stage module-stage">
+          <LibrarySnapshot />
+        </div>
       </div>
 
-      <dl class="facts-list">
-        <div>
-          <dt>Android 13 or newer</dt>
-          <dd>
-            Requires API 33+. Below Android 13, the audio permission does not exist, so the
-            library cannot load.
-          </dd>
+      <div class="panel module-panel">
+        <div class="engraved-title">Safe Tag Editor</div>
+        <table class="spec-table">
+          <tbody>
+            <tr><th>Protocol</th><td>Safe write with backup &amp; verify</td></tr>
+            <tr><th>Fields</th><td>Title, Artist, Album, Year, Track, Disc, Genre</td></tr>
+            <tr><th>Artwork</th><td>Replace or remove embedded cover art</td></tr>
+            <tr><th>Formats</th><td>MP3, FLAC, M4A (tag edits)</td></tr>
+          </tbody>
+        </table>
+        <div class="device-stage module-stage">
+          <TagEditorSnapshot />
         </div>
-        <div>
-          <dt>Tag editing format support</dt>
-          <dd>
-            OGG files cannot be edited because the tag library cannot write them. AAC and
-            Opus are not supported.
-          </dd>
-        </div>
-        <div>
-          <dt>Cover art caching in Android</dt>
-          <dd>
-            Album views show the cover reported by MediaStore, which can lag after an edit.
-            Songs show their own embedded cover. Other apps may show old tags until they
-            rescan.
-          </dd>
-        </div>
-        <div>
-          <dt>Light theme contrast</dt>
-          <dd>
-            In the light theme, some primary and tertiary text pairs sit around 4.0 to 4.3
-            contrast, slightly below WCAG AA (4.5).
-          </dd>
-        </div>
-      </dl>
-
-      <div class="closing-cta">
-        <div>
-          <h3>Ready to try it?</h3>
-          <p>Download the signed APK directly, or inspect the source on GitHub.</p>
-        </div>
-        <a class="btn btn-primary" href="/download/">
-          Go to downloads
-        </a>
       </div>
     </div>
   </section>
 </BaseLayout>
 
 <style>
-  .hero {
-    padding-block: clamp(3rem, 7vw, 5.5rem) clamp(3rem, 6vw, 4.75rem);
+  .hero-section {
+    padding: 4rem 0 3rem;
   }
 
   .hero-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 3rem;
     align-items: center;
-    gap: clamp(2.5rem, 6vw, 4.5rem);
   }
 
-  .hero-brand-mark img {
-    width: 64px;
-    height: 64px;
-    border-radius: 16px;
-    margin-bottom: 1.35rem;
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+  .hero-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .hero-butter-icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    box-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+    flex-shrink: 0;
+  }
+
+  .hero-title {
+    font-size: clamp(2.8rem, 5vw, 4.2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
   }
 
   .hero-lead {
-    margin-top: 1.1rem;
-    font-size: clamp(1.08rem, 1.8vw, 1.28rem);
-    line-height: 1.55;
-    color: var(--text-secondary);
-    max-width: 44ch;
+    color: var(--butter-gold);
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin: 0 0 0.5rem;
+    letter-spacing: -0.01em;
   }
 
-  .hero-actions {
+  .hero-desc {
+    color: var(--text-secondary);
+    font-size: 1.08rem;
+    line-height: 1.65;
+    max-width: 50ch;
+    margin: 0 0 1.75rem;
+  }
+
+  .status-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 2.2rem;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.36rem 0.85rem;
+    border-radius: 99px;
+    border: 1px solid var(--metal-highlight);
+    background: rgba(48, 38, 25, 0.55);
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    font-weight: 500;
+  }
+
+  .primary-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+  }
+
+  .device-stage {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem 0;
+  }
+
+  .specs-section {
+    padding: 1rem 0 5rem;
+  }
+
+  .specs-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  .module-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .module-stage {
     margin-top: 2rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.85rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--metal-border);
   }
 
-  .hero-meta {
-    margin: 1.65rem 0 0;
-    padding: 0;
-    list-style: none;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-  }
+  @media (max-width: 920px) {
+    .hero-section {
+      padding: 2.5rem 0 2rem;
+    }
 
-  .feature-band {
-    background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.02), transparent);
-    border-top: 1px solid var(--border);
-  }
-
-  .split {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-    align-items: center;
-    gap: clamp(2.25rem, 5vw, 4.5rem);
-  }
-
-  .split-reverse .split-copy {
-    order: 2;
-  }
-
-  .split-reverse .split-visual {
-    order: 1;
-  }
-
-  .split-copy p {
-    margin-top: 1rem;
-    color: var(--text-secondary);
-    font-size: 1.05rem;
-    max-width: 56ch;
-  }
-
-  .check-list {
-    margin: 1.5rem 0 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 0.72rem;
-    color: var(--text);
-  }
-
-  .check-list li {
-    position: relative;
-    padding-left: 1.55rem;
-    font-size: 0.98rem;
-  }
-
-  .check-list li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.58em;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--butter);
-  }
-
-  .guarantee-section {
-    border-top: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    background: var(--bg-elevated);
-  }
-
-  .guarantee-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: clamp(2rem, 5vw, 4rem);
-    align-items: center;
-  }
-
-  .guarantee-copy p {
-    margin: 1rem 0 1.25rem;
-    color: var(--text-secondary);
-    max-width: 54ch;
-  }
-
-  .guarantee-copy code,
-  .manifest-perm code {
-    font-family: var(--font-mono);
-    font-size: 0.88em;
-    color: var(--text);
-  }
-
-  .manifest-panel {
-    background: var(--bg);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    box-shadow: var(--shadow-card);
-  }
-
-  .manifest-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 1rem 1.2rem;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .manifest-row:last-child {
-    border-bottom: 0;
-  }
-
-  .manifest-perm {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
-  .facts-list {
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.75rem 2.75rem;
-  }
-
-  .facts-list dt {
-    font-weight: 700;
-    font-size: 1.02rem;
-    color: var(--text);
-  }
-
-  .facts-list dd {
-    margin: 0.4rem 0 0;
-    color: var(--text-secondary);
-    font-size: 0.96rem;
-    max-width: 54ch;
-  }
-
-  .closing-cta {
-    margin-top: clamp(3rem, 6vw, 4.25rem);
-    padding: clamp(1.5rem, 3.5vw, 2.25rem);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem 2rem;
-  }
-
-  .closing-cta p {
-    margin-top: 0.35rem;
-    color: var(--text-secondary);
-  }
-
-  @media (max-width: 860px) {
     .hero-grid,
-    .split,
-    .guarantee-grid,
-    .facts-list {
+    .specs-grid {
       grid-template-columns: 1fr;
-    }
-
-    .split-reverse .split-copy,
-    .split-reverse .split-visual {
-      order: initial;
-    }
-
-    .hero-visual {
-      margin-top: 0.5rem;
     }
   }
 </style>

@@ -1,162 +1,167 @@
 ---
 /**
- * Non-interactive UI snapshot illustrating the Unsalted library screen.
- * Placeholder structure ready to refine from real Android screenshots.
+ * Faithful UI snapshot of Unsalted's LibraryScreen.kt, LibraryTabs.kt, and MiniPlayer.kt.
  */
-const tracks = [
-  { title: 'Late Autumn Tape', artist: 'K. Lindholm · FLAC', duration: '3:42', hue: 'linear-gradient(135deg,#c97a4b,#5a3324)' },
-  { title: 'Harbor Signal', artist: 'Northbound · MP3', duration: '4:15', hue: 'linear-gradient(135deg,#3e7f9e,#1f3548)', active: true },
-  { title: 'Wooden Floor', artist: 'M. Okafor · FLAC', duration: '2:58', hue: 'linear-gradient(135deg,#a98f4d,#463b1e)' },
-  { title: 'Quiet Transit', artist: 'Sora Field · FLAC', duration: '5:04', hue: 'linear-gradient(135deg,#6f648d,#2f2840)' },
-  { title: 'Glass Rain', artist: 'P. Moreau · MP3', duration: '3:27', hue: 'linear-gradient(135deg,#4f8b75,#1e3b31)' },
+const albums = [
+  { title: 'Night Ferry', artist: 'Northbound', hue: 'linear-gradient(145deg,#3c7b9c,#173345)' },
+  { title: 'Late Autumn', artist: 'K. Lindholm', hue: 'linear-gradient(145deg,#c97a4b,#512b1b)' },
+  { title: 'Wooden Floor', artist: 'M. Okafor', hue: 'linear-gradient(145deg,#a98f4d,#3d3318)' },
+  { title: 'Quiet Transit', artist: 'Sora Field', hue: 'linear-gradient(145deg,#6f648d,#2a233b)' },
 ];
 ---
 
 <figure class="snapshot-figure">
   <div class="snapshot-phone" aria-hidden="true">
-    <div class="snapshot-screen">
+    <div class="snapshot-screen lib-screen">
       <div class="snapshot-status">
         <span>9:41</span>
-        <span>Offline</span>
+        <span>5G</span>
       </div>
 
-      <div class="lib-header">
-        <span class="lib-title">Library</span>
-        <span class="lib-search">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-        </span>
+      <!-- TopAppBar: "Unsalted" + Search + Settings -->
+      <div class="lib-topbar">
+        <span class="lib-app-title">Unsalted</span>
+        <div class="lib-actions">
+          <span class="lib-action-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
+          </span>
+          <span class="lib-action-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+            </svg>
+          </span>
+        </div>
       </div>
 
-      <div class="lib-tabs">
-        <span class="is-active">Songs</span>
-        <span>Albums</span>
-        <span>Artists</span>
-        <span>Folders</span>
-      </div>
-
-      <div class="lib-list">
-        {tracks.map((track) => (
-          <div class:list={['lib-row', { 'is-playing': track.active }]}>
-            <span class="lib-art" style={`background:${track.hue}`}></span>
-            <span class="lib-meta">
-              <span class="lib-track">{track.title}</span>
-              <span class="lib-artist">{track.artist}</span>
-            </span>
-            <span class="lib-dur tabular">{track.duration}</span>
+      <!-- Albums Grid -->
+      <div class="lib-album-grid">
+        {albums.map((album) => (
+          <div class="lib-album-card">
+            <div class="lib-album-art" style={`background:${album.hue}`}></div>
+            <div class="lib-album-name">{album.title}</div>
+            <div class="lib-album-artist">{album.artist}</div>
           </div>
         ))}
       </div>
 
-      <div class="lib-mini">
-        <span class="lib-art" style="background:linear-gradient(135deg,#3e7f9e,#1f3548)"></span>
-        <span class="lib-meta">
-          <span class="lib-track">Harbor Signal</span>
-          <span class="lib-artist">Northbound</span>
-        </span>
-        <span class="lib-play-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-            <rect x="6" y="5" width="4" height="14" rx="1" />
-            <rect x="14" y="5" width="4" height="14" rx="1" />
-          </svg>
-        </span>
+      <!-- Docked MiniPlayer (MiniPlayer.kt) -->
+      <div class="lib-mini-player">
+        <div class="lib-mini-progress">
+          <div class="lib-mini-progress-fill"></div>
+        </div>
+        <div class="lib-mini-row">
+          <span class="lib-mini-art"></span>
+          <span class="lib-mini-meta">
+            <span class="lib-mini-title">Harbor Signal</span>
+            <span class="lib-mini-artist">Northbound</span>
+          </span>
+          <span class="lib-mini-play">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4.5" width="4" height="15" rx="1" />
+              <rect x="14" y="4.5" width="4" height="15" rx="1" />
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Bottom NavigationBar (LibraryTabs.kt) -->
+      <div class="lib-bottom-nav">
+        <div class="lib-nav-item">
+          <span class="lib-nav-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M3 6h14" /><path d="M3 12h14" /><path d="M3 18h8" />
+            </svg>
+          </span>
+          <span>Playlists</span>
+        </div>
+        <div class="lib-nav-item is-active">
+          <span class="lib-nav-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" />
+            </svg>
+          </span>
+          <span>Albums</span>
+        </div>
+        <div class="lib-nav-item">
+          <span class="lib-nav-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="8" r="4" /><path d="M5 20a7 7 0 0 1 14 0" />
+            </svg>
+          </span>
+          <span>Artists</span>
+        </div>
+        <div class="lib-nav-item">
+          <span class="lib-nav-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+              <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6Z" />
+            </svg>
+          </span>
+          <span>Folders</span>
+        </div>
       </div>
     </div>
   </div>
-  <figcaption class="snapshot-caption">Library snapshot (illustrative mockup)</figcaption>
 </figure>
 
 <style>
-  .lib-header {
+  .lib-screen {
+    background: #0e0e10;
+  }
+
+  .lib-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.7rem 1rem 0.45rem;
+    padding: 0.45rem 0.9rem 0.55rem;
   }
 
-  .lib-title {
-    font-size: 1.15rem;
-    font-weight: 760;
-    letter-spacing: -0.02em;
+  .lib-app-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #ededf0;
+    letter-spacing: -0.01em;
   }
 
-  .lib-search {
-    color: rgba(237, 237, 240, 0.7);
+  .lib-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: #ededf0;
+  }
+
+  .lib-action-icon {
+    width: 26px;
+    height: 26px;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.06);
   }
 
-  .lib-tabs {
-    display: flex;
-    gap: 0.85rem;
-    padding: 0.25rem 1rem 0.65rem;
-    font-size: 0.74rem;
-    font-weight: 600;
-    color: rgba(237, 237, 240, 0.56);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  }
-
-  .lib-tabs .is-active {
-    color: #ff8a65;
-    position: relative;
-  }
-
-  .lib-tabs .is-active::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -0.68rem;
-    height: 2px;
-    border-radius: 2px;
-    background: #ff8a65;
-  }
-
-  .lib-list {
-    padding: 0.55rem 0.75rem;
+  .lib-album-grid {
     display: grid;
-    gap: 0.2rem;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+    padding: 0.2rem 0.85rem 0.75rem;
     flex: 1;
   }
 
-  .lib-row {
-    display: grid;
-    grid-template-columns: 38px 1fr auto;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.42rem 0.45rem;
+  .lib-album-card {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lib-album-art {
+    width: 100%;
+    aspect-ratio: 1;
     border-radius: 10px;
+    margin-bottom: 0.32rem;
   }
 
-  .lib-row.is-playing {
-    background: rgba(255, 138, 101, 0.12);
-  }
-
-  .lib-row.is-playing .lib-track {
-    color: #ffab91;
-  }
-
-  .lib-art {
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
-    display: block;
-  }
-
-  .lib-meta {
-    display: grid;
-    gap: 0.08rem;
-    min-width: 0;
-  }
-
-  .lib-track {
-    font-size: 0.78rem;
+  .lib-album-name {
+    font-size: 0.72rem;
     font-weight: 620;
     color: #ededf0;
     white-space: nowrap;
@@ -164,39 +169,109 @@ const tracks = [
     text-overflow: ellipsis;
   }
 
-  .lib-artist {
-    font-size: 0.66rem;
-    color: rgba(237, 237, 240, 0.6);
+  .lib-album-artist {
+    font-size: 0.63rem;
+    color: #a9a9b2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
 
-  .lib-dur {
-    font-size: 0.66rem;
-    color: rgba(237, 237, 240, 0.52);
+  /* Docked MiniPlayer */
+  .lib-mini-player {
+    background: #1d3a4c;
+    position: relative;
   }
 
-  .lib-mini {
-    margin: 0.35rem 0.65rem 0.65rem;
-    padding: 0.48rem 0.65rem 0.48rem 0.48rem;
-    border-radius: 14px;
-    background: #232329;
-    border: 1px solid rgba(255, 255, 255, 0.06);
+  .lib-mini-progress {
+    height: 2px;
+    width: 100%;
+    background: rgba(237, 237, 240, 0.2);
+  }
+
+  .lib-mini-progress-fill {
+    width: 42%;
+    height: 100%;
+    background: #ededf0;
+  }
+
+  .lib-mini-row {
     display: grid;
-    grid-template-columns: 36px 1fr auto;
+    grid-template-columns: 40px 1fr 40px;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.6rem;
+    padding: 0.42rem 0.55rem;
   }
 
-  .lib-mini .lib-art {
-    width: 36px;
-    height: 36px;
+  .lib-mini-art {
+    width: 40px;
+    height: 40px;
+    border-radius: 5px;
+    background: linear-gradient(145deg, #3c7b9c, #173345);
   }
 
-  .lib-play-icon {
-    color: #ff8a65;
+  .lib-mini-meta {
+    display: grid;
+    min-width: 0;
+  }
+
+  .lib-mini-title {
+    font-size: 0.74rem;
+    font-weight: 620;
+    color: #ededf0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lib-mini-artist {
+    font-size: 0.64rem;
+    color: #a9a9b2;
+  }
+
+  .lib-mini-play {
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
+    background: #ededf0;
+    color: #000000;
     display: grid;
     place-items: center;
+  }
+
+  /* Bottom NavigationBar */
+  .lib-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: #1c1c20;
+    padding: 0.42rem 0.25rem 0.52rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+  }
+
+  .lib-nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.16rem;
+    font-size: 0.58rem;
+    font-weight: 600;
+    color: #a9a9b2;
+  }
+
+  .lib-nav-pill {
+    width: 38px;
+    height: 22px;
+    border-radius: 99px;
+    display: grid;
+    place-items: center;
+  }
+
+  .lib-nav-item.is-active {
+    color: #ededf0;
+  }
+
+  .lib-nav-item.is-active .lib-nav-pill {
+    background: rgba(255, 138, 101, 0.22);
+    color: #ff8a65;
   }
 </style>

@@ -3,4 +3,6 @@ dist/
 .astro/
 .cloudflare/
 .dev.vars
-.impeccable/config.local.json
+.impeccable/
+DESIGN.md
+direction.md

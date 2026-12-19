@@ -1,13 +1,12 @@
 ---
 /**
- * Non-interactive UI snapshot illustrating the safe tag editor flow.
- * Placeholder structure ready to refine from real Android screenshots.
+ * Faithful UI snapshot of Unsalted's TagEditorScreen.kt.
  */
 const fields = [
   { label: 'Title', value: 'Harbor Signal' },
   { label: 'Artist', value: 'Northbound' },
   { label: 'Album', value: 'Night Ferry' },
-  { label: 'Year · Track', value: '2025 · 3 / 11' },
+  { label: 'Year', value: '2025' },
 ];
 ---
 
@@ -16,104 +15,158 @@ const fields = [
     <div class="snapshot-screen tag-screen">
       <div class="snapshot-status">
         <span>9:41</span>
-        <span>FLAC</span>
+        <span>5G</span>
       </div>
 
-      <div class="tag-header">
-        <span class="tag-title">Edit tags</span>
+      <!-- DetailTopBar: Back arrow, "Edit tags", Coral "Save" -->
+      <div class="tag-topbar">
+        <div class="tag-topbar-left">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 12H5" /><path d="m12 19-7-7 7-7" />
+          </svg>
+          <span class="tag-title">Edit tags</span>
+        </div>
         <span class="tag-save">Save</span>
       </div>
 
-      <div class="tag-fields">
+      <div class="tag-body">
+        <!-- CoverRow: 120dp-scaled artwork + Choose image / Remove cover OutlinedButtons -->
+        <div class="tag-cover-row">
+          <div class="tag-cover-art"></div>
+          <div class="tag-cover-actions">
+            <span class="tag-outlined-btn">Choose image</span>
+            <span class="tag-outlined-btn">Remove cover</span>
+          </div>
+        </div>
+
+        <!-- OutlinedTextField: File name with .flac suffix -->
+        <div class="tag-outlined-field">
+          <span class="tag-field-label">File name</span>
+          <div class="tag-field-row">
+            <span class="tag-field-val">03 Harbor Signal</span>
+            <span class="tag-field-suffix">.flac</span>
+          </div>
+        </div>
+
         {fields.map((field) => (
-          <div class="tag-field">
-            <span class="tag-label">{field.label}</span>
-            <span class="tag-value">{field.value}</span>
+          <div class="tag-outlined-field">
+            <span class="tag-field-label">{field.label}</span>
+            <span class="tag-field-val">{field.value}</span>
           </div>
         ))}
       </div>
-
-      <div class="tag-safe">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-        <span>Backup kept and verified before commit</span>
-      </div>
     </div>
   </div>
-  <figcaption class="snapshot-caption">Tag editor snapshot (illustrative mockup)</figcaption>
 </figure>
 
 <style>
   .tag-screen {
-    background: #141417;
+    background: #0e0e10;
     padding-bottom: 0.9rem;
   }
 
-  .tag-header {
+  .tag-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.65rem 1rem 0.85rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 0.45rem 0.9rem 0.65rem;
+  }
+
+  .tag-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: #ededf0;
   }
 
   .tag-title {
-    font-size: 1rem;
-    font-weight: 720;
+    font-size: 0.98rem;
+    font-weight: 650;
   }
 
   .tag-save {
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 0.3rem 0.72rem;
-    border-radius: 99px;
-    background: #ff8a65;
-    color: #2b0d03;
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: #ff8a65;
+    padding: 0.25rem 0.4rem;
   }
 
-  .tag-fields {
-    display: grid;
-    gap: 0.62rem;
-    padding: 0.9rem 1rem;
+  .tag-body {
+    padding: 0.25rem 0.9rem 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .tag-cover-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .tag-cover-art {
+    width: 78px;
+    height: 78px;
+    border-radius: 8px;
+    flex-shrink: 0;
+    background:
+      radial-gradient(circle at 72% 28%, rgba(255, 138, 101, 0.7), transparent 46%),
+      linear-gradient(145deg, #3c7b9c, #173345);
+  }
+
+  .tag-cover-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
     flex: 1;
   }
 
-  .tag-field {
-    display: grid;
-    gap: 0.2rem;
-    padding: 0.56rem 0.74rem;
-    border-radius: 12px;
-    background: #1e1e23;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-  }
-
-  .tag-label {
-    font-size: 0.62rem;
-    font-weight: 600;
-    color: #ffab91;
-    letter-spacing: 0.02em;
-  }
-
-  .tag-value {
-    font-size: 0.8rem;
-    color: #ededf0;
-    font-weight: 540;
-  }
-
-  .tag-safe {
-    margin: 0.25rem 1rem 0;
-    padding: 0.58rem 0.72rem;
-    border-radius: 12px;
-    background: rgba(79, 195, 247, 0.11);
-    border: 1px solid rgba(79, 195, 247, 0.26);
-    color: #8dd6f5;
-    display: flex;
+  .tag-outlined-btn {
+    display: inline-flex;
     align-items: center;
-    gap: 0.5rem;
-    font-size: 0.68rem;
-    line-height: 1.3;
-    font-weight: 560;
+    justify-content: center;
+    padding: 0.34rem 0.7rem;
+    border-radius: 99px;
+    border: 1px solid #494954;
+    color: #ff8a65;
+    font-size: 0.66rem;
+    font-weight: 600;
+    width: fit-content;
+  }
+
+  .tag-outlined-field {
+    position: relative;
+    border: 1px solid #494954;
+    border-radius: 6px;
+    padding: 0.56rem 0.72rem 0.48rem;
+    background: #0e0e10;
+  }
+
+  .tag-field-label {
+    position: absolute;
+    top: -0.45rem;
+    left: 0.52rem;
+    background: #0e0e10;
+    padding: 0 0.25rem;
+    font-size: 0.6rem;
+    color: #a9a9b2;
+  }
+
+  .tag-field-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .tag-field-val {
+    font-size: 0.78rem;
+    color: #ededf0;
+  }
+
+  .tag-field-suffix {
+    font-size: 0.74rem;
+    color: #a9a9b2;
   }
 </style>
