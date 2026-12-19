@@ -19,20 +19,14 @@ const downloadLabel = latestStable
     <div class="container hero-grid">
       <div class="brand-module">
         <div class="hero-brand-row">
-          <img class="hero-butter-icon" src="/butter-icon.png" alt="Unsalted app icon" width="76" height="76" />
+          <img class="hero-butter-icon" src="/butter-icon.png" alt="Unsalted app icon" width="72" height="72" />
           <h1 class="hero-title">Unsalted</h1>
         </div>
 
         <p class="hero-lead">A local music player for Android.</p>
         <p class="hero-desc">
-          Safe tag editing. No network access. Browse your library by album, artist, folder, or playlist with album-tinted playback.
+          Safe tag editing, zero network access, and album-tinted playback for Android 13+.
         </p>
-
-        <div class="status-pills">
-          <span class="pill">Android 13+</span>
-          <span class="pill">Zero network</span>
-          <span class="pill">Source available</span>
-        </div>
 
         <div class="primary-controls">
           <a class="switch-btn primary" href="/download/">
@@ -44,44 +38,51 @@ const downloadLabel = latestStable
         </div>
       </div>
 
-      <div class="display-module panel">
-        <div class="engraved-title">Now Playing</div>
-        <div class="device-stage">
-          <NowPlayingSnapshot />
-        </div>
+      <div class="device-stage">
+        <NowPlayingSnapshot />
       </div>
     </div>
   </section>
 
-  <section class="specs-section">
-    <div class="container specs-grid">
-      <div class="panel module-panel">
-        <div class="engraved-title">Library &amp; Playback</div>
-        <table class="spec-table">
-          <tbody>
-            <tr><th>Source</th><td>Local Device Storage</td></tr>
-            <tr><th>Tabs</th><td>Playlists, Albums, Artists, Folders</td></tr>
-            <tr><th>Database</th><td>On-device Room index</td></tr>
-            <tr><th>Playback</th><td>Gapless, Crossfade, Sleep Timer</td></tr>
-          </tbody>
-        </table>
-        <div class="device-stage module-stage">
+  <section class="feature-section">
+    <div class="container feature-stack">
+      <div class="feature-row panel">
+        <div class="feature-copy">
+          <h2 class="feature-heading">Library &amp; Playback</h2>
+          <p class="feature-desc">
+            Index music straight from device storage into a fast local Room database, with customizable tabs and a docked mini-player.
+          </p>
+          <table class="spec-table">
+            <tbody>
+              <tr><th>Source</th><td>Local Device Storage</td></tr>
+              <tr><th>Tabs</th><td>Playlists, Albums, Artists, Folders</td></tr>
+              <tr><th>Database</th><td>On-device Room index</td></tr>
+              <tr><th>Playback</th><td>Gapless, Crossfade, Sleep Timer</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="device-stage">
           <LibrarySnapshot />
         </div>
       </div>
 
-      <div class="panel module-panel">
-        <div class="engraved-title">Safe Tag Editor</div>
-        <table class="spec-table">
-          <tbody>
-            <tr><th>Protocol</th><td>Safe write with backup &amp; verify</td></tr>
-            <tr><th>Fields</th><td>Title, Artist, Album, Year, Track, Disc, Genre</td></tr>
-            <tr><th>Artwork</th><td>Replace or remove embedded cover art</td></tr>
-            <tr><th>Formats</th><td>MP3, FLAC, M4A (tag edits)</td></tr>
-          </tbody>
-        </table>
-        <div class="device-stage module-stage">
+      <div class="feature-row feature-row-reverse panel">
+        <div class="device-stage feature-media">
           <TagEditorSnapshot />
+        </div>
+        <div class="feature-copy">
+          <h2 class="feature-heading">Safe Tag Editor</h2>
+          <p class="feature-desc">
+            Update metadata and embedded artwork directly on your audio files with automatic pre-commit verification.
+          </p>
+          <table class="spec-table">
+            <tbody>
+              <tr><th>Protocol</th><td>Safe write with backup &amp; verify</td></tr>
+              <tr><th>Fields</th><td>Title, Artist, Album, Year, Track, Disc, Genre</td></tr>
+              <tr><th>Artwork</th><td>Replace or remove embedded cover art</td></tr>
+              <tr><th>Formats</th><td>MP3, FLAC, M4A (tag edits)</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -90,7 +91,7 @@ const downloadLabel = latestStable
 
 <style>
   .hero-section {
-    padding: 4rem 0 3rem;
+    padding: 4rem 0 3.5rem;
   }
 
   .hero-grid {
@@ -126,7 +127,7 @@ const downloadLabel = latestStable
     color: var(--butter-gold);
     font-size: 1.35rem;
     font-weight: 600;
-    margin: 0 0 0.5rem;
+    margin: 0 0 0.55rem;
     letter-spacing: -0.01em;
   }
 
@@ -134,27 +135,8 @@ const downloadLabel = latestStable
     color: var(--text-secondary);
     font-size: 1.08rem;
     line-height: 1.65;
-    max-width: 50ch;
-    margin: 0 0 1.75rem;
-  }
-
-  .status-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-bottom: 2.2rem;
-  }
-
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.36rem 0.85rem;
-    border-radius: 99px;
-    border: 1px solid var(--metal-highlight);
-    background: rgba(48, 38, 25, 0.55);
-    color: var(--text-secondary);
-    font-size: 0.84rem;
-    font-weight: 500;
+    max-width: 48ch;
+    margin: 0 0 2.1rem;
   }
 
   .primary-controls {
@@ -166,33 +148,42 @@ const downloadLabel = latestStable
   .device-stage {
     display: flex;
     justify-content: center;
-    padding: 0.5rem 0;
   }
 
-  .specs-section {
-    padding: 1rem 0 5rem;
+  .feature-section {
+    padding: 0.5rem 0 5rem;
   }
 
-  .specs-grid {
+  .feature-stack {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    align-items: stretch;
+    gap: 2.25rem;
   }
 
-  .module-panel {
-    display: flex;
-    flex-direction: column;
+  .feature-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 2.5rem;
+    align-items: center;
+    padding: 2.25rem;
   }
 
-  .module-panel .spec-table {
-    margin-bottom: 2rem;
+  .feature-row-reverse {
+    grid-template-columns: auto 1fr;
   }
 
-  .module-stage {
-    margin-top: auto;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--metal-border);
+  .feature-heading {
+    font-size: 1.65rem;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    margin-bottom: 0.65rem;
+  }
+
+  .feature-desc {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 52ch;
+    margin: 0 0 1.5rem;
   }
 
   @media (max-width: 920px) {
@@ -201,8 +192,17 @@ const downloadLabel = latestStable
     }
 
     .hero-grid,
-    .specs-grid {
+    .feature-row,
+    .feature-row-reverse {
       grid-template-columns: 1fr;
+    }
+
+    .feature-row {
+      padding: 1.5rem;
+    }
+
+    .feature-media {
+      order: 2;
     }
   }
 </style>

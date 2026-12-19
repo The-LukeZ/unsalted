@@ -157,7 +157,17 @@ async function fetchReleases(): Promise<ReleasesPayload> {
 
 import { marked } from 'marked';
 
+const notesRenderer = new marked.Renderer();
+const defaultLinkRenderer = notesRenderer.link.bind(notesRenderer);
+notesRenderer.link = (token) => {
+  const html = defaultLinkRenderer(token);
+  if (/^https?:\/\//i.test(token.href)) {
+    return html.replace(/^<a /, '<a target="_blank" rel="noopener noreferrer" ');
+  }
+  return html;
+};
+
 export async function parseReleaseNotes(markdown: string): Promise<string> {
   if (!markdown.trim()) return '';
-  return await marked.parse(markdown, { gfm: true });
+  return await marked.parse(markdown, { gfm: true, renderer: notesRenderer });
 }

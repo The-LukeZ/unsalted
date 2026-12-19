@@ -37,6 +37,8 @@
         </div>
       </div>
 
+      <div class="np-spacer"></div>
+
       <div class="np-cover">
         <div class="np-cover-art">
           <div class="np-art-horizon"></div>
@@ -57,6 +59,8 @@
         </span>
       </div>
 
+      <div class="np-spacer"></div>
+
       <div class="np-seek">
         <div class="np-track">
           <div class="np-fill"></div>
@@ -71,8 +75,8 @@
       <!-- Stepped joined PlayerControls bar from PlayerControls.kt -->
       <div class="np-controls-bar">
         <span class="np-seg np-seg-left">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M10.59,9.17L5.41,4 4,5.41l5.17,5.17 1.42,-1.41zM14.5,4l2.04,2.04L4,18.59 5.41,20 17.96,7.46 20,9.5L20,4h-5.5zM14.83,13.41l-1.41,1.41 3.13,3.13L14.5,20L20,20v-5.5l-2.04,2.04 -3.13,-3.13z" />
           </svg>
         </span>
         <span class="np-seg np-seg-mid-l">
@@ -113,7 +117,11 @@
 <style>
   .np-screen {
     background: linear-gradient(180deg, #1f4156 0%, #15242f 56%, #0e0e10 100%);
-    padding-bottom: 0.95rem;
+    padding-bottom: 1.1rem;
+  }
+
+  .np-spacer {
+    flex: 1;
   }
 
   .np-topbar {

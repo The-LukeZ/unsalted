@@ -7,6 +7,8 @@ const albums = [
   { title: 'Late Autumn', artist: 'K. Lindholm', hue: 'linear-gradient(145deg,#c97a4b,#512b1b)' },
   { title: 'Wooden Floor', artist: 'M. Okafor', hue: 'linear-gradient(145deg,#a98f4d,#3d3318)' },
   { title: 'Quiet Transit', artist: 'Sora Field', hue: 'linear-gradient(145deg,#6f648d,#2a233b)' },
+  { title: 'Glass Rain', artist: 'P. Moreau', hue: 'linear-gradient(145deg,#4f8b75,#1e3b31)' },
+  { title: 'After Hours', artist: 'T. Navarro', hue: 'linear-gradient(145deg,#8f5467,#381d27)' },
 ];
 ---
 
@@ -143,9 +145,11 @@ const albums = [
   .lib-album-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 0.7rem;
-    padding: 0.2rem 0.85rem 0.75rem;
+    gap: 0.65rem;
+    padding: 0.2rem 0.85rem 0.5rem;
     flex: 1;
+    overflow: hidden;
+    align-content: start;
   }
 
   .lib-album-card {
