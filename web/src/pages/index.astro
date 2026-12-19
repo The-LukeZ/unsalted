@@ -1,38 +1,113 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
-import { getReleases, GITHUB_REPO_URL } from '../lib/releases';
-import LibrarySnapshot from '../components/snapshots/LibrarySnapshot.astro';
-import NowPlayingSnapshot from '../components/snapshots/NowPlayingSnapshot.astro';
-import TagEditorSnapshot from '../components/snapshots/TagEditorSnapshot.astro';
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getReleases, GITHUB_REPO_URL } from "../lib/releases";
+import LibrarySnapshot from "../components/snapshots/LibrarySnapshot.astro";
+import NowPlayingSnapshot from "../components/snapshots/NowPlayingSnapshot.astro";
+import TagEditorSnapshot from "../components/snapshots/TagEditorSnapshot.astro";
+import {
+  UNSALTED_ACCENT_COLOR,
+  type DiscordComponentEmbedPayload,
+} from "../lib/discordEmbed";
 
 const { latestStable } = await getReleases();
 const downloadLabel = latestStable
   ? `Download ${latestStable.tagName}`
-  : 'Download APK';
+  : "Download APK";
+
+const siteUrl = new URL("/", Astro.site).toString();
+const downloadUrl = new URL("/download/", Astro.site).toString();
+const iconUrl = new URL("/butter-icon.png", Astro.site).toString();
+const ogImageUrl = new URL("/og-image.png", Astro.site).toString();
+
+const discordEmbed: DiscordComponentEmbedPayload = {
+  component: {
+    type: 17,
+    accent_color: UNSALTED_ACCENT_COLOR,
+    components: [
+      {
+        type: 9,
+        components: [
+          {
+            type: 10,
+            content: `# **[Unsalted](${siteUrl})**\nA local music player for Android 13+ with safe tag editing and zero network access.`,
+          },
+        ],
+        accessory: {
+          type: 11,
+          media: { url: iconUrl },
+          description: "Unsalted app icon",
+        },
+      },
+      {
+        type: 12,
+        items: [
+          {
+            media: { url: ogImageUrl },
+            description: "Unsalted — Local music player for Android",
+          },
+        ],
+      },
+      {
+        type: 14,
+        spacing: 1,
+      },
+      {
+        type: 1,
+        components: [
+          {
+            type: 2,
+            style: 5,
+            url: downloadUrl,
+            label: downloadLabel,
+          },
+          {
+            type: 2,
+            style: 5,
+            url: GITHUB_REPO_URL,
+            label: "View Source",
+          },
+        ],
+      },
+    ],
+  },
+};
 ---
 
 <BaseLayout
   title="Unsalted — Local music player for Android"
   description="Play the music already on your phone, edit tags safely, and stay completely offline."
+  discordEmbed={discordEmbed}
 >
   <section class="hero-section">
     <div class="container hero-grid">
       <div class="brand-module">
         <div class="hero-brand-row">
-          <img class="hero-butter-icon" src="/butter-icon.png" alt="Unsalted app icon" width="72" height="72" />
+          <img
+            class="hero-butter-icon"
+            src="/butter-icon.png"
+            alt="Unsalted app icon"
+            width="72"
+            height="72"
+          />
           <h1 class="hero-title">Unsalted</h1>
         </div>
 
         <p class="hero-lead">A local music player for Android.</p>
         <p class="hero-desc">
-          Safe tag editing, zero network access, and album-tinted playback for Android 13+.
+          Safe tag editing, zero network access, and album-tinted playback for
+          Android 13+.
         </p>
 
         <div class="primary-controls">
           <a class="switch-btn primary" href="/download/">
             <span>{downloadLabel}</span>
           </a>
-          <a class="switch-btn" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+          <a
+            class="switch-btn"
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             <span>View Source</span>
           </a>
         </div>
@@ -50,14 +125,27 @@ const downloadLabel = latestStable
         <div class="feature-copy">
           <h2 class="feature-heading">Library &amp; Playback</h2>
           <p class="feature-desc">
-            Index music straight from device storage into a fast local Room database, with customizable tabs and a docked mini-player.
+            Index music straight from device storage into a fast local Room
+            database, with customizable tabs and a docked mini-player.
           </p>
           <table class="spec-table">
             <tbody>
-              <tr><th>Source</th><td>Local Device Storage</td></tr>
-              <tr><th>Tabs</th><td>Playlists, Albums, Artists, Folders</td></tr>
-              <tr><th>Database</th><td>On-device Room index</td></tr>
-              <tr><th>Playback</th><td>Gapless, Crossfade, Sleep Timer</td></tr>
+              <tr>
+                <th>Source</th>
+                <td>Local Device Storage</td>
+              </tr>
+              <tr>
+                <th>Tabs</th>
+                <td>Playlists, Albums, Artists, Folders</td>
+              </tr>
+              <tr>
+                <th>Database</th>
+                <td>On-device Room index</td>
+              </tr>
+              <tr>
+                <th>Playback</th>
+                <td>Gapless, Crossfade, Sleep Timer</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -73,17 +161,39 @@ const downloadLabel = latestStable
         <div class="feature-copy">
           <h2 class="feature-heading">Safe Tag Editor</h2>
           <p class="feature-desc">
-            Update metadata and embedded artwork directly on your audio files with automatic pre-commit verification.
+            Update metadata and embedded artwork directly on your audio files
+            with automatic pre-commit verification.
           </p>
           <table class="spec-table">
             <tbody>
-              <tr><th>Protocol</th><td>Safe write with backup &amp; verify</td></tr>
-              <tr><th>Fields</th><td>Title, Artist, Album, Year, Track, Disc, Genre</td></tr>
-              <tr><th>Artwork</th><td>Replace or remove embedded cover art</td></tr>
-              <tr><th>Formats</th><td>MP3, FLAC, M4A (tag edits)</td></tr>
+              <tr>
+                <th>Protocol</th>
+                <td>Safe write with backup &amp; verify</td>
+              </tr>
+              <tr>
+                <th>Fields</th>
+                <td>Title, Artist, Album, Year, Track, Disc, Genre</td>
+              </tr>
+              <tr>
+                <th>Artwork</th>
+                <td>Replace or remove embedded cover art</td>
+              </tr>
+              <tr>
+                <th>Formats</th>
+                <td>MP3, FLAC, M4A (tag edits)</td>
+              </tr>
             </tbody>
           </table>
         </div>
+      </div>
+
+      <div class="panel name-origin">
+        <h2 class="feature-heading">Why &ldquo;Unsalted&rdquo;?</h2>
+        <p class="origin-desc">
+          The name started as an inside joke on a Discord server where plenty of
+          people go by &ldquo;butter.&rdquo; Since the app skips the bloat,
+          trackers, and extra noise, <em>Unsalted</em> felt like the natural fit.
+        </p>
       </div>
     </div>
   </section>
@@ -184,6 +294,18 @@ const downloadLabel = latestStable
     line-height: 1.65;
     max-width: 52ch;
     margin: 0 0 1.5rem;
+  }
+
+  .name-origin {
+    padding: 2rem 2.25rem;
+  }
+
+  .origin-desc {
+    color: var(--text-secondary);
+    font-size: 1rem;
+    line-height: 1.65;
+    max-width: 68ch;
+    margin: 0;
   }
 
   @media (max-width: 920px) {

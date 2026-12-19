@@ -1,22 +1,35 @@
 ---
-import '@fontsource-variable/plus-jakarta-sans';
-import '@fontsource-variable/jetbrains-mono';
-import '../styles/global.css';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/jetbrains-mono";
+import plusJakartaLatinWoff2 from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
+import jetbrainsMonoLatinWoff2 from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import {
+  serializeDiscordEmbed,
+  type DiscordComponentEmbedPayload,
+} from "../lib/discordEmbed";
 
 interface Props {
   title: string;
   description?: string;
+  discordEmbed?: DiscordComponentEmbedPayload;
 }
 
 const {
   title,
-  description = 'Unsalted is a local music player for Android with safe tag editing.',
+  description = "Unsalted is a local music player for Android with safe tag editing.",
+  discordEmbed,
 } = Astro.props;
 
-const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const ogImageURL = new URL('/og-image.png', Astro.site);
+const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
+const ogImageURL = new URL("/og-image.png", Astro.site).toString();
+const ogImageAlt =
+  "Unsalted — A local music player for Android with safe tag editing and no network access";
+const discordEmbedJson = discordEmbed
+  ? serializeDiscordEmbed(discordEmbed)
+  : null;
 ---
 
 <!doctype html>
@@ -26,14 +39,37 @@ const ogImageURL = new URL('/og-image.png', Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="theme-color" content="#f0cc69" />
     <link rel="canonical" href={canonicalURL} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    
+    <link rel="preload" as="font" type="font/woff2" href={plusJakartaLatinWoff2} crossorigin />
+    <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoLatinWoff2} crossorigin />
+
+    <meta property="og:site_name" content="Unsalted" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:image" content={ogImageURL} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta property="og:image:alt" content={ogImageAlt} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageURL} />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
+
+    {discordEmbedJson && (
+      <script
+        id="discord:component-embed"
+        type="application/json"
+        is:inline
+        set:html={discordEmbedJson}
+      />
+    )}
   </head>
   <body>
     <Header />

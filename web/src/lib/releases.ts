@@ -22,10 +22,10 @@ export interface ReleasesPayload {
   latestStable: ReleaseInfo | null;
   releases: ReleaseInfo[];
   fetchedAt: string;
-  source: 'github-api' | 'fallback';
+  source: "github-api" | "fallback";
 }
 
-const REPO = 'The-LukeZ/unsalted';
+const REPO = "The-LukeZ/unsalted";
 const RELEASES_API_URL = `https://api.github.com/repos/${REPO}/releases?per_page=15`;
 export const GITHUB_REPO_URL = `https://github.com/${REPO}`;
 export const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
@@ -50,9 +50,12 @@ interface GitHubReleaseResponse {
 }
 
 export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB'];
-  const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB"];
+  const exponent = Math.min(
+    Math.floor(Math.log(bytes) / Math.log(1024)),
+    units.length - 1,
+  );
   const value = bytes / Math.pow(1024, exponent);
   return `${value >= 10 || exponent === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[exponent]}`;
 }
@@ -60,19 +63,20 @@ export function formatBytes(bytes: number): string {
 function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
   }).format(date);
 }
 
 function normalizeRelease(raw: GitHubReleaseResponse): ReleaseInfo {
   const apkRaw =
-    raw.assets.find((asset) => asset.name.toLowerCase().endsWith('.apk')) ?? null;
+    raw.assets.find((asset) => asset.name.toLowerCase().endsWith(".apk")) ??
+    null;
   const publishedAt = raw.published_at ?? raw.created_at;
-  const version = raw.tag_name.replace(/^v/, '');
+  const version = raw.tag_name.replace(/^v/, "");
 
   return {
     tagName: raw.tag_name,
@@ -82,7 +86,7 @@ function normalizeRelease(raw: GitHubReleaseResponse): ReleaseInfo {
     formattedDate: formatDate(publishedAt),
     htmlUrl: raw.html_url,
     prerelease: raw.prerelease,
-    body: raw.body?.trim() ?? '',
+    body: raw.body?.trim() ?? "",
     apk: apkRaw
       ? {
           name: apkRaw.name,
@@ -111,9 +115,9 @@ export function getReleases(): Promise<ReleasesPayload> {
 async function fetchReleases(): Promise<ReleasesPayload> {
   const fetchedAt = new Date().toISOString();
   const headers: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-    'User-Agent': 'unsalted-web-build',
-    'X-GitHub-Api-Version': '2022-11-28',
+    Accept: "application/vnd.github+json",
+    "User-Agent": "unsalted-web-build",
+    "X-GitHub-Api-Version": "2022-11-28",
   };
 
   const token = process.env.GITHUB_TOKEN;
@@ -131,13 +135,16 @@ async function fetchReleases(): Promise<ReleasesPayload> {
       console.warn(
         `[releases] GitHub API returned ${response.status} ${response.statusText}; using fallback state.`,
       );
-      return { latestStable: null, releases: [], fetchedAt, source: 'fallback' };
+      return {
+        latestStable: null,
+        releases: [],
+        fetchedAt,
+        source: "fallback",
+      };
     }
 
     const data = (await response.json()) as GitHubReleaseResponse[];
-    const published = data
-      .filter((item) => !item.draft)
-      .map(normalizeRelease);
+    const published = data.filter((item) => !item.draft).map(normalizeRelease);
 
     const latestStable =
       published.find((item) => !item.prerelease) ?? published[0] ?? null;
@@ -146,28 +153,33 @@ async function fetchReleases(): Promise<ReleasesPayload> {
       latestStable,
       releases: published,
       fetchedAt,
-      source: 'github-api',
+      source: "github-api",
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.warn(`[releases] Could not fetch GitHub releases (${message}); using fallback state.`);
-    return { latestStable: null, releases: [], fetchedAt, source: 'fallback' };
+    console.warn(
+      `[releases] Could not fetch GitHub releases (${message}); using fallback state.`,
+    );
+    return { latestStable: null, releases: [], fetchedAt, source: "fallback" };
   }
 }
 
-import { marked } from 'marked';
+import { marked } from "marked";
 
 const notesRenderer = new marked.Renderer();
 const defaultLinkRenderer = notesRenderer.link.bind(notesRenderer);
 notesRenderer.link = (token) => {
   const html = defaultLinkRenderer(token);
   if (/^https?:\/\//i.test(token.href)) {
-    return html.replace(/^<a /, '<a target="_blank" rel="noopener noreferrer" ');
+    return html.replace(
+      /^<a /,
+      '<a target="_blank" rel="noopener noreferrer" ',
+    );
   }
   return html;
 };
 
 export async function parseReleaseNotes(markdown: string): Promise<string> {
-  if (!markdown.trim()) return '';
+  if (!markdown.trim()) return "";
   return await marked.parse(markdown, { gfm: true, renderer: notesRenderer });
 }

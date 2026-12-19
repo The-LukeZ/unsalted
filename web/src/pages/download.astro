@@ -1,28 +1,100 @@
 ---
-import BaseLayout from '../layouts/BaseLayout.astro';
+import BaseLayout from "../layouts/BaseLayout.astro";
 import {
   getReleases,
   parseReleaseNotes,
   GITHUB_RELEASES_URL,
-} from '../lib/releases';
+} from "../lib/releases";
+import {
+  UNSALTED_ACCENT_COLOR,
+  type DiscordComponentEmbedPayload,
+} from "../lib/discordEmbed";
 
 const { latestStable, releases } = await getReleases();
 const previousReleases = latestStable
   ? releases.filter((item) => item.tagName !== latestStable.tagName)
   : [];
-const latestNotes = latestStable ? await parseReleaseNotes(latestStable.body) : '';
+const latestNotes = latestStable
+  ? await parseReleaseNotes(latestStable.body)
+  : "";
+
+const siteUrl = new URL("/", Astro.site).toString();
+const downloadPageUrl = new URL("/download/", Astro.site).toString();
+const iconUrl = new URL("/butter-icon.png", Astro.site).toString();
+
+const releaseSummary = latestStable
+  ? `Latest release: **${latestStable.name}** (${latestStable.formattedDate}${latestStable.apk ? `, ${latestStable.apk.formattedSize}` : ""})\nRequires Android 13 (API 33) or newer.`
+  : "Signed APK builds are published on GitHub Releases. Requires Android 13 (API 33) or newer.";
+
+const downloadButtons = [
+  ...(latestStable?.apk
+    ? [
+        {
+          type: 2 as const,
+          style: 5 as const,
+          url: latestStable.apk.downloadUrl,
+          label: `Download ${latestStable.tagName}`,
+        },
+      ]
+    : []),
+  {
+    type: 2 as const,
+    style: 5 as const,
+    url: latestStable ? latestStable.htmlUrl : GITHUB_RELEASES_URL,
+    label: "Release Notes",
+  },
+  {
+    type: 2 as const,
+    style: 5 as const,
+    url: siteUrl,
+    label: "Website",
+  },
+];
+
+const discordEmbed: DiscordComponentEmbedPayload = {
+  component: {
+    type: 17,
+    accent_color: UNSALTED_ACCENT_COLOR,
+    components: [
+      {
+        type: 9,
+        components: [
+          {
+            type: 10,
+            content: `# **[Download Unsalted](${downloadPageUrl})**\n${releaseSummary}`,
+          },
+        ],
+        accessory: {
+          type: 11,
+          media: { url: iconUrl },
+          description: "Unsalted app icon",
+        },
+      },
+      {
+        type: 14,
+        spacing: 1,
+      },
+      {
+        type: 1,
+        components: downloadButtons,
+      },
+    ],
+  },
+};
 ---
 
 <BaseLayout
   title="Download — Unsalted"
   description="Download the latest signed Unsalted APK for Android 13+."
+  discordEmbed={discordEmbed}
 >
   <section class="download-section">
     <div class="container download-stack">
       <div class="page-intro">
         <h1 class="page-title">Download Unsalted</h1>
         <p class="specs-desc">
-          Signed APK builds are published on GitHub Releases. Requires Android 13 (API 33) or newer.
+          Signed APK builds are published on GitHub Releases. Requires Android
+          13 (API 33) or newer.
         </p>
       </div>
 
@@ -38,11 +110,20 @@ const latestNotes = latestStable ? await parseReleaseNotes(latestStable.body) : 
 
           <table class="spec-table">
             <tbody>
-              <tr><th>Published</th><td>{latestStable.formattedDate}</td></tr>
+              <tr>
+                <th>Published</th>
+                <td>{latestStable.formattedDate}</td>
+              </tr>
               {latestStable.apk && (
                 <>
-                  <tr><th>Binary</th><td class="mono">{latestStable.apk.name}</td></tr>
-                  <tr><th>Size</th><td class="tabular">{latestStable.apk.formattedSize}</td></tr>
+                  <tr>
+                    <th>Binary</th>
+                    <td class="mono">{latestStable.apk.name}</td>
+                  </tr>
+                  <tr>
+                    <th>Size</th>
+                    <td class="tabular">{latestStable.apk.formattedSize}</td>
+                  </tr>
                 </>
               )}
             </tbody>
@@ -50,16 +131,31 @@ const latestNotes = latestStable ? await parseReleaseNotes(latestStable.body) : 
 
           <div class="actions">
             {latestStable.apk ? (
-              <a class="switch-btn primary" href={latestStable.apk.downloadUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                class="switch-btn primary"
+                href={latestStable.apk.downloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <span>Download APK</span>
               </a>
             ) : (
-              <a class="switch-btn primary" href={latestStable.htmlUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                class="switch-btn primary"
+                href={latestStable.htmlUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <span>Open on GitHub</span>
               </a>
             )}
             {!latestNotes && (
-              <a class="switch-btn" href={latestStable.htmlUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                class="switch-btn"
+                href={latestStable.htmlUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <span>Release Notes</span>
               </a>
             )}
@@ -77,12 +173,26 @@ const latestNotes = latestStable ? await parseReleaseNotes(latestStable.body) : 
           <h2 class="section-heading">No Release Found</h2>
           <p class="specs-desc">Check GitHub Releases for upcoming builds.</p>
           <div class="actions">
-            <a class="switch-btn primary" href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">
+            <a
+              class="switch-btn primary"
+              href={GITHUB_RELEASES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <span>Open GitHub Releases</span>
             </a>
           </div>
         </div>
       )}
+
+      <div class="panel">
+        <h2 class="section-heading">Distribution &amp; Updates</h2>
+        <p class="specs-desc">
+          A Google Play Store release is in progress, though it will take a bit
+          of time. In-app auto-updates are also not possible by design, since
+          Unsalted has zero network access.
+        </p>
+      </div>
 
       {previousReleases.length > 0 && (
         <div class="panel">
@@ -101,15 +211,31 @@ const latestNotes = latestStable ? await parseReleaseNotes(latestStable.body) : 
                   <td>
                     <span class="version-cell">
                       <span class="mono">{release.name}</span>
-                      {release.prerelease && <span class="indicator butter">Pre-release</span>}
+                      {release.prerelease && (
+                        <span class="indicator butter">Pre-release</span>
+                      )}
                     </span>
                   </td>
                   <td>{release.formattedDate}</td>
                   <td>
                     {release.apk ? (
-                      <a class="table-link" href={release.apk.downloadUrl} target="_blank" rel="noopener noreferrer">APK ({release.apk.formattedSize})</a>
+                      <a
+                        class="table-link"
+                        href={release.apk.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        APK ({release.apk.formattedSize})
+                      </a>
                     ) : (
-                      <a class="table-link" href={release.htmlUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+                      <a
+                        class="table-link"
+                        href={release.htmlUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        GitHub
+                      </a>
                     )}
                   </td>
                 </tr>
