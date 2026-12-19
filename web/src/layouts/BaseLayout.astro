@@ -41,9 +41,22 @@ const discordEmbedJson = discordEmbed
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f0cc69" />
     <link rel="canonical" href={canonicalURL} />
+    <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="preload" as="font" type="font/woff2" href={plusJakartaLatinWoff2} crossorigin />
-    <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoLatinWoff2} crossorigin />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={plusJakartaLatinWoff2}
+      crossorigin
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href={jetbrainsMonoLatinWoff2}
+      crossorigin
+    />
 
     <meta property="og:site_name" content="Unsalted" />
     <meta property="og:type" content="website" />
