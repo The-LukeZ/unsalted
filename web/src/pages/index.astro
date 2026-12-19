@@ -16,7 +16,6 @@ const downloadLabel = latestStable
 
 const siteUrl = new URL("/", Astro.site).toString();
 const downloadUrl = new URL("/download/", Astro.site).toString();
-const iconUrl = new URL("/butter-icon.png", Astro.site).toString();
 const ogImageUrl = new URL("/og-image.png", Astro.site).toString();
 
 const discordEmbed: DiscordComponentEmbedPayload = {
@@ -25,18 +24,8 @@ const discordEmbed: DiscordComponentEmbedPayload = {
     accent_color: UNSALTED_ACCENT_COLOR,
     components: [
       {
-        type: 9,
-        components: [
-          {
-            type: 10,
-            content: `# **[Unsalted](${siteUrl})**\nA local music player for Android 13+ with safe tag editing and zero network access.`,
-          },
-        ],
-        accessory: {
-          type: 11,
-          media: { url: iconUrl },
-          description: "Unsalted app icon",
-        },
+        type: 10,
+        content: `# **[Unsalted](${siteUrl})**\nA local music player for Android 13+ with safe tag editing and zero network access.`,
       },
       {
         type: 12,
@@ -192,7 +181,8 @@ const discordEmbed: DiscordComponentEmbedPayload = {
         <p class="origin-desc">
           The name started as an inside joke on a Discord server where plenty of
           people go by &ldquo;butter.&rdquo; Since the app skips the bloat,
-          trackers, and extra noise, <em>Unsalted</em> felt like the natural fit.
+          trackers, and extra noise, <em>Unsalted</em> felt like the natural
+          fit.
         </p>
       </div>
     </div>
