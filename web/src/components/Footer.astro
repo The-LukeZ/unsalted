@@ -1,0 +1,25 @@
+---
+import { GITHUB_RELEASES_URL, GITHUB_REPO_URL } from '../lib/releases';
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <img src="/butter-icon.png" alt="" width="22" height="22" />
+      <span>Unsalted</span>
+    </div>
+
+    <div class="footer-links">
+      <span>Android 13+</span>
+      <a href={`${GITHUB_REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">
+        PolyForm Noncommercial 1.0.0
+      </a>
+      <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">
+        Releases
+      </a>
+      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+        Source on GitHub
+      </a>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,119 @@
+---
+/**
+ * Non-interactive UI snapshot illustrating the safe tag editor flow.
+ * Placeholder structure ready to refine from real Android screenshots.
+ */
+const fields = [
+  { label: 'Title', value: 'Harbor Signal' },
+  { label: 'Artist', value: 'Northbound' },
+  { label: 'Album', value: 'Night Ferry' },
+  { label: 'Year · Track', value: '2025 · 3 / 11' },
+];
+---
+
+<figure class="snapshot-figure">
+  <div class="snapshot-phone" aria-hidden="true">
+    <div class="snapshot-screen tag-screen">
+      <div class="snapshot-status">
+        <span>9:41</span>
+        <span>FLAC</span>
+      </div>
+
+      <div class="tag-header">
+        <span class="tag-title">Edit tags</span>
+        <span class="tag-save">Save</span>
+      </div>
+
+      <div class="tag-fields">
+        {fields.map((field) => (
+          <div class="tag-field">
+            <span class="tag-label">{field.label}</span>
+            <span class="tag-value">{field.value}</span>
+          </div>
+        ))}
+      </div>
+
+      <div class="tag-safe">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+        <span>Backup kept and verified before commit</span>
+      </div>
+    </div>
+  </div>
+  <figcaption class="snapshot-caption">Tag editor snapshot (illustrative mockup)</figcaption>
+</figure>
+
+<style>
+  .tag-screen {
+    background: #141417;
+    padding-bottom: 0.9rem;
+  }
+
+  .tag-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.65rem 1rem 0.85rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .tag-title {
+    font-size: 1rem;
+    font-weight: 720;
+  }
+
+  .tag-save {
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.3rem 0.72rem;
+    border-radius: 99px;
+    background: #ff8a65;
+    color: #2b0d03;
+  }
+
+  .tag-fields {
+    display: grid;
+    gap: 0.62rem;
+    padding: 0.9rem 1rem;
+    flex: 1;
+  }
+
+  .tag-field {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.56rem 0.74rem;
+    border-radius: 12px;
+    background: #1e1e23;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+
+  .tag-label {
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: #ffab91;
+    letter-spacing: 0.02em;
+  }
+
+  .tag-value {
+    font-size: 0.8rem;
+    color: #ededf0;
+    font-weight: 540;
+  }
+
+  .tag-safe {
+    margin: 0.25rem 1rem 0;
+    padding: 0.58rem 0.72rem;
+    border-radius: 12px;
+    background: rgba(79, 195, 247, 0.11);
+    border: 1px solid rgba(79, 195, 247, 0.26);
+    color: #8dd6f5;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.68rem;
+    line-height: 1.3;
+    font-weight: 560;
+  }
+</style>

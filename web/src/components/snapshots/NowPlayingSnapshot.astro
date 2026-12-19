@@ -1,0 +1,204 @@
+---
+/**
+ * Non-interactive UI snapshot illustrating the album-colored Now Playing sheet.
+ * Placeholder structure ready to refine from real Android screenshots.
+ */
+---
+
+<figure class="snapshot-figure">
+  <div class="snapshot-phone" aria-hidden="true">
+    <div class="snapshot-screen np-screen">
+      <div class="snapshot-status">
+        <span>9:41</span>
+        <span>Sleep 30m</span>
+      </div>
+
+      <div class="np-handle"></div>
+
+      <div class="np-cover">
+        <div class="np-cover-inner">
+          <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="rgba(255,245,220,0.75)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="np-info">
+        <div class="np-title">Harbor Signal</div>
+        <div class="np-subtitle">Northbound · Night Ferry</div>
+      </div>
+
+      <div class="np-progress">
+        <div class="np-track">
+          <div class="np-fill"></div>
+          <div class="np-thumb"></div>
+        </div>
+        <div class="np-times tabular">
+          <span>1:48</span>
+          <span>4:15</span>
+        </div>
+      </div>
+
+      <div class="np-controls">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" />
+        </svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M19 20 9 12l10-8v16Z" /><rect x="5" y="5" width="2.5" height="14" rx="1" />
+        </svg>
+        <span class="np-play-btn">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1.2" />
+            <rect x="14" y="5" width="4" height="14" rx="1.2" />
+          </svg>
+        </span>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <path d="m5 4 10 8-10 8V4Z" /><rect x="16.5" y="5" width="2.5" height="14" rx="1" />
+        </svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m17 2 4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="m7 22-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" />
+        </svg>
+      </div>
+
+      <div class="np-bottom">
+        <span class="np-chip">Queue</span>
+        <span class="np-chip np-chip-accent">Up next: 2 queued</span>
+      </div>
+    </div>
+  </div>
+  <figcaption class="snapshot-caption">Now Playing snapshot (illustrative mockup)</figcaption>
+</figure>
+
+<style>
+  .np-screen {
+    background: linear-gradient(180deg, #1b3647 0%, #16222c 52%, #141417 100%);
+    padding-bottom: 0.9rem;
+  }
+
+  .np-handle {
+    width: 34px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.25);
+    margin: 0.35rem auto 1rem;
+  }
+
+  .np-cover {
+    width: 196px;
+    height: 196px;
+    margin: 0 auto 1.25rem;
+    border-radius: 20px;
+    padding: 1px;
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04));
+    box-shadow: 0 20px 36px rgba(0, 0, 0, 0.45);
+  }
+
+  .np-cover-inner {
+    width: 100%;
+    height: 100%;
+    border-radius: 19px;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(circle at 28% 22%, #62b1d1, transparent 52%),
+      linear-gradient(145deg, #2b6078, #142a38);
+  }
+
+  .np-info {
+    padding-inline: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .np-title {
+    font-size: 1.08rem;
+    font-weight: 760;
+    color: #f4f7f9;
+    letter-spacing: -0.02em;
+  }
+
+  .np-subtitle {
+    margin-top: 0.15rem;
+    font-size: 0.78rem;
+    color: rgba(226, 238, 246, 0.74);
+  }
+
+  .np-progress {
+    padding-inline: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .np-track {
+    position: relative;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .np-fill {
+    width: 42%;
+    height: 100%;
+    border-radius: 99px;
+    background: #8dd6f5;
+  }
+
+  .np-thumb {
+    position: absolute;
+    left: 42%;
+    top: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #dff3fc;
+    transform: translate(-50%, -50%);
+  }
+
+  .np-times {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 0.42rem;
+    font-size: 0.65rem;
+    color: rgba(226, 238, 246, 0.64);
+  }
+
+  .np-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 1.35rem;
+    color: #e6f1f7;
+    margin-bottom: 1.1rem;
+  }
+
+  .np-play-btn {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #8dd6f5;
+    color: #0b2433;
+    display: grid;
+    place-items: center;
+  }
+
+  .np-bottom {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-inline: 1rem;
+  }
+
+  .np-chip {
+    font-size: 0.66rem;
+    font-weight: 600;
+    padding: 0.28rem 0.65rem;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(237, 237, 240, 0.8);
+  }
+
+  .np-chip-accent {
+    background: rgba(79, 195, 247, 0.16);
+    color: #8dd6f5;
+  }
+</style>

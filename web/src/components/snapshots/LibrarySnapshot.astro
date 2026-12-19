@@ -1,0 +1,202 @@
+---
+/**
+ * Non-interactive UI snapshot illustrating the Unsalted library screen.
+ * Placeholder structure ready to refine from real Android screenshots.
+ */
+const tracks = [
+  { title: 'Late Autumn Tape', artist: 'K. Lindholm · FLAC', duration: '3:42', hue: 'linear-gradient(135deg,#c97a4b,#5a3324)' },
+  { title: 'Harbor Signal', artist: 'Northbound · MP3', duration: '4:15', hue: 'linear-gradient(135deg,#3e7f9e,#1f3548)', active: true },
+  { title: 'Wooden Floor', artist: 'M. Okafor · FLAC', duration: '2:58', hue: 'linear-gradient(135deg,#a98f4d,#463b1e)' },
+  { title: 'Quiet Transit', artist: 'Sora Field · FLAC', duration: '5:04', hue: 'linear-gradient(135deg,#6f648d,#2f2840)' },
+  { title: 'Glass Rain', artist: 'P. Moreau · MP3', duration: '3:27', hue: 'linear-gradient(135deg,#4f8b75,#1e3b31)' },
+];
+---
+
+<figure class="snapshot-figure">
+  <div class="snapshot-phone" aria-hidden="true">
+    <div class="snapshot-screen">
+      <div class="snapshot-status">
+        <span>9:41</span>
+        <span>Offline</span>
+      </div>
+
+      <div class="lib-header">
+        <span class="lib-title">Library</span>
+        <span class="lib-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+        </span>
+      </div>
+
+      <div class="lib-tabs">
+        <span class="is-active">Songs</span>
+        <span>Albums</span>
+        <span>Artists</span>
+        <span>Folders</span>
+      </div>
+
+      <div class="lib-list">
+        {tracks.map((track) => (
+          <div class:list={['lib-row', { 'is-playing': track.active }]}>
+            <span class="lib-art" style={`background:${track.hue}`}></span>
+            <span class="lib-meta">
+              <span class="lib-track">{track.title}</span>
+              <span class="lib-artist">{track.artist}</span>
+            </span>
+            <span class="lib-dur tabular">{track.duration}</span>
+          </div>
+        ))}
+      </div>
+
+      <div class="lib-mini">
+        <span class="lib-art" style="background:linear-gradient(135deg,#3e7f9e,#1f3548)"></span>
+        <span class="lib-meta">
+          <span class="lib-track">Harbor Signal</span>
+          <span class="lib-artist">Northbound</span>
+        </span>
+        <span class="lib-play-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1" />
+            <rect x="14" y="5" width="4" height="14" rx="1" />
+          </svg>
+        </span>
+      </div>
+    </div>
+  </div>
+  <figcaption class="snapshot-caption">Library snapshot (illustrative mockup)</figcaption>
+</figure>
+
+<style>
+  .lib-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.7rem 1rem 0.45rem;
+  }
+
+  .lib-title {
+    font-size: 1.15rem;
+    font-weight: 760;
+    letter-spacing: -0.02em;
+  }
+
+  .lib-search {
+    color: rgba(237, 237, 240, 0.7);
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .lib-tabs {
+    display: flex;
+    gap: 0.85rem;
+    padding: 0.25rem 1rem 0.65rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: rgba(237, 237, 240, 0.56);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .lib-tabs .is-active {
+    color: #ff8a65;
+    position: relative;
+  }
+
+  .lib-tabs .is-active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.68rem;
+    height: 2px;
+    border-radius: 2px;
+    background: #ff8a65;
+  }
+
+  .lib-list {
+    padding: 0.55rem 0.75rem;
+    display: grid;
+    gap: 0.2rem;
+    flex: 1;
+  }
+
+  .lib-row {
+    display: grid;
+    grid-template-columns: 38px 1fr auto;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.42rem 0.45rem;
+    border-radius: 10px;
+  }
+
+  .lib-row.is-playing {
+    background: rgba(255, 138, 101, 0.12);
+  }
+
+  .lib-row.is-playing .lib-track {
+    color: #ffab91;
+  }
+
+  .lib-art {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: block;
+  }
+
+  .lib-meta {
+    display: grid;
+    gap: 0.08rem;
+    min-width: 0;
+  }
+
+  .lib-track {
+    font-size: 0.78rem;
+    font-weight: 620;
+    color: #ededf0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lib-artist {
+    font-size: 0.66rem;
+    color: rgba(237, 237, 240, 0.6);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lib-dur {
+    font-size: 0.66rem;
+    color: rgba(237, 237, 240, 0.52);
+  }
+
+  .lib-mini {
+    margin: 0.35rem 0.65rem 0.65rem;
+    padding: 0.48rem 0.65rem 0.48rem 0.48rem;
+    border-radius: 14px;
+    background: #232329;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .lib-mini .lib-art {
+    width: 36px;
+    height: 36px;
+  }
+
+  .lib-play-icon {
+    color: #ff8a65;
+    display: grid;
+    place-items: center;
+  }
+</style>

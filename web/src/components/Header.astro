@@ -1,0 +1,24 @@
+---
+import { GITHUB_REPO_URL } from '../lib/releases';
+
+const path = Astro.url.pathname;
+const isHome = path === '/';
+const isDownload = path.startsWith('/download');
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/">
+      <img src="/butter-icon.png" alt="" width="30" height="30" />
+      <span>Unsalted</span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="/" aria-current={isHome ? 'page' : undefined}>Showcase</a>
+      <a href="/download/" aria-current={isDownload ? 'page' : undefined}>Download</a>
+      <a class="hide-xs" href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+        GitHub
+      </a>
+    </nav>
+  </div>
+</header>
