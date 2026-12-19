@@ -16,6 +16,7 @@ const downloadLabel = latestStable
 
 const siteUrl = new URL("/", Astro.site).toString();
 const downloadUrl = new URL("/download/", Astro.site).toString();
+const iconUrl = new URL("/button-icon.png", Astro.site).toString();
 const ogImageUrl = new URL("/og-image.png", Astro.site).toString();
 
 const discordEmbed: DiscordComponentEmbedPayload = {
@@ -24,17 +25,20 @@ const discordEmbed: DiscordComponentEmbedPayload = {
     accent_color: UNSALTED_ACCENT_COLOR,
     components: [
       {
-        type: 10,
-        content: `# **[Unsalted](${siteUrl})**\nA local music player for Android 13+ with safe tag editing and zero network access.`,
-      },
-      {
-        type: 12,
-        items: [
+        type: 9,
+        components: [
           {
-            media: { url: ogImageUrl },
-            description: "Unsalted — Local music player for Android",
+            type: 10,
+            content: `# **[Unsalted](${siteUrl})**\nA local music player for Android 13+ with safe tag editing and zero network access.`,
           },
         ],
+        accessory: {
+          type: 11,
+          media: {
+            url: iconUrl,
+          },
+          description: "Unsalted Butter Icon",
+        },
       },
       {
         type: 14,
