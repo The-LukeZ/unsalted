@@ -21,5 +21,6 @@
     "@types/marked": "^6.0.0",
     "cf": "^1.2.0",
     "typescript": "^6.0.3"
-  }
+  },
+  "packageManager": "pnpm@12.30.1"
 }
