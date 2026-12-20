@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -21,6 +22,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.unsalted.R
+import com.thelukez.unsalted.domain.model.AppLanguage
 import com.thelukez.unsalted.domain.settings.ThemeMode
 import com.thelukez.unsalted.ui.library.TabOrderDialog
 import com.thelukez.unsalted.ui.support.openSupportPage
@@ -53,6 +56,7 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showTabOrder by rememberSaveable { mutableStateOf(false) }
     var showFolderPicker by rememberSaveable { mutableStateOf(false) }
+    var showLanguage by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
@@ -89,6 +93,13 @@ fun SettingsScreen(
                         role = Role.Switch,
                         onValueChange = viewModel::setUseWallpaperColors,
                     ),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_language)) },
+                    supportingContent = { Text(stringResource(AppLocaleController.current(context).label())) },
+                    modifier = Modifier.clickable { showLanguage = true },
                 )
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
@@ -180,6 +191,30 @@ fun SettingsScreen(
         }
     }
 
+    if (showLanguage) {
+        val selected = AppLocaleController.current(context)
+        AlertDialog(
+            onDismissRequest = { showLanguage = false },
+            title = { Text(stringResource(R.string.settings_language)) },
+            text = {
+                Column {
+                    AppLanguage.entries.forEach { language ->
+                        RadioRow(
+                            label = stringResource(language.label()),
+                            selected = language == selected,
+                            onSelect = {
+                                showLanguage = false
+                                AppLocaleController.set(context, language)
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguage = false }) { Text(stringResource(R.string.sleep_cancel)) }
+            },
+        )
+    }
     if (showTabOrder) {
         TabOrderDialog(
             current = state.tabOrder,
@@ -229,6 +264,16 @@ private fun RadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
     )
+}
+
+@StringRes
+private fun AppLanguage.label(): Int = when (this) {
+    AppLanguage.System -> R.string.settings_language_system
+    AppLanguage.EnglishUs -> R.string.language_english_us
+    AppLanguage.EnglishUk -> R.string.language_english_uk
+    AppLanguage.German -> R.string.language_german
+    AppLanguage.French -> R.string.language_french
+    AppLanguage.Spanish -> R.string.language_spanish
 }
 
 @StringRes
