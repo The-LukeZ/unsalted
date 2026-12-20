@@ -9,6 +9,7 @@ import com.thelukez.unsalted.data.db.UnsaltedDatabase
 import com.thelukez.unsalted.data.repository.SettingsRepository
 import com.thelukez.unsalted.testing.FakeMediaRescanner
 import com.thelukez.unsalted.testing.FakeMediaStoreSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -27,6 +28,7 @@ import org.robolectric.shadows.ShadowLooper
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class MediaStoreWatcherTest {
     @get:Rule val tmp = TemporaryFolder()
 

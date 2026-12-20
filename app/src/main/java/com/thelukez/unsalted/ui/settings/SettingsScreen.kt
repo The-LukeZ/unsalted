@@ -87,7 +87,6 @@ fun SettingsScreen(
             item {
                 val enabled = state.appearance.useWallpaperColors
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_wallpaper_colors)) },
                     supportingContent = { Text(stringResource(R.string.settings_wallpaper_colors_summary)) },
                     trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
                     modifier = Modifier.toggleable(
@@ -95,24 +94,22 @@ fun SettingsScreen(
                         role = Role.Switch,
                         onValueChange = viewModel::setUseWallpaperColors,
                     ),
-                )
+                ) { Text(stringResource(R.string.settings_wallpaper_colors)) }
             }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_language)) },
                     supportingContent = { Text(stringResource(AppLocaleController.current(context).label())) },
                     modifier = Modifier.clickable { showLanguage = true },
-                )
+                ) { Text(stringResource(R.string.settings_language)) }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
             item { SectionHeader(R.string.settings_library) }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.edit_tab_order)) },
                     leadingContent = { Icon(painterResource(R.drawable.ic_drag_handle), contentDescription = null) },
                     modifier = Modifier.clickable { showTabOrder = true },
-                )
+                ) { Text(stringResource(R.string.edit_tab_order)) }
             }
             item { SubHeader(R.string.settings_min_track_length) }
             items(MinTrackLengthChoicesMs, key = { "min_${it}" }) { ms ->
@@ -125,19 +122,16 @@ fun SettingsScreen(
             item { SubHeader(R.string.settings_excluded_folders) }
             if (state.excludedFolders.isEmpty()) {
                 item {
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                stringResource(R.string.settings_no_excluded_folders),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                    )
+                    ListItem {
+                        Text(
+                            stringResource(R.string.settings_no_excluded_folders),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             items(state.excludedFolders, key = { "folder_$it" }) { folder ->
                 ListItem(
-                    headlineContent = { Text(folder) },
                     leadingContent = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
                     trailingContent = {
                         IconButton(onClick = { viewModel.removeExcludedFolder(folder) }) {
@@ -147,19 +141,17 @@ fun SettingsScreen(
                             )
                         }
                     },
-                )
+                ) { Text(folder) }
             }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_add_folder)) },
                     leadingContent = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
                     modifier = Modifier.clickable { showFolderPicker = true },
-                )
+                ) { Text(stringResource(R.string.settings_add_folder)) }
             }
             item {
                 val idle = !state.isSyncing
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_rescan)) },
                     supportingContent = {
                         Column {
                             Text(
@@ -173,22 +165,20 @@ fun SettingsScreen(
                     modifier = Modifier
                         .alpha(if (idle) 1f else 0.38f)
                         .clickable(enabled = idle, onClick = viewModel::rescan),
-                )
+                ) { Text(stringResource(R.string.settings_rescan)) }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_support)) },
                     supportingContent = { Text(stringResource(R.string.settings_support_summary)) },
                     modifier = Modifier.clickable { openSupportPage(uriHandler, context) },
-                )
+                ) { Text(stringResource(R.string.settings_support)) }
             }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_licenses)) },
                     supportingContent = { Text(stringResource(R.string.settings_licenses_summary)) },
                     modifier = Modifier.clickable(onClick = onOpenLicenses),
-                )
+                ) { Text(stringResource(R.string.settings_licenses)) }
             }
         }
     }
@@ -262,11 +252,10 @@ private fun SubHeader(@StringRes title: Int) {
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     ListItem(
-        headlineContent = { Text(label) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
-    )
+    ) { Text(label) }
 }
 
 @StringRes

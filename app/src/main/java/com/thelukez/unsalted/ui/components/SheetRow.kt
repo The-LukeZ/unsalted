@@ -16,9 +16,8 @@ import androidx.compose.ui.semantics.Role
 @Composable
 internal fun SheetRow(icon: Int, label: Int, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(stringResource(label)) },
         leadingContent = { Icon(painter = painterResource(icon), contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
-    )
+    ) { Text(stringResource(label)) }
 }

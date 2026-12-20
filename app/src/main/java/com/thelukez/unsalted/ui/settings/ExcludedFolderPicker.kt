@@ -73,35 +73,31 @@ fun ExcludedFolderPicker(
                     if (path.isNotEmpty()) {
                         item(key = "up") {
                             ListItem(
-                                headlineContent = { Text(stringResource(R.string.folder_picker_up)) },
                                 leadingContent = {
                                     Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = null)
                                 },
                                 modifier = Modifier.clickable { path = parentOf(path) },
-                            )
+                            ) { Text(stringResource(R.string.folder_picker_up)) }
                         }
                     }
                     if (folders.isEmpty()) {
                         item(key = "empty") {
-                            ListItem(
-                                headlineContent = {
-                                    Text(
-                                        stringResource(R.string.folder_picker_empty),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                },
-                            )
+                            ListItem {
+                                Text(
+                                    stringResource(R.string.folder_picker_empty),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                     }
                     items(folders, key = { it.path }) { folder ->
                         ListItem(
-                            headlineContent = { Text(folder.name) },
                             supportingContent = {
                                 Text(pluralStringResource(R.plurals.song_count, folder.songCount, folder.songCount))
                             },
                             leadingContent = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
                             modifier = Modifier.clickable { path = folder.path },
-                        )
+                        ) { Text(folder.name) }
                     }
                 }
                 Button(

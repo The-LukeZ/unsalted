@@ -67,7 +67,7 @@ class MediaItemsTest {
         val queued = song(7).toMediaItem().asUserQueueItem()
         assertEquals(false, song(7).toMediaItem().isUserQueueItem)
         // What the controller sends: bundled without its URI; the service then rewrites it.
-        val sent = MediaItem.fromBundle(queued.toBundle())
+        val sent = MediaItem.fromBundle(queued.toBundle(Int.MAX_VALUE), Int.MAX_VALUE)
         assertNull(sent.localConfiguration)
         val rewritten = sent.withPlayableUri()
         assertEquals(true, rewritten.isUserQueueItem)
