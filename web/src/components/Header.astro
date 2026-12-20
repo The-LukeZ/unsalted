@@ -164,11 +164,31 @@ const switchBase = isDownload ? "/download/" : "/";
         max-height: min(20rem, calc(100dvh - 5rem));
         overflow-y: auto;
         overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: var(--metal-highlight) transparent;
         padding: 0.35rem;
         background: var(--console-bg);
         color: var(--text-primary);
         border: 1px solid var(--metal-border);
         border-radius: 8px;
+    }
+
+    .lang-dialog::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .lang-dialog::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .lang-dialog::-webkit-scrollbar-thumb {
+        background: var(--metal-highlight);
+        border-radius: 99px;
+        border: 2px solid var(--console-bg);
+    }
+
+    .lang-dialog::-webkit-scrollbar-thumb:hover {
+        background: var(--butter-gold);
     }
 
     .lang-dialog::backdrop {
