@@ -85,6 +85,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
+    androidResources {
+        generateLocaleConfig = true
+    }
     lint {
         baseline = file("lint-baseline.xml")
     }
@@ -95,6 +98,14 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            all { test ->
+                // Silence JDK warnings from third-party test deps (Robolectric native
+                // loader, DataStore protobuf Unsafe). Flag exists on JDK 23+ only.
+                test.jvmArgs("--enable-native-access=ALL-UNNAMED")
+                if (JavaVersion.current() >= JavaVersion.VERSION_23) {
+                    test.jvmArgs("--sun-misc-unsafe-memory-access=allow")
+                }
+            }
         }
     }
 }

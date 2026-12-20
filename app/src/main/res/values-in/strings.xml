@@ -1,0 +1,250 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="permission_title">Izinkan Unsalted menemukan musik Anda</string>
+    <string name="permission_body">Unsalted memutar file audio di ponsel ini. Aplikasi memerlukan izin untuk membacanya. Tidak ada yang keluar dari ponsel Anda.</string>
+    <string name="permission_allow">Izinkan akses</string>
+    <string name="permission_body_permanent">Izin akses audio ditolak. Izinkan \"Musik dan audio\" untuk Unsalted di Pengaturan untuk melihat pustaka Anda.</string>
+    <string name="permission_open_settings">Buka pengaturan</string>
+
+    <string name="tab_songs">Lagu</string>
+    <string name="tab_albums">Album</string>
+    <string name="tab_artists">Artis</string>
+    <string name="tab_folders">Folder</string>
+    <string name="tab_playlists">Playlist</string>
+    <string name="edit_tab_order">Ubah urutan tab</string>
+    <string name="tab_order_reset">Atur ulang ke default</string>
+    <string name="tab_order_done">Selesai</string>
+    <string name="tab_drag_handle">Pindahkan %1$s</string>
+    <string name="tab_move_up">Pindah ke atas</string>
+    <string name="tab_move_down">Pindah ke bawah</string>
+    <string name="library_empty">Tidak ada musik di ponsel ini</string>
+
+    <string name="sort">Urutkan</string>
+    <string name="sort_title">Judul</string>
+    <string name="sort_artist">Artis</string>
+    <string name="sort_album">Album</string>
+    <string name="sort_name">Nama</string>
+    <string name="sort_year">Tahun</string>
+    <string name="sort_date_added">Tanggal ditambahkan</string>
+    <string name="sort_duration">Durasi</string>
+    <string name="sort_date_created">Tanggal dibuat</string>
+    <string name="sort_song_count">Jumlah lagu</string>
+    <string name="sort_album_count">Jumlah album</string>
+    <string name="sort_descending">Menurun</string>
+    <string name="sort_oldest_first">Terlama dulu</string>
+
+    <string name="unknown_artist">Artis tidak dikenal</string>
+    <string name="unknown_album">Album tidak dikenal</string>
+    <string name="various_artists">Berbagai artis</string>
+    <string name="separated_pair">%1$s · %2$s</string>
+
+    <string name="back">Kembali</string>
+    <string name="album_missing">Album ini tidak lagi ada di pustaka Anda</string>
+    <string name="artist_missing">Artis ini tidak lagi ada di pustaka Anda</string>
+    <string name="disc_number">Disk %d</string>
+
+    <plurals name="song_count">
+        <item quantity="other">%d lagu</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="other">%d album</item>
+    </plurals>
+
+    <string name="play">Putar</string>
+    <string name="shuffle">Acak</string>
+    <string name="pause">Jeda</string>
+    <string name="open_now_playing">Buka yang sedang diputar</string>
+    <string name="more_options">Opsi lainnya</string>
+    <string name="song_options">Opsi lagu</string>
+    <string name="add_to_queue">Tambahkan ke antrean</string>
+    <string name="added_to_queue">Ditambahkan ke antrean</string>
+    <string name="clear_user_queue">Kosongkan antrean</string>
+    <string name="user_queue_cleared">Antrean dikosongkan</string>
+    <string name="share">Bagikan</string>
+    <string name="share_unavailable">Tidak ada aplikasi untuk berbagi</string>
+
+    <string name="playback_skipped">Tidak dapat memutar \"%1$s\", dilewati</string>
+    <string name="playback_failed">Tidak dapat memutar \"%1$s\"</string>
+
+    <string name="button_repeat_off">Pengulangan mati</string>
+    <string name="button_repeat_all">Ulangi semua</string>
+    <string name="button_repeat_one">Ulangi satu lagu</string>
+    <string name="button_add_to_favorites">Tambahkan ke favorit</string>
+    <string name="button_remove_from_favorites">Hapus dari favorit</string>
+
+    <string name="collapse_player">Ciutkan</string>
+    <string name="previous">Sebelumnya</string>
+    <string name="next">Berikutnya</string>
+    <string name="queue">Antrean</string>
+    <string name="queue_queued">Dalam antrean</string>
+    <string name="favorite_marker">Favorit</string>
+    <string name="queue_drag_handle">Ubah urutan %1$s</string>
+    <string name="queue_remove">Hapus dari antrean</string>
+    <string name="queue_move_up">Pindah ke atas</string>
+    <string name="queue_move_down">Pindah ke bawah</string>
+    <string name="seek_bar">Bilah posisi pemutaran</string>
+    <string name="seek_position">%1$s dari %2$s</string>
+    <string name="state_on" tools:override="true">Aktif</string>
+    <string name="state_off" tools:override="true">Nonaktif</string>
+    <string name="sheet_equalizer">Equalizer</string>
+    <string name="equalizer_unavailable">Ponsel ini tidak memiliki aplikasi equalizer</string>
+    <string name="equalizer_failed">Equalizer tidak dapat dibuka</string>
+    <string name="sheet_sleep_timer">Timer tidur</string>
+    <string name="sleep_minutes">%1$d menit</string>
+    <string name="sleep_end_of_track">Akhir lagu saat ini</string>
+    <string name="sleep_custom">Kustom…</string>
+    <string name="sleep_custom_title">Timer tidur kustom</string>
+    <string name="sleep_custom_field">Menit</string>
+    <string name="sleep_custom_hint">Menit bulat, 1 sampai %1$d</string>
+    <string name="sleep_start">Mulai</string>
+    <string name="sleep_cancel">Batal</string>
+    <string name="sleep_remaining">Sisa %1$s</string>
+    <string name="sleep_until_track_end">Sampai akhir lagu ini</string>
+    <string name="sleep_turn_off">Matikan timer</string>
+    <string name="sleep_indicator_end_of_track">Akhir lagu</string>
+    <string name="sleep_indicator_description">Timer tidur aktif, sisa %1$s</string>
+    <string name="sleep_indicator_description_end_of_track">Timer tidur aktif, sampai akhir lagu ini</string>
+    <string name="go_to_album">Buka album</string>
+    <string name="go_to_artist">Buka artis</string>
+    <string name="alphabet_jump_to_letter">Lompat ke %1$s</string>
+    <string name="alphabet_jump_to_other">Lompat ke angka dan simbol</string>
+
+    <plurals name="selected_count">
+        <item quantity="other">%d dipilih</item>
+    </plurals>
+    <string name="selection_close">Batalkan pilihan</string>
+    <string name="select_all">Pilih semua</string>
+    <string name="selection_limit">%1$d lagu pertama dipilih</string>
+    <string name="select">Pilih</string>
+    <string name="row_selected">Dipilih</string>
+    <string name="row_not_selected">Tidak dipilih</string>
+    <string name="row_now_playing">Sedang diputar</string>
+    <string name="row_not_selected_now_playing">Tidak dipilih, sedang diputar</string>
+    <string name="add_to_playlist">Tambahkan ke playlist</string>
+    <string name="remove_from_playlist">Hapus dari playlist</string>
+    <string name="edit_tags">Ubah tag</string>
+    <string name="new_playlist">Playlist baru</string>
+    <string name="playlist_all_songs">Semua lagu</string>
+    <string name="playlist_favorites">Favorit</string>
+    <string name="playlist_recently_added">Baru ditambahkan</string>
+    <string name="playlist_most_played">Paling sering diputar</string>
+    <string name="playlist_recently_played">Baru diputar</string>
+    <string name="playlist_empty">Belum ada lagu di sini</string>
+    <string name="playlist_rename">Ganti nama</string>
+    <string name="playlist_rename_title">Ganti nama playlist</string>
+    <string name="playlist_delete">Hapus</string>
+    <string name="playlist_delete_confirm">Hapus %1$s? Lagu tetap ada di perangkat.</string>
+    <string name="playlist_drag_handle">Pindahkan %1$s</string>
+    <string name="playlist_move_failed">Tidak dapat menyimpan urutan baru</string>
+    <string name="playlist_name_field">Nama</string>
+    <string name="playlist_error_blank">Masukkan nama</string>
+    <string name="playlist_error_too_long">Maksimal %d karakter</string>
+    <string name="playlist_error_duplicate">Playlist dengan nama ini sudah ada</string>
+    <string name="playlist_add_failed">Tidak dapat menambahkan lagu ke playlist</string>
+    <plurals name="playlist_added">
+        <item quantity="other">%1$d lagu ditambahkan ke %2$s</item>
+    </plurals>
+    <string name="playlist_added_with_existing">%1$s, %2$d sudah ada</string>
+
+    <string name="settings">Pengaturan</string>
+    <string name="settings_appearance">Tampilan</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="settings_wallpaper_colors">Gunakan warna wallpaper</string>
+    <string name="settings_wallpaper_colors_summary">Hanya warna aplikasi. Pemutar selalu memakai warna album.</string>
+    <string name="settings_language">Bahasa</string>
+    <string name="settings_language_system">Default sistem</string>
+    <string name="settings_library">Pustaka</string>
+    <string name="settings_min_track_length">Durasi lagu minimum</string>
+    <string name="min_track_length_off">Nonaktif</string>
+    <string name="min_track_length_seconds">%1$d dtk</string>
+    <string name="min_track_length_minutes">%1$d mnt</string>
+    <string name="settings_excluded_folders">Folder yang dikecualikan</string>
+    <string name="settings_no_excluded_folders">Tidak ada folder yang dikecualikan</string>
+    <string name="settings_remove_excluded_folder">Berhenti mengecualikan %1$s</string>
+    <string name="settings_add_folder">Tambah folder</string>
+    <string name="settings_rescan">Pindai ulang pustaka</string>
+    <string name="settings_rescan_summary">Baca ulang setiap file audio di ponsel</string>
+    <string name="settings_rescanning">Memindai musik Anda</string>
+    <string name="settings_support">Dukung Unsalted</string>
+    <string name="settings_support_summary">Beri tip di Ko-fi</string>
+    <string name="settings_licenses">Lisensi sumber terbuka</string>
+    <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
+    <string name="licenses_title">Lisensi sumber terbuka</string>
+    <string name="licenses_load_failed">Tidak dapat memuat teks lisensi</string>
+    <string name="no_browser">Browser tidak ditemukan</string>
+    <string name="tip_prompt_title">Suka dengan Unsalted?</string>
+    <string name="tip_prompt_body">Unsalted gratis. Jika Anda menyukainya, Anda bisa memberi tip di Ko-fi.</string>
+    <string name="tip_prompt_open">Buka Ko-fi</string>
+    <string name="tip_prompt_dismiss">Nanti saja</string>
+    <string name="folder_picker_title">Kecualikan folder</string>
+    <string name="folder_picker_root">Penyimpanan</string>
+    <string name="folder_picker_up">Ke atas</string>
+    <string name="folder_picker_empty">Tidak ada folder lagi di sini</string>
+    <string name="folder_picker_exclude">Kecualikan folder ini</string>
+
+    <string name="search">Cari</string>
+    <string name="search_field_hint">Cari di musik Anda</string>
+    <string name="search_clear">Hapus pencarian</string>
+    <string name="search_prompt">Cari lagu, album, dan artis</string>
+    <string name="search_no_results">Tidak ada hasil untuk \"%1$s\"</string>
+    <string name="search_show_all">Tampilkan semua</string>
+
+    <string name="tag_save">Simpan</string>
+    <string name="tag_field_title">Judul</string>
+    <string name="tag_field_artist">Artis</string>
+    <string name="tag_field_album">Album</string>
+    <string name="tag_field_album_artist">Artis album</string>
+    <string name="tag_field_track">Trek</string>
+    <string name="tag_field_disc">Disk</string>
+    <string name="tag_field_year">Tahun</string>
+    <string name="tag_field_genre">Genre</string>
+    <string name="tag_multiple_values">Beberapa nilai</string>
+    <string name="tag_file_name">Nama file</string>
+    <string name="tag_cover_art">Sampul</string>
+    <string name="tag_cover_choose">Pilih gambar</string>
+    <string name="tag_cover_remove">Hapus</string>
+    <string name="tag_cover_removed">Sampul akan dihapus</string>
+    <string name="tag_cover_unsupported_all">Format file ini tidak dapat menyimpan sampul.</string>
+    <plurals name="tag_cover_unsupported_some">
+        <item quantity="other">%d lagu tidak dapat menyimpan sampul dan akan dilewati.</item>
+    </plurals>
+    <string name="tag_reading">Membaca tag: %1$d dari %2$d</string>
+    <plurals name="tag_unsupported">
+        <item quantity="other">%d lagu tidak dapat diubah (format tidak didukung) dan akan dilewati.</item>
+    </plurals>
+    <string name="tag_number_not_a_number">Masukkan angka saja</string>
+    <string name="tag_number_out_of_range">Masukkan angka dari 1 sampai %1$d</string>
+    <string name="tag_name_blank">Masukkan nama file</string>
+    <string name="tag_name_invalid">Nama file tidak boleh berisi / atau karakter kontrol</string>
+    <string name="tag_name_reserved">Nama ini tidak diizinkan</string>
+    <string name="tag_name_too_long">Nama file ini terlalu panjang</string>
+    <string name="tag_name_exists">File lain di folder ini memakai nama tersebut</string>
+    <string name="tag_batch_running">Perubahan lain masih berjalan</string>
+    <plurals name="tag_too_many_songs">
+        <item quantity="other">Paling banyak %d lagu dapat diubah sekaligus</item>
+    </plurals>
+    <string name="tag_image_unreadable">Gambar itu tidak dapat dibaca</string>
+    <string name="tag_nothing_editable">Tidak ada lagu yang dapat diubah</string>
+    <plurals name="tag_confirm_remove_cover">
+        <item quantity="other">Hapus sampul dari %d lagu?</item>
+    </plurals>
+    <plurals name="tag_confirm_replace_cover">
+        <item quantity="other">Ganti sampul pada %d lagu?</item>
+    </plurals>
+    <plurals name="tag_confirm_clear">
+        <item quantity="other">Kosongkan %1$s pada %2$d lagu?</item>
+    </plurals>
+    <string name="tag_confirm_no_undo">Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="tag_confirm_continue">Lanjutkan</string>
+    <string name="tag_cancel">Batal</string>
+    <string name="tag_batch_progress">Menyimpan tag: %1$d dari %2$d</string>
+    <plurals name="tag_batch_saved">
+        <item quantity="other">%d lagu disimpan</item>
+    </plurals>
+    <string name="tag_batch_summary_title">Perubahan tag selesai</string>
+    <string name="tag_batch_problems">File berikut bermasalah:</string>
+    <string name="tag_batch_problem">%1$s: %2$s</string>
+    <string name="tag_ok">OK</string>
+</resources>

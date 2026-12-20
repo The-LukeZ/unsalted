@@ -1,0 +1,272 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="permission_title">Deixe o Unsalted encontrar suas músicas</string>
+    <string name="permission_body">O Unsalted reproduz os arquivos de áudio deste celular. Ele precisa de permissão para lê-los. Nada sai do seu celular.</string>
+    <string name="permission_allow">Permitir acesso</string>
+    <string name="permission_body_permanent">O acesso ao áudio está desativado. Permita \"Música e áudio\" para o Unsalted nas Configurações para ver sua biblioteca.</string>
+    <string name="permission_open_settings">Abrir configurações</string>
+
+    <string name="tab_songs">Músicas</string>
+    <string name="tab_albums">Álbuns</string>
+    <string name="tab_artists">Artistas</string>
+    <string name="tab_folders">Pastas</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="edit_tab_order">Editar ordem das abas</string>
+    <string name="tab_order_reset">Restaurar padrão</string>
+    <string name="tab_order_done">Concluído</string>
+    <string name="tab_drag_handle">Mover %1$s</string>
+    <string name="tab_move_up">Mover para cima</string>
+    <string name="tab_move_down">Mover para baixo</string>
+    <string name="library_empty">Nenhuma música encontrada neste celular</string>
+
+    <string name="sort">Ordenar</string>
+    <string name="sort_title">Título</string>
+    <string name="sort_artist">Artista</string>
+    <string name="sort_album">Álbum</string>
+    <string name="sort_name">Nome</string>
+    <string name="sort_year">Ano</string>
+    <string name="sort_date_added">Data de adição</string>
+    <string name="sort_duration">Duração</string>
+    <string name="sort_date_created">Data de criação</string>
+    <string name="sort_song_count">Número de músicas</string>
+    <string name="sort_album_count">Número de álbuns</string>
+    <string name="sort_descending">Decrescente</string>
+    <string name="sort_oldest_first">Mais antigos primeiro</string>
+
+    <string name="unknown_artist">Artista desconhecido</string>
+    <string name="unknown_album">Álbum desconhecido</string>
+    <string name="various_artists">Vários artistas</string>
+    <string name="separated_pair">%1$s · %2$s</string>
+
+    <string name="back">Voltar</string>
+    <string name="album_missing">Este álbum não está mais na sua biblioteca</string>
+    <string name="artist_missing">Este artista não está mais na sua biblioteca</string>
+    <string name="disc_number">Disco %d</string>
+
+    <plurals name="song_count">
+        <item quantity="one">%d música</item>
+        <item quantity="many">%d de músicas</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d álbum</item>
+        <item quantity="many">%d de álbuns</item>
+        <item quantity="other">%d álbuns</item>
+    </plurals>
+
+    <string name="play">Reproduzir</string>
+    <string name="shuffle">Aleatório</string>
+    <string name="pause">Pausar</string>
+    <string name="open_now_playing">Abrir reprodução atual</string>
+    <string name="more_options">Mais opções</string>
+    <string name="song_options">Opções da música</string>
+    <string name="add_to_queue">Adicionar à fila</string>
+    <string name="added_to_queue">Adicionada à fila</string>
+    <string name="clear_user_queue">Limpar músicas na fila</string>
+    <string name="user_queue_cleared">Músicas da fila removidas</string>
+    <string name="share">Compartilhar</string>
+    <string name="share_unavailable">Nenhum app para compartilhar</string>
+
+    <string name="playback_skipped">Não foi possível reproduzir \"%1$s\". Faixa pulada.</string>
+    <string name="playback_failed">Não foi possível reproduzir \"%1$s\"</string>
+
+    <string name="button_repeat_off">Repetição desativada</string>
+    <string name="button_repeat_all">Repetir tudo</string>
+    <string name="button_repeat_one">Repetir esta música</string>
+    <string name="button_add_to_favorites">Adicionar aos favoritos</string>
+    <string name="button_remove_from_favorites">Remover dos favoritos</string>
+
+    <string name="collapse_player">Recolher</string>
+    <string name="previous">Anterior</string>
+    <string name="next">Próxima</string>
+    <string name="queue">Fila</string>
+    <string name="queue_queued">Na fila</string>
+    <string name="favorite_marker">Favorita</string>
+    <string name="queue_drag_handle">Reordenar %1$s</string>
+    <string name="queue_remove">Remover da fila</string>
+    <string name="queue_move_up">Mover para cima</string>
+    <string name="queue_move_down">Mover para baixo</string>
+    <string name="seek_bar">Barra de progresso</string>
+    <string name="seek_position">%1$s de %2$s</string>
+    <string name="state_on" tools:override="true">Ativado</string>
+    <string name="state_off" tools:override="true">Desativado</string>
+    <string name="sheet_equalizer">Equalizador</string>
+    <string name="equalizer_unavailable">Este celular não tem um app de equalizador</string>
+    <string name="equalizer_failed">Não foi possível abrir o equalizador</string>
+    <string name="sheet_sleep_timer">Timer para dormir</string>
+    <string name="sleep_minutes">%1$d minutos</string>
+    <string name="sleep_end_of_track">Fim da faixa atual</string>
+    <string name="sleep_custom">Personalizado…</string>
+    <string name="sleep_custom_title">Timer para dormir personalizado</string>
+    <string name="sleep_custom_field">Minutos</string>
+    <string name="sleep_custom_hint">Minutos inteiros, de 1 a %1$d</string>
+    <string name="sleep_start">Iniciar</string>
+    <string name="sleep_cancel">Cancelar</string>
+    <string name="sleep_remaining">Tempo restante: %1$s</string>
+    <string name="sleep_until_track_end">Até o fim desta faixa</string>
+    <string name="sleep_turn_off">Desativar timer</string>
+    <string name="sleep_indicator_end_of_track">Fim da faixa</string>
+    <string name="sleep_indicator_description">Timer para dormir ativado, tempo restante: %1$s</string>
+    <string name="sleep_indicator_description_end_of_track">Timer para dormir ativado, até o fim desta faixa</string>
+    <string name="go_to_album">Ir para o álbum</string>
+    <string name="go_to_artist">Ir para o artista</string>
+    <string name="alphabet_jump_to_letter">Ir para %1$s</string>
+    <string name="alphabet_jump_to_other">Ir para números e símbolos</string>
+
+    <plurals name="selected_count">
+        <item quantity="one">%d selecionada</item>
+        <item quantity="many">%d selecionadas</item>
+        <item quantity="other">%d selecionadas</item>
+    </plurals>
+    <string name="selection_close">Cancelar seleção</string>
+    <string name="select_all">Selecionar tudo</string>
+    <string name="selection_limit">As primeiras %1$d músicas foram selecionadas</string>
+    <string name="select">Selecionar</string>
+    <string name="row_selected">Selecionada</string>
+    <string name="row_not_selected">Não selecionada</string>
+    <string name="row_now_playing">Tocando agora</string>
+    <string name="row_not_selected_now_playing">Não selecionada, tocando agora</string>
+    <string name="add_to_playlist">Adicionar à playlist</string>
+    <string name="remove_from_playlist">Remover da playlist</string>
+    <string name="edit_tags">Editar tags</string>
+    <string name="new_playlist">Nova playlist</string>
+    <string name="playlist_all_songs">Todas as músicas</string>
+    <string name="playlist_favorites">Favoritas</string>
+    <string name="playlist_recently_added">Adicionadas recentemente</string>
+    <string name="playlist_most_played">Mais tocadas</string>
+    <string name="playlist_recently_played">Tocadas recentemente</string>
+    <string name="playlist_empty">Ainda não há músicas aqui</string>
+    <string name="playlist_rename">Renomear</string>
+    <string name="playlist_rename_title">Renomear playlist</string>
+    <string name="playlist_delete">Excluir</string>
+    <string name="playlist_delete_confirm">Excluir %1$s? As músicas continuam no celular.</string>
+    <string name="playlist_drag_handle">Mover %1$s</string>
+    <string name="playlist_move_failed">Não foi possível salvar a nova ordem</string>
+    <string name="playlist_name_field">Nome</string>
+    <string name="playlist_error_blank">Digite um nome</string>
+    <string name="playlist_error_too_long">No máximo %d caracteres</string>
+    <string name="playlist_error_duplicate">Já existe uma playlist com esse nome</string>
+    <string name="playlist_add_failed">Não foi possível adicionar as músicas à playlist</string>
+    <plurals name="playlist_added">
+        <item quantity="one">%1$d música adicionada a %2$s</item>
+        <item quantity="many">%1$d de músicas adicionadas a %2$s</item>
+        <item quantity="other">%1$d músicas adicionadas a %2$s</item>
+    </plurals>
+    <string name="playlist_added_with_existing">%1$s. %2$d já estavam na playlist</string>
+
+    <string name="settings">Configurações</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="settings_wallpaper_colors">Usar cores do papel de parede</string>
+    <string name="settings_wallpaper_colors_summary">Afeta só as cores do app. O player sempre usa as cores do álbum.</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Padrão do sistema</string>
+    <string name="settings_library">Biblioteca</string>
+    <string name="settings_min_track_length">Duração mínima da faixa</string>
+    <string name="min_track_length_off">Desativada</string>
+    <string name="min_track_length_seconds">%1$d s</string>
+    <string name="min_track_length_minutes">%1$d min</string>
+    <string name="settings_excluded_folders">Pastas excluídas</string>
+    <string name="settings_no_excluded_folders">Nenhuma pasta excluída</string>
+    <string name="settings_remove_excluded_folder">Parar de excluir %1$s</string>
+    <string name="settings_add_folder">Adicionar pasta</string>
+    <string name="settings_rescan">Reanalisar biblioteca</string>
+    <string name="settings_rescan_summary">Ler novamente todos os arquivos de áudio do celular</string>
+    <string name="settings_rescanning">Verificando suas músicas</string>
+    <string name="settings_support">Apoiar o Unsalted</string>
+    <string name="settings_support_summary">Deixe uma gorjeta no Ko-fi</string>
+    <string name="settings_licenses">Licenças de código aberto</string>
+    <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
+    <string name="licenses_title">Licenças de código aberto</string>
+    <string name="licenses_load_failed">Não foi possível carregar os textos das licenças</string>
+    <string name="no_browser">Nenhum navegador encontrado</string>
+    <string name="tip_prompt_title">Gostando do Unsalted?</string>
+    <string name="tip_prompt_body">O Unsalted é gratuito. Se você gosta dele, pode deixar uma gorjeta no Ko-fi.</string>
+    <string name="tip_prompt_open">Abrir Ko-fi</string>
+    <string name="tip_prompt_dismiss">Agora não</string>
+    <string name="folder_picker_title">Excluir uma pasta</string>
+    <string name="folder_picker_root">Armazenamento</string>
+    <string name="folder_picker_up">Subir</string>
+    <string name="folder_picker_empty">Não há mais pastas aqui</string>
+    <string name="folder_picker_exclude">Excluir esta pasta</string>
+
+    <string name="search">Pesquisar</string>
+    <string name="search_field_hint">Pesquise suas músicas</string>
+    <string name="search_clear">Limpar pesquisa</string>
+    <string name="search_prompt">Pesquise músicas, álbuns e artistas</string>
+    <string name="search_no_results">Nenhum resultado para \"%1$s\"</string>
+    <string name="search_show_all">Mostrar tudo</string>
+
+    <string name="tag_save">Salvar</string>
+    <string name="tag_field_title">Título</string>
+    <string name="tag_field_artist">Artista</string>
+    <string name="tag_field_album">Álbum</string>
+    <string name="tag_field_album_artist">Artista do álbum</string>
+    <string name="tag_field_track">Faixa</string>
+    <string name="tag_field_disc">Disco</string>
+    <string name="tag_field_year">Ano</string>
+    <string name="tag_field_genre">Gênero</string>
+    <string name="tag_multiple_values">Vários valores</string>
+    <string name="tag_file_name">Nome do arquivo</string>
+    <string name="tag_cover_art">Capa</string>
+    <string name="tag_cover_choose">Escolher imagem</string>
+    <string name="tag_cover_remove">Remover</string>
+    <string name="tag_cover_removed">A capa será removida</string>
+    <string name="tag_cover_unsupported_all">Este formato de arquivo não aceita capa.</string>
+    <plurals name="tag_cover_unsupported_some">
+        <item quantity="one">%d música não aceita capa e será ignorada na alteração da capa.</item>
+        <item quantity="many">%d de músicas não aceitam capa e serão ignoradas na alteração da capa.</item>
+        <item quantity="other">%d músicas não aceitam capa e serão ignoradas na alteração da capa.</item>
+    </plurals>
+    <string name="tag_reading">Lendo tags: %1$d de %2$d</string>
+    <plurals name="tag_unsupported">
+        <item quantity="one">%d música não pode ser editada (formato não suportado) e será ignorada.</item>
+        <item quantity="many">%d de músicas não podem ser editadas (formato não suportado) e serão ignoradas.</item>
+        <item quantity="other">%d músicas não podem ser editadas (formato não suportado) e serão ignoradas.</item>
+    </plurals>
+    <string name="tag_number_not_a_number">Digite apenas números</string>
+    <string name="tag_number_out_of_range">Digite um número de 1 a %1$d</string>
+    <string name="tag_name_blank">Digite um nome de arquivo</string>
+    <string name="tag_name_invalid">Um nome de arquivo não pode conter / nem caracteres de controle</string>
+    <string name="tag_name_reserved">Este nome não é permitido</string>
+    <string name="tag_name_too_long">Este nome de arquivo é muito longo</string>
+    <string name="tag_name_exists">Outro arquivo nesta pasta já tem esse nome</string>
+    <string name="tag_batch_running">Outra edição ainda está em andamento</string>
+    <plurals name="tag_too_many_songs">
+        <item quantity="one">É possível editar no máximo %d música por vez</item>
+        <item quantity="many">É possível editar no máximo %d de músicas por vez</item>
+        <item quantity="other">É possível editar no máximo %d músicas por vez</item>
+    </plurals>
+    <string name="tag_image_unreadable">Não foi possível ler essa imagem</string>
+    <string name="tag_nothing_editable">Nenhuma destas músicas pode ser editada</string>
+    <plurals name="tag_confirm_remove_cover">
+        <item quantity="one">Remover a capa de %d música?</item>
+        <item quantity="many">Remover a capa de %d de músicas?</item>
+        <item quantity="other">Remover a capa de %d músicas?</item>
+    </plurals>
+    <plurals name="tag_confirm_replace_cover">
+        <item quantity="one">Substituir a capa de %d música?</item>
+        <item quantity="many">Substituir a capa de %d de músicas?</item>
+        <item quantity="other">Substituir a capa de %d músicas?</item>
+    </plurals>
+    <plurals name="tag_confirm_clear">
+        <item quantity="one">Limpar o campo %1$s em %2$d música?</item>
+        <item quantity="many">Limpar o campo %1$s em %2$d de músicas?</item>
+        <item quantity="other">Limpar o campo %1$s em %2$d músicas?</item>
+    </plurals>
+    <string name="tag_confirm_no_undo">Isso não pode ser desfeito.</string>
+    <string name="tag_confirm_continue">Continuar</string>
+    <string name="tag_cancel">Cancelar</string>
+    <string name="tag_batch_progress">Salvando tags: %1$d de %2$d</string>
+    <plurals name="tag_batch_saved">
+        <item quantity="one">%d música salva</item>
+        <item quantity="many">%d de músicas salvas</item>
+        <item quantity="other">%d músicas salvas</item>
+    </plurals>
+    <string name="tag_batch_summary_title">Edição de tags concluída</string>
+    <string name="tag_batch_problems">Estes arquivos tiveram problemas:</string>
+    <string name="tag_batch_problem">%1$s: %2$s</string>
+    <string name="tag_ok">OK</string>
+</resources>

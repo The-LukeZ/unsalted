@@ -1,0 +1,12 @@
+**/.git
+**/.svn
+**/.hg
+**/node_modules
+.cloudflare/
+.astro/
+.impeccable/
+.wrangler/
+dist/
+DESIGN.md
+direction.md
+pnpm-lock.yaml

@@ -70,20 +70,19 @@ fun SleepTimerSheet(
                 is SleepTimerState.Until, SleepTimerState.EndOfTrack -> {
                     val remaining = remainingMs()
                     ListItem(
-                        headlineContent = {
-                            Text(
-                                if (timer is SleepTimerState.Until) {
-                                    stringResource(R.string.sleep_remaining, formatRemaining(remaining ?: 0))
-                                } else {
-                                    stringResource(R.string.sleep_until_track_end)
-                                },
-                            )
-                        },
                         leadingContent = {
                             Icon(painter = painterResource(R.drawable.ic_timer), contentDescription = null)
                         },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    )
+                    ) {
+                        Text(
+                            if (timer is SleepTimerState.Until) {
+                                stringResource(R.string.sleep_remaining, formatRemaining(remaining ?: 0))
+                            } else {
+                                stringResource(R.string.sleep_until_track_end)
+                            },
+                        )
+                    }
                     TimerRow(stringResource(R.string.sleep_turn_off)) {
                         actions.onCancel()
                         onDismiss()
@@ -137,8 +136,7 @@ private fun CustomMinutesDialog(onConfirm: (Int) -> Unit, onDismiss: () -> Unit)
 @Composable
 private fun TimerRow(label: String, onClick: () -> Unit) {
     ListItem(
-        headlineContent = { Text(label) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
-    )
+    ) { Text(label) }
 }

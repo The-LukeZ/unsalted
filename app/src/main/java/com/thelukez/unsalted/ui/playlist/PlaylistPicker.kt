@@ -185,14 +185,13 @@ private fun PlaylistPickerSheet(
             items(userPlaylists, key = { it.key.toString() }) { playlist ->
                 val name = playlist.name.orEmpty()
                 ListItem(
-                    headlineContent = { Text(name) },
                     supportingContent = {
                         Text(pluralStringResource(R.plurals.song_count, playlist.songCount, playlist.songCount))
                     },
                     leadingContent = { Icon(painterResource(R.drawable.ic_queue_music), contentDescription = null) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { onPick(playlist.key, name) },
-                )
+                ) { Text(name) }
             }
         }
     }

@@ -10,17 +10,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -38,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thelukez.unsalted.R
+import com.thelukez.unsalted.domain.model.AppLanguage
 import com.thelukez.unsalted.domain.settings.ThemeMode
 import com.thelukez.unsalted.ui.library.TabOrderDialog
 import com.thelukez.unsalted.ui.support.openSupportPage
@@ -53,6 +58,7 @@ fun SettingsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var showTabOrder by rememberSaveable { mutableStateOf(false) }
     var showFolderPicker by rememberSaveable { mutableStateOf(false) }
+    var showLanguage by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
 
@@ -81,7 +87,6 @@ fun SettingsScreen(
             item {
                 val enabled = state.appearance.useWallpaperColors
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_wallpaper_colors)) },
                     supportingContent = { Text(stringResource(R.string.settings_wallpaper_colors_summary)) },
                     trailingContent = { Switch(checked = enabled, onCheckedChange = null) },
                     modifier = Modifier.toggleable(
@@ -89,17 +94,22 @@ fun SettingsScreen(
                         role = Role.Switch,
                         onValueChange = viewModel::setUseWallpaperColors,
                     ),
-                )
+                ) { Text(stringResource(R.string.settings_wallpaper_colors)) }
+            }
+            item {
+                ListItem(
+                    supportingContent = { Text(stringResource(AppLocaleController.current(context).label())) },
+                    modifier = Modifier.clickable { showLanguage = true },
+                ) { Text(stringResource(R.string.settings_language)) }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
 
             item { SectionHeader(R.string.settings_library) }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.edit_tab_order)) },
                     leadingContent = { Icon(painterResource(R.drawable.ic_drag_handle), contentDescription = null) },
                     modifier = Modifier.clickable { showTabOrder = true },
-                )
+                ) { Text(stringResource(R.string.edit_tab_order)) }
             }
             item { SubHeader(R.string.settings_min_track_length) }
             items(MinTrackLengthChoicesMs, key = { "min_${it}" }) { ms ->
@@ -112,19 +122,16 @@ fun SettingsScreen(
             item { SubHeader(R.string.settings_excluded_folders) }
             if (state.excludedFolders.isEmpty()) {
                 item {
-                    ListItem(
-                        headlineContent = {
-                            Text(
-                                stringResource(R.string.settings_no_excluded_folders),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        },
-                    )
+                    ListItem {
+                        Text(
+                            stringResource(R.string.settings_no_excluded_folders),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             items(state.excludedFolders, key = { "folder_$it" }) { folder ->
                 ListItem(
-                    headlineContent = { Text(folder) },
                     leadingContent = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
                     trailingContent = {
                         IconButton(onClick = { viewModel.removeExcludedFolder(folder) }) {
@@ -134,19 +141,17 @@ fun SettingsScreen(
                             )
                         }
                     },
-                )
+                ) { Text(folder) }
             }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_add_folder)) },
                     leadingContent = { Icon(painterResource(R.drawable.ic_folder), contentDescription = null) },
                     modifier = Modifier.clickable { showFolderPicker = true },
-                )
+                ) { Text(stringResource(R.string.settings_add_folder)) }
             }
             item {
                 val idle = !state.isSyncing
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_rescan)) },
                     supportingContent = {
                         Column {
                             Text(
@@ -160,26 +165,48 @@ fun SettingsScreen(
                     modifier = Modifier
                         .alpha(if (idle) 1f else 0.38f)
                         .clickable(enabled = idle, onClick = viewModel::rescan),
-                )
+                ) { Text(stringResource(R.string.settings_rescan)) }
             }
             item { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_support)) },
                     supportingContent = { Text(stringResource(R.string.settings_support_summary)) },
                     modifier = Modifier.clickable { openSupportPage(uriHandler, context) },
-                )
+                ) { Text(stringResource(R.string.settings_support)) }
             }
             item {
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.settings_licenses)) },
                     supportingContent = { Text(stringResource(R.string.settings_licenses_summary)) },
                     modifier = Modifier.clickable(onClick = onOpenLicenses),
-                )
+                ) { Text(stringResource(R.string.settings_licenses)) }
             }
         }
     }
 
+    if (showLanguage) {
+        val selected = AppLocaleController.current(context)
+        AlertDialog(
+            onDismissRequest = { showLanguage = false },
+            title = { Text(stringResource(R.string.settings_language)) },
+            text = {
+                Column {
+                    AppLanguage.entries.forEach { language ->
+                        RadioRow(
+                            label = stringResource(language.label()),
+                            selected = language == selected,
+                            onSelect = {
+                                showLanguage = false
+                                AppLocaleController.set(context, language)
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguage = false }) { Text(stringResource(R.string.sleep_cancel)) }
+            },
+        )
+    }
     if (showTabOrder) {
         TabOrderDialog(
             current = state.tabOrder,
@@ -225,10 +252,29 @@ private fun SubHeader(@StringRes title: Int) {
 @Composable
 private fun RadioRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     ListItem(
-        headlineContent = { Text(label) },
         leadingContent = { RadioButton(selected = selected, onClick = null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
-    )
+    ) { Text(label) }
+}
+
+@StringRes
+private fun AppLanguage.label(): Int = when (this) {
+    AppLanguage.System -> R.string.settings_language_system
+    AppLanguage.EnglishUs -> R.string.language_english_us
+    AppLanguage.EnglishUk -> R.string.language_english_uk
+    AppLanguage.German -> R.string.language_german
+    AppLanguage.French -> R.string.language_french
+    AppLanguage.Spanish -> R.string.language_spanish
+    AppLanguage.Italian -> R.string.language_italian
+    AppLanguage.PortugueseBrazil -> R.string.language_portuguese_brazil
+    AppLanguage.Russian -> R.string.language_russian
+    AppLanguage.Polish -> R.string.language_polish
+    AppLanguage.Turkish -> R.string.language_turkish
+    AppLanguage.Hindi -> R.string.language_hindi
+    AppLanguage.Indonesian -> R.string.language_indonesian
+    AppLanguage.ChineseSimplified -> R.string.language_chinese_simplified
+    AppLanguage.Japanese -> R.string.language_japanese
 }
 
 @StringRes

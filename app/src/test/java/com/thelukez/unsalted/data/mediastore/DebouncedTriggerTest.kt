@@ -1,6 +1,7 @@
 package com.thelukez.unsalted.data.mediastore
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -8,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DebouncedTriggerTest {
     private fun TestScope.trigger(action: suspend () -> Unit) =
         DebouncedTrigger(backgroundScope, 1_000, action).also { it.start() }

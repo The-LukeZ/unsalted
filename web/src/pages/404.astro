@@ -1,40 +1,41 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { useDict } from "../i18n";
 ---
 
-<BaseLayout title="Page not found — Unsalted">
-  <section class="section">
-    <div class="container not-found">
-      <h1>Page not found</h1>
-      <p>That link doesn't match a page on Unsalted.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="/">
-          Back to Home
-        </a>
-        <a class="btn btn-secondary" href="/download/">
-          Download APK
-        </a>
-      </div>
-    </div>
-  </section>
+<BaseLayout title={useDict("en").notFound.title} noindex>
+    <section class="section">
+        <div class="container not-found">
+            <h1>Page not found</h1>
+            <p>That link doesn't match a page on Unsalted.</p>
+            <div class="actions">
+                <a class="btn btn-primary" href="/">
+                    Back to Home
+                </a>
+                <a class="btn btn-secondary" href="/download/">
+                    Download APK
+                </a>
+            </div>
+        </div>
+    </section>
 </BaseLayout>
 
 <style>
-  .not-found {
-    padding-block: clamp(3rem, 8vw, 6rem);
-    max-width: 36rem;
-  }
+    .not-found {
+        padding-block: clamp(3rem, 8vw, 6rem);
+        max-width: 36rem;
+    }
 
-  .not-found p {
-    margin-top: 0.9rem;
-    color: var(--text-secondary);
-    font-size: 1.08rem;
-  }
+    .not-found p {
+        margin-top: 0.9rem;
+        color: var(--text-secondary);
+        font-size: 1.08rem;
+    }
 
-  .actions {
-    margin-top: 1.75rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.85rem;
-  }
+    .actions {
+        margin-top: 1.75rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+    }
 </style>

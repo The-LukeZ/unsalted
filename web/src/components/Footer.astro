@@ -1,55 +1,66 @@
 ---
-import { GITHUB_RELEASES_URL, GITHUB_REPO_URL } from '../lib/releases';
+import { GITHUB_RELEASES_URL, GITHUB_REPO_URL } from "../lib/releases";
+import { useDict, type Locale } from "../i18n";
+
+interface Props {
+    locale: Locale;
+}
+
+const t = useDict(Astro.props.locale).footer;
 ---
 
 <footer class="console-footer">
-  <div class="container footer-inner">
-    <div class="brand">
-      Unsalted · Local music player for Android
-    </div>
+    <div class="container footer-inner">
+        <div class="brand">{t.tagline}</div>
 
-    <div class="footer-links">
-      <a href={`${GITHUB_REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">PolyForm Noncommercial 1.0.0</a>
-      <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">Releases</a>
-      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">Source</a>
+        <div class="footer-links">
+            <a href={`${GITHUB_REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">
+                {t.license}
+            </a>
+            <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">
+                {t.releases}
+            </a>
+            <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+                {t.source}
+            </a>
+        </div>
     </div>
-  </div>
 </footer>
 
 <style>
-  .console-footer {
-    margin-top: auto;
-    background: #17120b;
-    border-top: 1px solid var(--metal-border);
-    padding: 1.75rem 0;
-    font-size: 0.85rem;
-    color: var(--text-engraved);
-  }
+    .console-footer {
+        margin-top: auto;
+        background: #17120b;
+        border-top: 1px solid var(--metal-border);
+        padding: 1.75rem 0;
+        font-size: 0.85rem;
+        color: var(--text-engraved);
+    }
 
-  .footer-inner {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
+    .footer-inner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
 
-  .brand {
-    color: var(--text-secondary);
-  }
+    .brand {
+        color: var(--text-secondary);
+    }
 
-  .footer-links {
-    display: flex;
-    gap: 1.4rem;
-    align-items: center;
-    flex-wrap: wrap;
-  }
+    .footer-links {
+        display: flex;
+        gap: 1.4rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
 
-  .footer-links a {
-    color: var(--text-secondary);
-  }
+    .footer-links a {
+        color: var(--text-secondary);
+    }
 
-  .footer-links a:hover {
-    color: var(--butter-gold);
-  }
+    .footer-links a:hover {
+        color: var(--butter-gold);
+    }
 </style>

@@ -1,0 +1,283 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="permission_title">Разрешите Unsalted найти вашу музыку</string>
+    <string name="permission_body">Unsalted воспроизводит аудиофайлы на этом телефоне. Для их чтения нужно разрешение. Данные не покидают ваш телефон.</string>
+    <string name="permission_allow">Разрешить доступ</string>
+    <string name="permission_body_permanent">Доступ к аудио отключён. Включите для Unsalted разрешение «Музыка и аудио» в настройках, чтобы увидеть вашу медиатеку.</string>
+    <string name="permission_open_settings">Открыть настройки</string>
+
+    <string name="tab_songs">Песни</string>
+    <string name="tab_albums">Альбомы</string>
+    <string name="tab_artists">Исполнители</string>
+    <string name="tab_folders">Папки</string>
+    <string name="tab_playlists">Плейлисты</string>
+    <string name="edit_tab_order">Изменить порядок вкладок</string>
+    <string name="tab_order_reset">Сбросить по умолчанию</string>
+    <string name="tab_order_done">Готово</string>
+    <string name="tab_drag_handle">Переместить: %1$s</string>
+    <string name="tab_move_up">Вверх</string>
+    <string name="tab_move_down">Вниз</string>
+    <string name="library_empty">На этом телефоне не найдено музыки</string>
+
+    <string name="sort">Сортировка</string>
+    <string name="sort_title">Название</string>
+    <string name="sort_artist">Исполнитель</string>
+    <string name="sort_album">Альбом</string>
+    <string name="sort_name">Имя</string>
+    <string name="sort_year">Год</string>
+    <string name="sort_date_added">Дата добавления</string>
+    <string name="sort_duration">Длительность</string>
+    <string name="sort_date_created">Дата создания</string>
+    <string name="sort_song_count">Количество песен</string>
+    <string name="sort_album_count">Количество альбомов</string>
+    <string name="sort_descending">По убыванию</string>
+    <string name="sort_oldest_first">Сначала старые</string>
+
+    <string name="unknown_artist">Неизвестный исполнитель</string>
+    <string name="unknown_album">Неизвестный альбом</string>
+    <string name="various_artists">Разные исполнители</string>
+    <string name="separated_pair">%1$s · %2$s</string>
+
+    <string name="back">Назад</string>
+    <string name="album_missing">Этого альбома больше нет в вашей медиатеке</string>
+    <string name="artist_missing">Этого исполнителя больше нет в вашей медиатеке</string>
+    <string name="disc_number">Диск %d</string>
+
+    <plurals name="song_count">
+        <item quantity="one">%d песня</item>
+        <item quantity="few">%d песни</item>
+        <item quantity="many">%d песен</item>
+        <item quantity="other">%d песни</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d альбом</item>
+        <item quantity="few">%d альбома</item>
+        <item quantity="many">%d альбомов</item>
+        <item quantity="other">%d альбома</item>
+    </plurals>
+
+    <string name="play">Воспроизвести</string>
+    <string name="shuffle">Перемешать</string>
+    <string name="pause">Пауза</string>
+    <string name="open_now_playing">Открыть экран воспроизведения</string>
+    <string name="more_options">Ещё</string>
+    <string name="song_options">Параметры песни</string>
+    <string name="add_to_queue">Добавить в очередь</string>
+    <string name="added_to_queue">Добавлено в очередь</string>
+    <string name="clear_user_queue">Очистить добавленные песни</string>
+    <string name="user_queue_cleared">Добавленные песни удалены</string>
+    <string name="share">Поделиться</string>
+    <string name="share_unavailable">Нет приложения для отправки</string>
+
+    <string name="playback_skipped">Не удаётся воспроизвести «%1$s», пропущено</string>
+    <string name="playback_failed">Не удаётся воспроизвести «%1$s»</string>
+
+    <string name="button_repeat_off">Повтор выключен</string>
+    <string name="button_repeat_all">Повторять все треки</string>
+    <string name="button_repeat_one">Повторять трек</string>
+    <string name="button_add_to_favorites">Добавить в избранное</string>
+    <string name="button_remove_from_favorites">Удалить из избранного</string>
+
+    <string name="collapse_player">Свернуть</string>
+    <string name="previous">Предыдущая</string>
+    <string name="next">Следующая</string>
+    <string name="queue">Очередь</string>
+    <string name="queue_queued">В очереди</string>
+    <string name="favorite_marker">Избранное</string>
+    <string name="queue_drag_handle">Изменить порядок: %1$s</string>
+    <string name="queue_remove">Удалить из очереди</string>
+    <string name="queue_move_up">Вверх</string>
+    <string name="queue_move_down">Вниз</string>
+    <string name="seek_bar">Полоса перемотки</string>
+    <string name="seek_position">%1$s из %2$s</string>
+    <string name="state_on" tools:override="true">Вкл.</string>
+    <string name="state_off" tools:override="true">Выкл.</string>
+    <string name="sheet_equalizer">Эквалайзер</string>
+    <string name="equalizer_unavailable">На этом телефоне нет приложения эквалайзера</string>
+    <string name="equalizer_failed">Не удалось открыть эквалайзер</string>
+    <string name="sheet_sleep_timer">Таймер сна</string>
+    <string name="sleep_minutes">%1$d мин</string>
+    <string name="sleep_end_of_track">Конец текущего трека</string>
+    <string name="sleep_custom">Свой вариант…</string>
+    <string name="sleep_custom_title">Свой таймер сна</string>
+    <string name="sleep_custom_field">Минуты</string>
+    <string name="sleep_custom_hint">Целое число минут, от 1 до %1$d</string>
+    <string name="sleep_start">Запустить</string>
+    <string name="sleep_cancel">Отмена</string>
+    <string name="sleep_remaining">Осталось %1$s</string>
+    <string name="sleep_until_track_end">До конца этого трека</string>
+    <string name="sleep_turn_off">Выключить таймер</string>
+    <string name="sleep_indicator_end_of_track">Конец трека</string>
+    <string name="sleep_indicator_description">Таймер сна включён, осталось %1$s</string>
+    <string name="sleep_indicator_description_end_of_track">Таймер сна включён, до конца этого трека</string>
+    <string name="go_to_album">Перейти к альбому</string>
+    <string name="go_to_artist">Перейти к исполнителю</string>
+    <string name="alphabet_jump_to_letter">Перейти к букве %1$s</string>
+    <string name="alphabet_jump_to_other">Перейти к цифрам и символам</string>
+
+    <plurals name="selected_count">
+        <item quantity="one">Выбрано: %d</item>
+        <item quantity="few">Выбрано: %d</item>
+        <item quantity="many">Выбрано: %d</item>
+        <item quantity="other">Выбрано: %d</item>
+    </plurals>
+    <string name="selection_close">Отменить выбор</string>
+    <string name="select_all">Выбрать все</string>
+    <string name="selection_limit">Выбраны первые %1$d песен</string>
+    <string name="select">Выбрать</string>
+    <string name="row_selected">Выбрано</string>
+    <string name="row_not_selected">Не выбрано</string>
+    <string name="row_now_playing">Сейчас играет</string>
+    <string name="row_not_selected_now_playing">Не выбрано, сейчас играет</string>
+    <string name="add_to_playlist">Добавить в плейлист</string>
+    <string name="remove_from_playlist">Удалить из плейлиста</string>
+    <string name="edit_tags">Изменить теги</string>
+    <string name="new_playlist">Новый плейлист</string>
+    <string name="playlist_all_songs">Все песни</string>
+    <string name="playlist_favorites">Избранное</string>
+    <string name="playlist_recently_added">Недавно добавленные</string>
+    <string name="playlist_most_played">Часто слушаемые</string>
+    <string name="playlist_recently_played">Недавно прослушанные</string>
+    <string name="playlist_empty">Здесь пока нет песен</string>
+    <string name="playlist_rename">Переименовать</string>
+    <string name="playlist_rename_title">Переименовать плейлист</string>
+    <string name="playlist_delete">Удалить</string>
+    <string name="playlist_delete_confirm">Удалить «%1$s»? Песни останутся на устройстве.</string>
+    <string name="playlist_drag_handle">Переместить: %1$s</string>
+    <string name="playlist_move_failed">Не удалось сохранить новый порядок</string>
+    <string name="playlist_name_field">Название</string>
+    <string name="playlist_error_blank">Введите название</string>
+    <string name="playlist_error_too_long">Не более %d символов</string>
+    <string name="playlist_error_duplicate">Плейлист с таким названием уже существует</string>
+    <string name="playlist_add_failed">Не удалось добавить песни в плейлист</string>
+    <plurals name="playlist_added">
+        <item quantity="one">Добавлена %1$d песня в «%2$s»</item>
+        <item quantity="few">Добавлено %1$d песни в «%2$s»</item>
+        <item quantity="many">Добавлено %1$d песен в «%2$s»</item>
+        <item quantity="other">Добавлено %1$d песни в «%2$s»</item>
+    </plurals>
+    <string name="playlist_added_with_existing">%1$s (уже были в плейлисте: %2$d)</string>
+
+    <string name="settings">Настройки</string>
+    <string name="settings_appearance">Внешний вид</string>
+    <string name="settings_theme">Тема</string>
+    <string name="theme_system">Системная</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="settings_wallpaper_colors">Использовать цвета обоев</string>
+    <string name="settings_wallpaper_colors_summary">Только для приложения. Плеер всегда использует цвета альбома.</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_system">Как в системе</string>
+    <string name="settings_library">Медиатека</string>
+    <string name="settings_min_track_length">Минимальная длительность трека</string>
+    <string name="min_track_length_off">Выкл.</string>
+    <string name="min_track_length_seconds">%1$d с</string>
+    <string name="min_track_length_minutes">%1$d мин</string>
+    <string name="settings_excluded_folders">Исключённые папки</string>
+    <string name="settings_no_excluded_folders">Нет исключённых папок</string>
+    <string name="settings_remove_excluded_folder">Больше не исключать %1$s</string>
+    <string name="settings_add_folder">Добавить папку</string>
+    <string name="settings_rescan">Пересканировать медиатеку</string>
+    <string name="settings_rescan_summary">Заново прочитать все аудиофайлы на телефоне</string>
+    <string name="settings_rescanning">Сканирование музыки</string>
+    <string name="settings_support">Поддержать Unsalted</string>
+    <string name="settings_support_summary">Поддержите автора на Ko-fi</string>
+    <string name="settings_licenses">Лицензии открытого ПО</string>
+    <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
+    <string name="licenses_title">Лицензии открытого ПО</string>
+    <string name="licenses_load_failed">Не удалось загрузить тексты лицензий</string>
+    <string name="no_browser">Браузер не найден</string>
+    <string name="tip_prompt_title">Нравится Unsalted?</string>
+    <string name="tip_prompt_body">Unsalted бесплатен. Если он вам нравится, можете поддержать автора на Ko-fi.</string>
+    <string name="tip_prompt_open">Открыть Ko-fi</string>
+    <string name="tip_prompt_dismiss">Не сейчас</string>
+    <string name="folder_picker_title">Исключить папку</string>
+    <string name="folder_picker_root">Память</string>
+    <string name="folder_picker_up">Наверх</string>
+    <string name="folder_picker_empty">Здесь больше нет папок</string>
+    <string name="folder_picker_exclude">Исключить эту папку</string>
+
+    <string name="search">Поиск</string>
+    <string name="search_field_hint">Поиск по музыке</string>
+    <string name="search_clear">Очистить поиск</string>
+    <string name="search_prompt">Ищите песни, альбомы и исполнителей</string>
+    <string name="search_no_results">Нет результатов для «%1$s»</string>
+    <string name="search_show_all">Показать все</string>
+
+    <string name="tag_save">Сохранить</string>
+    <string name="tag_field_title">Название</string>
+    <string name="tag_field_artist">Исполнитель</string>
+    <string name="tag_field_album">Альбом</string>
+    <string name="tag_field_album_artist">Исполнитель альбома</string>
+    <string name="tag_field_track">Номер трека</string>
+    <string name="tag_field_disc">Номер диска</string>
+    <string name="tag_field_year">Год</string>
+    <string name="tag_field_genre">Жанр</string>
+    <string name="tag_multiple_values">Несколько значений</string>
+    <string name="tag_file_name">Имя файла</string>
+    <string name="tag_cover_art">Обложка</string>
+    <string name="tag_cover_choose">Выбрать изображение</string>
+    <string name="tag_cover_remove">Удалить</string>
+    <string name="tag_cover_removed">Обложка будет удалена</string>
+    <string name="tag_cover_unsupported_all">Этот формат файла не поддерживает обложки.</string>
+    <plurals name="tag_cover_unsupported_some">
+        <item quantity="one">%d песня не поддерживает обложки; при смене обложки она пропускается.</item>
+        <item quantity="few">%d песни не поддерживают обложки; при смене обложки они пропускаются.</item>
+        <item quantity="many">%d песен не поддерживают обложки; при смене обложки они пропускаются.</item>
+        <item quantity="other">%d песни не поддерживают обложки; при смене обложки они пропускаются.</item>
+    </plurals>
+    <string name="tag_reading">Чтение тегов: %1$d из %2$d</string>
+    <plurals name="tag_unsupported">
+        <item quantity="one">%d песню нельзя изменить (формат не поддерживается), она будет пропущена.</item>
+        <item quantity="few">%d песни нельзя изменить (формат не поддерживается), они будут пропущены.</item>
+        <item quantity="many">%d песен нельзя изменить (формат не поддерживается), они будут пропущены.</item>
+        <item quantity="other">%d песни нельзя изменить (формат не поддерживается), они будут пропущены.</item>
+    </plurals>
+    <string name="tag_number_not_a_number">Вводите только цифры</string>
+    <string name="tag_number_out_of_range">Введите число от 1 до %1$d</string>
+    <string name="tag_name_blank">Введите имя файла</string>
+    <string name="tag_name_invalid">Имя файла не может содержать / и управляющие символы</string>
+    <string name="tag_name_reserved">Это имя недопустимо</string>
+    <string name="tag_name_too_long">Слишком длинное имя файла</string>
+    <string name="tag_name_exists">В этой папке уже есть файл с таким именем</string>
+    <string name="tag_batch_running">Другое изменение ещё выполняется</string>
+    <plurals name="tag_too_many_songs">
+        <item quantity="one">За раз можно изменить не более %d песни</item>
+        <item quantity="few">За раз можно изменить не более %d песен</item>
+        <item quantity="many">За раз можно изменить не более %d песен</item>
+        <item quantity="other">За раз можно изменить не более %d песен</item>
+    </plurals>
+    <string name="tag_image_unreadable">Не удалось прочитать это изображение</string>
+    <string name="tag_nothing_editable">Ни одну из этих песен нельзя изменить</string>
+    <plurals name="tag_confirm_remove_cover">
+        <item quantity="one">Удалить обложку у %d песни?</item>
+        <item quantity="few">Удалить обложку у %d песен?</item>
+        <item quantity="many">Удалить обложку у %d песен?</item>
+        <item quantity="other">Удалить обложку у %d песни?</item>
+    </plurals>
+    <plurals name="tag_confirm_replace_cover">
+        <item quantity="one">Заменить обложку у %d песни?</item>
+        <item quantity="few">Заменить обложку у %d песен?</item>
+        <item quantity="many">Заменить обложку у %d песен?</item>
+        <item quantity="other">Заменить обложку у %d песни?</item>
+    </plurals>
+    <plurals name="tag_confirm_clear">
+        <item quantity="one">Очистить поле «%1$s» у %2$d песни?</item>
+        <item quantity="few">Очистить поле «%1$s» у %2$d песен?</item>
+        <item quantity="many">Очистить поле «%1$s» у %2$d песен?</item>
+        <item quantity="other">Очистить поле «%1$s» у %2$d песни?</item>
+    </plurals>
+    <string name="tag_confirm_no_undo">Это действие нельзя отменить.</string>
+    <string name="tag_confirm_continue">Продолжить</string>
+    <string name="tag_cancel">Отмена</string>
+    <string name="tag_batch_progress">Сохранение тегов: %1$d из %2$d</string>
+    <plurals name="tag_batch_saved">
+        <item quantity="one">Сохранена %d песня</item>
+        <item quantity="few">Сохранено %d песни</item>
+        <item quantity="many">Сохранено %d песен</item>
+        <item quantity="other">Сохранено %d песни</item>
+    </plurals>
+    <string name="tag_batch_summary_title">Изменение тегов завершено</string>
+    <string name="tag_batch_problems">С этими файлами возникли проблемы:</string>
+    <string name="tag_batch_problem">%1$s: %2$s</string>
+    <string name="tag_ok">ОК</string>
+</resources>

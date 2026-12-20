@@ -1,0 +1,261 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="permission_title">Unsalted müziğinizi bulabilsin</string>
+    <string name="permission_body">Unsalted bu telefondaki ses dosyalarını çalar. Bunları okumak için izne ihtiyacı var. Hiçbir şey telefonunuzdan çıkmaz.</string>
+    <string name="permission_allow">Erişime izin ver</string>
+    <string name="permission_body_permanent">Ses erişimi kapalı. Kitaplığınızı görmek için Ayarlar\'da Unsalted için \"Müzik ve ses\" iznini verin.</string>
+    <string name="permission_open_settings">Ayarları aç</string>
+
+    <string name="tab_songs">Şarkılar</string>
+    <string name="tab_albums">Albümler</string>
+    <string name="tab_artists">Sanatçılar</string>
+    <string name="tab_folders">Klasörler</string>
+    <string name="tab_playlists">Çalma listeleri</string>
+    <string name="edit_tab_order">Sekme sırasını düzenle</string>
+    <string name="tab_order_reset">Varsayılana sıfırla</string>
+    <string name="tab_order_done">Bitti</string>
+    <string name="tab_drag_handle">%1$s öğesini taşı</string>
+    <string name="tab_move_up">Yukarı taşı</string>
+    <string name="tab_move_down">Aşağı taşı</string>
+    <string name="library_empty">Bu telefonda müzik bulunamadı</string>
+
+    <string name="sort">Sırala</string>
+    <string name="sort_title">Başlık</string>
+    <string name="sort_artist">Sanatçı</string>
+    <string name="sort_album">Albüm</string>
+    <string name="sort_name">Ad</string>
+    <string name="sort_year">Yıl</string>
+    <string name="sort_date_added">Eklenme tarihi</string>
+    <string name="sort_duration">Süre</string>
+    <string name="sort_date_created">Oluşturulma tarihi</string>
+    <string name="sort_song_count">Şarkı sayısı</string>
+    <string name="sort_album_count">Albüm sayısı</string>
+    <string name="sort_descending">Azalan sıra</string>
+    <string name="sort_oldest_first">En eskiler önce</string>
+
+    <string name="unknown_artist">Bilinmeyen sanatçı</string>
+    <string name="unknown_album">Bilinmeyen albüm</string>
+    <string name="various_artists">Çeşitli sanatçılar</string>
+    <string name="separated_pair">%1$s · %2$s</string>
+
+    <string name="back">Geri</string>
+    <string name="album_missing">Bu albüm artık kitaplığınızda yok</string>
+    <string name="artist_missing">Bu sanatçı artık kitaplığınızda yok</string>
+    <string name="disc_number">Disk %d</string>
+
+    <plurals name="song_count">
+        <item quantity="one">%d şarkı</item>
+        <item quantity="other">%d şarkı</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d albüm</item>
+        <item quantity="other">%d albüm</item>
+    </plurals>
+
+    <string name="play">Oynat</string>
+    <string name="shuffle">Karıştır</string>
+    <string name="pause">Duraklat</string>
+    <string name="open_now_playing">Şu an çalanı aç</string>
+    <string name="more_options">Diğer seçenekler</string>
+    <string name="song_options">Şarkı seçenekleri</string>
+    <string name="add_to_queue">Sıraya ekle</string>
+    <string name="added_to_queue">Sıraya eklendi</string>
+    <string name="clear_user_queue">Sıradaki şarkıları temizle</string>
+    <string name="user_queue_cleared">Sıradaki şarkılar temizlendi</string>
+    <string name="share">Paylaş</string>
+    <string name="share_unavailable">Paylaşılacak uygulama yok</string>
+
+    <string name="playback_skipped">\"%1$s\" çalınamıyor, atlandı</string>
+    <string name="playback_failed">\"%1$s\" çalınamıyor</string>
+
+    <string name="button_repeat_off">Tekrar kapalı</string>
+    <string name="button_repeat_all">Tümünü tekrarla</string>
+    <string name="button_repeat_one">Bu şarkıyı tekrarla</string>
+    <string name="button_add_to_favorites">Favorilere ekle</string>
+    <string name="button_remove_from_favorites">Favorilerden kaldır</string>
+
+    <string name="collapse_player">Daralt</string>
+    <string name="previous">Önceki</string>
+    <string name="next">Sonraki</string>
+    <string name="queue">Sıra</string>
+    <string name="queue_queued">Sırada</string>
+    <string name="favorite_marker">Favori</string>
+    <string name="queue_drag_handle">%1$s öğesini yeniden sırala</string>
+    <string name="queue_remove">Sıradan kaldır</string>
+    <string name="queue_move_up">Yukarı taşı</string>
+    <string name="queue_move_down">Aşağı taşı</string>
+    <string name="seek_bar">İlerleme çubuğu</string>
+    <string name="seek_position">%1$s / %2$s</string>
+    <string name="state_on" tools:override="true">Açık</string>
+    <string name="state_off" tools:override="true">Kapalı</string>
+    <string name="sheet_equalizer">Ekolayzır</string>
+    <string name="equalizer_unavailable">Bu telefonda ekolayzır uygulaması yok</string>
+    <string name="equalizer_failed">Ekolayzır açılamadı</string>
+    <string name="sheet_sleep_timer">Uyku zamanlayıcısı</string>
+    <string name="sleep_minutes">%1$d dakika</string>
+    <string name="sleep_end_of_track">Geçerli parçanın sonu</string>
+    <string name="sleep_custom">Özel…</string>
+    <string name="sleep_custom_title">Özel uyku zamanlayıcısı</string>
+    <string name="sleep_custom_field">Dakika</string>
+    <string name="sleep_custom_hint">Tam dakika, 1 ile %1$d arası</string>
+    <string name="sleep_start">Başlat</string>
+    <string name="sleep_cancel">İptal</string>
+    <string name="sleep_remaining">%1$s kaldı</string>
+    <string name="sleep_until_track_end">Bu parçanın sonuna kadar</string>
+    <string name="sleep_turn_off">Zamanlayıcıyı kapat</string>
+    <string name="sleep_indicator_end_of_track">Parça sonu</string>
+    <string name="sleep_indicator_description">Uyku zamanlayıcısı açık, %1$s kaldı</string>
+    <string name="sleep_indicator_description_end_of_track">Uyku zamanlayıcısı açık, bu parçanın sonuna kadar</string>
+    <string name="go_to_album">Albüme git</string>
+    <string name="go_to_artist">Sanatçıya git</string>
+    <string name="alphabet_jump_to_letter">%1$s harfine git</string>
+    <string name="alphabet_jump_to_other">Sayılara ve simgelere git</string>
+
+    <plurals name="selected_count">
+        <item quantity="one">%d seçildi</item>
+        <item quantity="other">%d seçildi</item>
+    </plurals>
+    <string name="selection_close">Seçimi iptal et</string>
+    <string name="select_all">Tümünü seç</string>
+    <string name="selection_limit">İlk %1$d şarkı seçildi</string>
+    <string name="select">Seç</string>
+    <string name="row_selected">Seçili</string>
+    <string name="row_not_selected">Seçili değil</string>
+    <string name="row_now_playing">Şu an çalıyor</string>
+    <string name="row_not_selected_now_playing">Seçili değil, şu an çalıyor</string>
+    <string name="add_to_playlist">Çalma listesine ekle</string>
+    <string name="remove_from_playlist">Çalma listesinden kaldır</string>
+    <string name="edit_tags">Etiketleri düzenle</string>
+    <string name="new_playlist">Yeni çalma listesi</string>
+    <string name="playlist_all_songs">Tüm şarkılar</string>
+    <string name="playlist_favorites">Favoriler</string>
+    <string name="playlist_recently_added">Son eklenenler</string>
+    <string name="playlist_most_played">En çok çalınanlar</string>
+    <string name="playlist_recently_played">Son çalınanlar</string>
+    <string name="playlist_empty">Burada henüz şarkı yok</string>
+    <string name="playlist_rename">Yeniden adlandır</string>
+    <string name="playlist_rename_title">Çalma listesini yeniden adlandır</string>
+    <string name="playlist_delete">Sil</string>
+    <string name="playlist_delete_confirm">“%1$s” çalma listesi silinsin mi? Şarkılar cihazda kalır.</string>
+    <string name="playlist_drag_handle">%1$s öğesini taşı</string>
+    <string name="playlist_move_failed">Yeni sıra kaydedilemedi</string>
+    <string name="playlist_name_field">Ad</string>
+    <string name="playlist_error_blank">Bir ad girin</string>
+    <string name="playlist_error_too_long">En fazla %d karakter</string>
+    <string name="playlist_error_duplicate">Bu adda bir çalma listesi zaten var</string>
+    <string name="playlist_add_failed">Şarkılar çalma listesine eklenemedi</string>
+    <plurals name="playlist_added">
+        <item quantity="one">%1$d şarkı %2$s listesine eklendi</item>
+        <item quantity="other">%1$d şarkı %2$s listesine eklendi</item>
+    </plurals>
+    <string name="playlist_added_with_existing">%1$s (%2$d tanesi zaten listedeydi)</string>
+
+    <string name="settings">Ayarlar</string>
+    <string name="settings_appearance">Görünüm</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="settings_wallpaper_colors">Duvar kağıdı renklerini kullan</string>
+    <string name="settings_wallpaper_colors_summary">Yalnızca uygulama renkleri. Oynatıcı her zaman albüm renklerini kullanır.</string>
+    <string name="settings_language">Dil</string>
+    <string name="settings_language_system">Sistem varsayılanı</string>
+    <string name="settings_library">Kitaplık</string>
+    <string name="settings_min_track_length">En kısa parça süresi</string>
+    <string name="min_track_length_off">Kapalı</string>
+    <string name="min_track_length_seconds">%1$d sn</string>
+    <string name="min_track_length_minutes">%1$d dk</string>
+    <string name="settings_excluded_folders">Hariç tutulan klasörler</string>
+    <string name="settings_no_excluded_folders">Hariç tutulan klasör yok</string>
+    <string name="settings_remove_excluded_folder">%1$s klasörünü hariç tutulanlardan kaldır</string>
+    <string name="settings_add_folder">Klasör ekle</string>
+    <string name="settings_rescan">Kitaplığı yeniden tara</string>
+    <string name="settings_rescan_summary">Telefondaki tüm ses dosyalarını yeniden oku</string>
+    <string name="settings_rescanning">Müziğiniz taranıyor</string>
+    <string name="settings_support">Unsalted\'a destek olun</string>
+    <string name="settings_support_summary">Ko-fi\'de bahşiş bırakın</string>
+    <string name="settings_licenses">Açık kaynak lisansları</string>
+    <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
+    <string name="licenses_title">Açık kaynak lisansları</string>
+    <string name="licenses_load_failed">Lisans metinleri yüklenemedi</string>
+    <string name="no_browser">Tarayıcı bulunamadı</string>
+    <string name="tip_prompt_title">Unsalted\'ı beğendiniz mi?</string>
+    <string name="tip_prompt_body">Unsalted ücretsizdir. Beğendiyseniz Ko-fi\'de bahşiş bırakabilirsiniz.</string>
+    <string name="tip_prompt_open">Ko-fi\'yi aç</string>
+    <string name="tip_prompt_dismiss">Şimdi değil</string>
+    <string name="folder_picker_title">Klasörü hariç tut</string>
+    <string name="folder_picker_root">Depolama</string>
+    <string name="folder_picker_up">Yukarı</string>
+    <string name="folder_picker_empty">Burada başka klasör yok</string>
+    <string name="folder_picker_exclude">Bu klasörü hariç tut</string>
+
+    <string name="search">Ara</string>
+    <string name="search_field_hint">Müziğinizde arayın</string>
+    <string name="search_clear">Aramayı temizle</string>
+    <string name="search_prompt">Şarkı, albüm ve sanatçı arayın</string>
+    <string name="search_no_results">\"%1$s\" için sonuç yok</string>
+    <string name="search_show_all">Tümünü göster</string>
+
+    <string name="tag_save">Kaydet</string>
+    <string name="tag_field_title">Başlık</string>
+    <string name="tag_field_artist">Sanatçı</string>
+    <string name="tag_field_album">Albüm</string>
+    <string name="tag_field_album_artist">Albüm sanatçısı</string>
+    <string name="tag_field_track">Parça</string>
+    <string name="tag_field_disc">Disk</string>
+    <string name="tag_field_year">Yıl</string>
+    <string name="tag_field_genre">Tür</string>
+    <string name="tag_multiple_values">Birden çok değer</string>
+    <string name="tag_file_name">Dosya adı</string>
+    <string name="tag_cover_art">Kapak resmi</string>
+    <string name="tag_cover_choose">Resim seç</string>
+    <string name="tag_cover_remove">Kaldır</string>
+    <string name="tag_cover_removed">Kapak resmi kaldırılacak</string>
+    <string name="tag_cover_unsupported_all">Bu dosya biçimi kapak resmi saklayamaz.</string>
+    <plurals name="tag_cover_unsupported_some">
+        <item quantity="one">%d şarkı kapak resmi saklayamaz; kapak değişikliği onu atlar.</item>
+        <item quantity="other">%d şarkı kapak resmi saklayamaz; kapak değişikliği onları atlar.</item>
+    </plurals>
+    <string name="tag_reading">Etiketler okunuyor: %1$d / %2$d</string>
+    <plurals name="tag_unsupported">
+        <item quantity="one">%d şarkı düzenlenemez (biçim desteklenmiyor) ve atlanacak.</item>
+        <item quantity="other">%d şarkı düzenlenemez (biçim desteklenmiyor) ve atlanacak.</item>
+    </plurals>
+    <string name="tag_number_not_a_number">Yalnızca rakam girin</string>
+    <string name="tag_number_out_of_range">1 ile %1$d arasında bir sayı girin</string>
+    <string name="tag_name_blank">Bir dosya adı girin</string>
+    <string name="tag_name_invalid">Dosya adı “/” veya denetim karakterleri içeremez</string>
+    <string name="tag_name_reserved">Bu ada izin verilmiyor</string>
+    <string name="tag_name_too_long">Bu dosya adı çok uzun</string>
+    <string name="tag_name_exists">Bu klasörde bu adı kullanan başka bir dosya var</string>
+    <string name="tag_batch_running">Başka bir düzenleme hâlâ sürüyor</string>
+    <plurals name="tag_too_many_songs">
+        <item quantity="one">Bir seferde en fazla %d şarkı düzenlenebilir</item>
+        <item quantity="other">Bir seferde en fazla %d şarkı düzenlenebilir</item>
+    </plurals>
+    <string name="tag_image_unreadable">Bu resim okunamadı</string>
+    <string name="tag_nothing_editable">Bu şarkıların hiçbiri düzenlenemez</string>
+    <plurals name="tag_confirm_remove_cover">
+        <item quantity="one">%d şarkının kapak resmi kaldırılsın mı?</item>
+        <item quantity="other">%d şarkının kapak resmi kaldırılsın mı?</item>
+    </plurals>
+    <plurals name="tag_confirm_replace_cover">
+        <item quantity="one">%d şarkının kapak resmi değiştirilsin mi?</item>
+        <item quantity="other">%d şarkının kapak resmi değiştirilsin mi?</item>
+    </plurals>
+    <plurals name="tag_confirm_clear">
+        <item quantity="one">%2$d şarkının %1$s alanı temizlensin mi?</item>
+        <item quantity="other">%2$d şarkının %1$s alanı temizlensin mi?</item>
+    </plurals>
+    <string name="tag_confirm_no_undo">Bu işlem geri alınamaz.</string>
+    <string name="tag_confirm_continue">Devam et</string>
+    <string name="tag_cancel">İptal</string>
+    <string name="tag_batch_progress">Etiketler kaydediliyor: %1$d / %2$d</string>
+    <plurals name="tag_batch_saved">
+        <item quantity="one">%d şarkı kaydedildi</item>
+        <item quantity="other">%d şarkı kaydedildi</item>
+    </plurals>
+    <string name="tag_batch_summary_title">Etiket düzenleme tamamlandı</string>
+    <string name="tag_batch_problems">Bu dosyalarda sorun çıktı:</string>
+    <string name="tag_batch_problem">%1$s: %2$s</string>
+    <string name="tag_ok">Tamam</string>
+</resources>

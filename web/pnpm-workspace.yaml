@@ -1,4 +1,4 @@
 allowBuilds:
-  workerd: true
+    workerd: true
 minimumReleaseAgeExclude:
-  - cf@1.2.0
+    - cf@1.2.0

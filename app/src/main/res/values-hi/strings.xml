@@ -1,0 +1,261 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="permission_title">Unsalted को अपना संगीत ढूँढने दें</string>
+    <string name="permission_body">Unsalted इस फ़ोन में मौजूद ऑडियो फ़ाइलें चलाता है। इन्हें पढ़ने के लिए उसे अनुमति चाहिए। कुछ भी आपके फ़ोन से बाहर नहीं जाता।</string>
+    <string name="permission_allow">एक्सेस की अनुमति दें</string>
+    <string name="permission_body_permanent">ऑडियो एक्सेस बंद है। अपनी लाइब्रेरी देखने के लिए सेटिंग्स में Unsalted को \"संगीत और ऑडियो\" की अनुमति दें।</string>
+    <string name="permission_open_settings">सेटिंग्स खोलें</string>
+
+    <string name="tab_songs">गाने</string>
+    <string name="tab_albums">एल्बम</string>
+    <string name="tab_artists">कलाकार</string>
+    <string name="tab_folders">फ़ोल्डर</string>
+    <string name="tab_playlists">प्लेलिस्ट</string>
+    <string name="edit_tab_order">टैब का क्रम बदलें</string>
+    <string name="tab_order_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="tab_order_done">हो गया</string>
+    <string name="tab_drag_handle">%1$s को खिसकाएँ</string>
+    <string name="tab_move_up">ऊपर ले जाएँ</string>
+    <string name="tab_move_down">नीचे ले जाएँ</string>
+    <string name="library_empty">इस फ़ोन में कोई संगीत नहीं मिला</string>
+
+    <string name="sort">क्रमबद्ध करें</string>
+    <string name="sort_title">शीर्षक</string>
+    <string name="sort_artist">कलाकार</string>
+    <string name="sort_album">एल्बम</string>
+    <string name="sort_name">नाम</string>
+    <string name="sort_year">वर्ष</string>
+    <string name="sort_date_added">जोड़ने की तारीख़</string>
+    <string name="sort_duration">अवधि</string>
+    <string name="sort_date_created">बनाने की तारीख़</string>
+    <string name="sort_song_count">गानों की संख्या</string>
+    <string name="sort_album_count">एल्बमों की संख्या</string>
+    <string name="sort_descending">घटते क्रम में</string>
+    <string name="sort_oldest_first">सबसे पुराने पहले</string>
+
+    <string name="unknown_artist">अज्ञात कलाकार</string>
+    <string name="unknown_album">अज्ञात एल्बम</string>
+    <string name="various_artists">विभिन्न कलाकार</string>
+    <string name="separated_pair">%1$s · %2$s</string>
+
+    <string name="back">वापस</string>
+    <string name="album_missing">यह एल्बम अब आपकी लाइब्रेरी में नहीं है</string>
+    <string name="artist_missing">यह कलाकार अब आपकी लाइब्रेरी में नहीं है</string>
+    <string name="disc_number">डिस्क %d</string>
+
+    <plurals name="song_count">
+        <item quantity="one">%d गाना</item>
+        <item quantity="other">%d गाने</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="one">%d एल्बम</item>
+        <item quantity="other">%d एल्बम</item>
+    </plurals>
+
+    <string name="play">चलाएँ</string>
+    <string name="shuffle">शफ़ल</string>
+    <string name="pause">रोकें</string>
+    <string name="open_now_playing">अभी चल रहा गाना खोलें</string>
+    <string name="more_options">और विकल्प</string>
+    <string name="song_options">गाने के विकल्प</string>
+    <string name="add_to_queue">कतार में जोड़ें</string>
+    <string name="added_to_queue">कतार में जोड़ा गया</string>
+    <string name="clear_user_queue">कतार के गाने हटाएँ</string>
+    <string name="user_queue_cleared">कतार के गाने हटा दिए गए</string>
+    <string name="share">शेयर करें</string>
+    <string name="share_unavailable">शेयर करने के लिए कोई ऐप नहीं है</string>
+
+    <string name="playback_skipped">\"%1$s\" नहीं चल सका, छोड़ दिया गया</string>
+    <string name="playback_failed">\"%1$s\" नहीं चल सका</string>
+
+    <string name="button_repeat_off">रिपीट बंद</string>
+    <string name="button_repeat_all">सभी गाने रिपीट करें</string>
+    <string name="button_repeat_one">एक गाना रिपीट करें</string>
+    <string name="button_add_to_favorites">पसंदीदा में जोड़ें</string>
+    <string name="button_remove_from_favorites">पसंदीदा से हटाएँ</string>
+
+    <string name="collapse_player">छोटा करें</string>
+    <string name="previous">पिछला</string>
+    <string name="next">अगला</string>
+    <string name="queue">कतार</string>
+    <string name="queue_queued">कतार में</string>
+    <string name="favorite_marker">पसंदीदा</string>
+    <string name="queue_drag_handle">%1$s का क्रम बदलें</string>
+    <string name="queue_remove">कतार से हटाएँ</string>
+    <string name="queue_move_up">ऊपर ले जाएँ</string>
+    <string name="queue_move_down">नीचे ले जाएँ</string>
+    <string name="seek_bar">सीक बार</string>
+    <string name="seek_position">%2$s में से %1$s</string>
+    <string name="state_on" tools:override="true">चालू</string>
+    <string name="state_off" tools:override="true">बंद</string>
+    <string name="sheet_equalizer">इक्वलाइज़र</string>
+    <string name="equalizer_unavailable">इस फ़ोन में इक्वलाइज़र ऐप नहीं है</string>
+    <string name="equalizer_failed">इक्वलाइज़र नहीं खुल सका</string>
+    <string name="sheet_sleep_timer">स्लीप टाइमर</string>
+    <string name="sleep_minutes">%1$d मिनट</string>
+    <string name="sleep_end_of_track">मौजूदा ट्रैक के अंत तक</string>
+    <string name="sleep_custom">कस्टम…</string>
+    <string name="sleep_custom_title">कस्टम स्लीप टाइमर</string>
+    <string name="sleep_custom_field">मिनट</string>
+    <string name="sleep_custom_hint">पूरे मिनट, 1 से %1$d तक</string>
+    <string name="sleep_start">शुरू करें</string>
+    <string name="sleep_cancel">रद्द करें</string>
+    <string name="sleep_remaining">%1$s बाकी</string>
+    <string name="sleep_until_track_end">इस ट्रैक के अंत तक</string>
+    <string name="sleep_turn_off">टाइमर बंद करें</string>
+    <string name="sleep_indicator_end_of_track">ट्रैक का अंत</string>
+    <string name="sleep_indicator_description">स्लीप टाइमर चालू है, %1$s बाकी</string>
+    <string name="sleep_indicator_description_end_of_track">स्लीप टाइमर चालू है, इस ट्रैक के अंत तक</string>
+    <string name="go_to_album">एल्बम पर जाएँ</string>
+    <string name="go_to_artist">कलाकार पर जाएँ</string>
+    <string name="alphabet_jump_to_letter">%1$s पर जाएँ</string>
+    <string name="alphabet_jump_to_other">संख्याओं और चिह्नों पर जाएँ</string>
+
+    <plurals name="selected_count">
+        <item quantity="one">%d चुना गया</item>
+        <item quantity="other">%d चुने गए</item>
+    </plurals>
+    <string name="selection_close">चयन रद्द करें</string>
+    <string name="select_all">सभी चुनें</string>
+    <string name="selection_limit">पहले %1$d गाने चुने गए</string>
+    <string name="select">चुनें</string>
+    <string name="row_selected">चुना गया</string>
+    <string name="row_not_selected">चुना नहीं गया</string>
+    <string name="row_now_playing">अभी चल रहा है</string>
+    <string name="row_not_selected_now_playing">चुना नहीं गया, अभी चल रहा है</string>
+    <string name="add_to_playlist">प्लेलिस्ट में जोड़ें</string>
+    <string name="remove_from_playlist">प्लेलिस्ट से हटाएँ</string>
+    <string name="edit_tags">टैग बदलें</string>
+    <string name="new_playlist">नई प्लेलिस्ट</string>
+    <string name="playlist_all_songs">सभी गाने</string>
+    <string name="playlist_favorites">पसंदीदा</string>
+    <string name="playlist_recently_added">हाल ही में जोड़े गए</string>
+    <string name="playlist_most_played">सबसे ज़्यादा चले</string>
+    <string name="playlist_recently_played">हाल ही में चले</string>
+    <string name="playlist_empty">यहाँ अभी कोई गाना नहीं है</string>
+    <string name="playlist_rename">नाम बदलें</string>
+    <string name="playlist_rename_title">प्लेलिस्ट का नाम बदलें</string>
+    <string name="playlist_delete">हटाएँ</string>
+    <string name="playlist_delete_confirm">%1$s हटाएँ? गाने फ़ोन पर बने रहेंगे।</string>
+    <string name="playlist_drag_handle">%1$s को खिसकाएँ</string>
+    <string name="playlist_move_failed">नया क्रम सहेजा नहीं जा सका</string>
+    <string name="playlist_name_field">नाम</string>
+    <string name="playlist_error_blank">कोई नाम लिखें</string>
+    <string name="playlist_error_too_long">अधिकतम %d अक्षर</string>
+    <string name="playlist_error_duplicate">इस नाम की प्लेलिस्ट पहले से मौजूद है</string>
+    <string name="playlist_add_failed">गाने प्लेलिस्ट में जोड़े नहीं जा सके</string>
+    <plurals name="playlist_added">
+        <item quantity="one">%1$d गाना %2$s में जोड़ा गया</item>
+        <item quantity="other">%1$d गाने %2$s में जोड़े गए</item>
+    </plurals>
+    <string name="playlist_added_with_existing">%1$s (%2$d पहले से मौजूद थे)</string>
+
+    <string name="settings">सेटिंग्स</string>
+    <string name="settings_appearance">दिखावट</string>
+    <string name="settings_theme">थीम</string>
+    <string name="theme_system">सिस्टम</string>
+    <string name="theme_light">लाइट</string>
+    <string name="theme_dark">डार्क</string>
+    <string name="settings_wallpaper_colors">वॉलपेपर के रंग इस्तेमाल करें</string>
+    <string name="settings_wallpaper_colors_summary">सिर्फ़ ऐप के रंग। प्लेयर हमेशा एल्बम के रंग इस्तेमाल करता है।</string>
+    <string name="settings_language">भाषा</string>
+    <string name="settings_language_system">सिस्टम डिफ़ॉल्ट</string>
+    <string name="settings_library">लाइब्रेरी</string>
+    <string name="settings_min_track_length">ट्रैक की न्यूनतम लंबाई</string>
+    <string name="min_track_length_off">बंद</string>
+    <string name="min_track_length_seconds">%1$d सेकंड</string>
+    <string name="min_track_length_minutes">%1$d मिनट</string>
+    <string name="settings_excluded_folders">बाहर रखे गए फ़ोल्डर</string>
+    <string name="settings_no_excluded_folders">कोई फ़ोल्डर बाहर नहीं रखा गया है</string>
+    <string name="settings_remove_excluded_folder">%1$s को बाहर रखना बंद करें</string>
+    <string name="settings_add_folder">फ़ोल्डर जोड़ें</string>
+    <string name="settings_rescan">लाइब्रेरी दोबारा स्कैन करें</string>
+    <string name="settings_rescan_summary">फ़ोन की हर ऑडियो फ़ाइल को फिर से पढ़ें</string>
+    <string name="settings_rescanning">आपका संगीत स्कैन हो रहा है</string>
+    <string name="settings_support">Unsalted को सपोर्ट करें</string>
+    <string name="settings_support_summary">Ko-fi पर टिप दें</string>
+    <string name="settings_licenses">ओपन सोर्स लाइसेंस</string>
+    <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
+    <string name="licenses_title">ओपन सोर्स लाइसेंस</string>
+    <string name="licenses_load_failed">लाइसेंस का टेक्स्ट लोड नहीं हो सका</string>
+    <string name="no_browser">कोई ब्राउज़र नहीं मिला</string>
+    <string name="tip_prompt_title">क्या आपको Unsalted पसंद आ रहा है?</string>
+    <string name="tip_prompt_body">Unsalted मुफ़्त है। अगर आपको यह पसंद है, तो आप Ko-fi पर टिप दे सकते हैं।</string>
+    <string name="tip_prompt_open">Ko-fi खोलें</string>
+    <string name="tip_prompt_dismiss">अभी नहीं</string>
+    <string name="folder_picker_title">फ़ोल्डर बाहर रखें</string>
+    <string name="folder_picker_root">स्टोरेज</string>
+    <string name="folder_picker_up">ऊपर</string>
+    <string name="folder_picker_empty">यहाँ और फ़ोल्डर नहीं हैं</string>
+    <string name="folder_picker_exclude">इस फ़ोल्डर को बाहर रखें</string>
+
+    <string name="search">खोजें</string>
+    <string name="search_field_hint">अपना संगीत खोजें</string>
+    <string name="search_clear">खोज साफ़ करें</string>
+    <string name="search_prompt">गाने, एल्बम और कलाकार खोजें</string>
+    <string name="search_no_results">\"%1$s\" के लिए कोई नतीजा नहीं मिला</string>
+    <string name="search_show_all">सभी दिखाएँ</string>
+
+    <string name="tag_save">सहेजें</string>
+    <string name="tag_field_title">शीर्षक</string>
+    <string name="tag_field_artist">कलाकार</string>
+    <string name="tag_field_album">एल्बम</string>
+    <string name="tag_field_album_artist">एल्बम कलाकार</string>
+    <string name="tag_field_track">ट्रैक</string>
+    <string name="tag_field_disc">डिस्क</string>
+    <string name="tag_field_year">वर्ष</string>
+    <string name="tag_field_genre">शैली</string>
+    <string name="tag_multiple_values">कई मान</string>
+    <string name="tag_file_name">फ़ाइल का नाम</string>
+    <string name="tag_cover_art">कवर आर्ट</string>
+    <string name="tag_cover_choose">तस्वीर चुनें</string>
+    <string name="tag_cover_remove">हटाएँ</string>
+    <string name="tag_cover_removed">कवर आर्ट हटा दिया जाएगा</string>
+    <string name="tag_cover_unsupported_all">यह फ़ाइल फ़ॉर्मैट कवर आर्ट सहेज नहीं सकता।</string>
+    <plurals name="tag_cover_unsupported_some">
+        <item quantity="one">%d गाना कवर आर्ट सहेज नहीं सकता; कवर बदलने पर इसे छोड़ दिया जाएगा।</item>
+        <item quantity="other">%d गाने कवर आर्ट सहेज नहीं सकते; कवर बदलने पर इन्हें छोड़ दिया जाएगा।</item>
+    </plurals>
+    <string name="tag_reading">टैग पढ़े जा रहे हैं: %2$d में से %1$d</string>
+    <plurals name="tag_unsupported">
+        <item quantity="one">%d गाना बदला नहीं जा सकता (फ़ॉर्मैट समर्थित नहीं है) और छोड़ दिया जाएगा।</item>
+        <item quantity="other">%d गाने बदले नहीं जा सकते (फ़ॉर्मैट समर्थित नहीं है) और छोड़ दिए जाएँगे।</item>
+    </plurals>
+    <string name="tag_number_not_a_number">सिर्फ़ अंक लिखें</string>
+    <string name="tag_number_out_of_range">1 से %1$d के बीच कोई संख्या लिखें</string>
+    <string name="tag_name_blank">फ़ाइल का नाम लिखें</string>
+    <string name="tag_name_invalid">फ़ाइल के नाम में / या कंट्रोल कैरेक्टर नहीं हो सकते</string>
+    <string name="tag_name_reserved">इस नाम की अनुमति नहीं है</string>
+    <string name="tag_name_too_long">यह फ़ाइल का नाम बहुत लंबा है</string>
+    <string name="tag_name_exists">इस फ़ोल्डर की दूसरी फ़ाइल का यही नाम है</string>
+    <string name="tag_batch_running">एक और बदलाव अभी चल रहा है</string>
+    <plurals name="tag_too_many_songs">
+        <item quantity="one">एक बार में ज़्यादा से ज़्यादा %d गाना बदला जा सकता है</item>
+        <item quantity="other">एक बार में ज़्यादा से ज़्यादा %d गाने बदले जा सकते हैं</item>
+    </plurals>
+    <string name="tag_image_unreadable">वह तस्वीर पढ़ी नहीं जा सकी</string>
+    <string name="tag_nothing_editable">इनमें से कोई भी गाना बदला नहीं जा सकता</string>
+    <plurals name="tag_confirm_remove_cover">
+        <item quantity="one">%d गाने से कवर आर्ट हटाएँ?</item>
+        <item quantity="other">%d गानों से कवर आर्ट हटाएँ?</item>
+    </plurals>
+    <plurals name="tag_confirm_replace_cover">
+        <item quantity="one">%d गाने का कवर आर्ट बदलें?</item>
+        <item quantity="other">%d गानों का कवर आर्ट बदलें?</item>
+    </plurals>
+    <plurals name="tag_confirm_clear">
+        <item quantity="one">%2$d गाने से %1$s मिटाएँ?</item>
+        <item quantity="other">%2$d गानों से %1$s मिटाएँ?</item>
+    </plurals>
+    <string name="tag_confirm_no_undo">इसे वापस नहीं किया जा सकता।</string>
+    <string name="tag_confirm_continue">जारी रखें</string>
+    <string name="tag_cancel">रद्द करें</string>
+    <string name="tag_batch_progress">टैग सहेजे जा रहे हैं: %2$d में से %1$d</string>
+    <plurals name="tag_batch_saved">
+        <item quantity="one">%d गाना सहेजा गया</item>
+        <item quantity="other">%d गाने सहेजे गए</item>
+    </plurals>
+    <string name="tag_batch_summary_title">टैग में बदलाव पूरा हुआ</string>
+    <string name="tag_batch_problems">इन फ़ाइलों में समस्या आई:</string>
+    <string name="tag_batch_problem">%1$s: %2$s</string>
+    <string name="tag_ok">ठीक है</string>
+</resources>

@@ -1,5 +1,5 @@
-<resources>
-    <string name="app_name">Unsalted</string>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
+    <string name="app_name" translatable="false">Unsalted</string>
 
     <string name="permission_title">Let Unsalted find your music</string>
     <string name="permission_body">Unsalted plays the audio files on this phone. It needs permission to read them. Nothing leaves your phone.</string>
@@ -168,6 +168,23 @@
     <string name="theme_dark">Dark</string>
     <string name="settings_wallpaper_colors">Use wallpaper colors</string>
     <string name="settings_wallpaper_colors_summary">App colors only. The player always uses album colors.</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <!-- Language names are shown in their own language. -->
+    <string name="language_english_us" translatable="false">English (US)</string>
+    <string name="language_english_uk" translatable="false">English (UK)</string>
+    <string name="language_german" translatable="false">Deutsch</string>
+    <string name="language_french" translatable="false">Français</string>
+    <string name="language_spanish" translatable="false">Español</string>
+    <string name="language_italian" translatable="false">Italiano</string>
+    <string name="language_portuguese_brazil" translatable="false">Português (Brasil)</string>
+    <string name="language_russian" translatable="false">Русский</string>
+    <string name="language_polish" translatable="false">Polski</string>
+    <string name="language_turkish" translatable="false">Türkçe</string>
+    <string name="language_hindi" translatable="false">हिन्दी</string>
+    <string name="language_indonesian" translatable="false">Bahasa Indonesia</string>
+    <string name="language_chinese_simplified" translatable="false">简体中文</string>
+    <string name="language_japanese" translatable="false">日本語</string>
     <string name="settings_library">Library</string>
     <string name="settings_min_track_length">Minimum track length</string>
     <string name="min_track_length_off">Off</string>

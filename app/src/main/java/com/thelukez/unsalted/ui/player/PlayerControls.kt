@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -82,9 +83,12 @@ fun SeekBar(
     val seekBarLabel = stringResource(R.string.seek_bar)
     val seekPosition = stringResource(R.string.seek_position, elapsed, total)
 
+    val sliderState = rememberSliderState()
+    if (sliderState.value != fraction) sliderState.value = fraction
+
     Column(modifier = modifier.fillMaxWidth()) {
         Slider(
-            value = fraction,
+            state = sliderState,
             onValueChange = {
                 dragging = true
                 dragFraction = it
