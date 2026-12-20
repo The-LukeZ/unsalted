@@ -21,7 +21,32 @@ class AppLanguageTest {
 
     @Test fun regionIsIgnored() = assertEquals(AppLanguage.German, AppLanguage.fromTag("de-AT"))
 
-    @Test fun unsupportedLanguageIsSystem() = assertEquals(AppLanguage.System, AppLanguage.fromTag("pt-BR"))
+    @Test fun unsupportedLanguageIsSystem() = assertEquals(AppLanguage.System, AppLanguage.fromTag("sv-SE"))
+
+    @Test fun portugueseIsAlwaysBrazilian() {
+        assertEquals(AppLanguage.PortugueseBrazil, AppLanguage.fromTag("pt-BR"))
+        assertEquals(AppLanguage.PortugueseBrazil, AppLanguage.fromTag("pt-PT"))
+    }
+
+    @Test fun legacyIndonesianCodeMatches() {
+        assertEquals(AppLanguage.Indonesian, AppLanguage.fromTag("in"))
+        assertEquals(AppLanguage.Indonesian, AppLanguage.fromTag("id-ID"))
+    }
+
+    @Test fun simplifiedChineseOnly() {
+        assertEquals(AppLanguage.ChineseSimplified, AppLanguage.fromTag("zh"))
+        assertEquals(AppLanguage.ChineseSimplified, AppLanguage.fromTag("zh-CN"))
+        assertEquals(AppLanguage.ChineseSimplified, AppLanguage.fromTag("zh-Hans-CN"))
+        assertEquals(AppLanguage.System, AppLanguage.fromTag("zh-TW"))
+        assertEquals(AppLanguage.System, AppLanguage.fromTag("zh-Hant"))
+        assertEquals(AppLanguage.System, AppLanguage.fromTag("zh-HK"))
+    }
+
+    @Test fun everyListedTagMapsBack() {
+        for (language in AppLanguage.entries.filter { it.tag != null }) {
+            assertEquals(language, AppLanguage.fromTag(language.tag))
+        }
+    }
 
     @Test fun systemHasNoTag() = assertNull(AppLanguage.System.tag)
 }

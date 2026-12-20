@@ -61,6 +61,24 @@ class StringsParityTest {
 
     @Test fun spanish() = checkTranslation("values-es", setOf("one", "many", "other"))
 
+    @Test fun italian() = checkTranslation("values-it", setOf("one", "many", "other"))
+
+    @Test fun portugueseBrazil() = checkTranslation("values-pt-rBR", setOf("one", "many", "other"))
+
+    @Test fun russian() = checkTranslation("values-ru", setOf("one", "few", "many", "other"))
+
+    @Test fun polish() = checkTranslation("values-pl", setOf("one", "few", "many", "other"))
+
+    @Test fun turkish() = checkTranslation("values-tr", setOf("one", "other"))
+
+    @Test fun hindi() = checkTranslation("values-hi", setOf("one", "other"))
+
+    @Test fun indonesian() = checkTranslation("values-in", setOf("other"))
+
+    @Test fun chineseSimplified() = checkTranslation("values-zh-rCN", setOf("other"))
+
+    @Test fun japanese() = checkTranslation("values-ja", setOf("other"))
+
     @Test fun britishEnglishOnlyOverridesExistingKeys() {
         val locale = load("values-en-rGB")
         assertTrue("values-en-rGB has unknown keys: ${locale.keys - default.keys}", default.keys.containsAll(locale.keys))

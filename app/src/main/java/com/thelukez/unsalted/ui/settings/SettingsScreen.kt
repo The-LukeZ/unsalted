@@ -277,6 +277,15 @@ private fun AppLanguage.label(): Int = when (this) {
     AppLanguage.German -> R.string.language_german
     AppLanguage.French -> R.string.language_french
     AppLanguage.Spanish -> R.string.language_spanish
+    AppLanguage.Italian -> R.string.language_italian
+    AppLanguage.PortugueseBrazil -> R.string.language_portuguese_brazil
+    AppLanguage.Russian -> R.string.language_russian
+    AppLanguage.Polish -> R.string.language_polish
+    AppLanguage.Turkish -> R.string.language_turkish
+    AppLanguage.Hindi -> R.string.language_hindi
+    AppLanguage.Indonesian -> R.string.language_indonesian
+    AppLanguage.ChineseSimplified -> R.string.language_chinese_simplified
+    AppLanguage.Japanese -> R.string.language_japanese
 }
 
 @StringRes

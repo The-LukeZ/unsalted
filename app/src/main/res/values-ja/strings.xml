@@ -1,0 +1,250 @@
+<resources>
+    <string name="permission_title">Unsaltedが音楽を見つけられるようにする</string>
+    <string name="permission_body">Unsaltedはこのスマートフォン内の音声ファイルを再生します。読み取りには許可が必要です。データがスマートフォンの外に出ることはありません。</string>
+    <string name="permission_allow">アクセスを許可</string>
+    <string name="permission_body_permanent">音声へのアクセスがオフになっています。ライブラリを表示するには、設定でUnsaltedに「音楽と音声」を許可してください。</string>
+    <string name="permission_open_settings">設定を開く</string>
+
+    <string name="tab_songs">曲</string>
+    <string name="tab_albums">アルバム</string>
+    <string name="tab_artists">アーティスト</string>
+    <string name="tab_folders">フォルダ</string>
+    <string name="tab_playlists">プレイリスト</string>
+    <string name="edit_tab_order">タブの順序を編集</string>
+    <string name="tab_order_reset">初期設定に戻す</string>
+    <string name="tab_order_done">完了</string>
+    <string name="tab_drag_handle">%1$sを移動</string>
+    <string name="tab_move_up">上へ移動</string>
+    <string name="tab_move_down">下へ移動</string>
+    <string name="library_empty">このスマートフォンに音楽が見つかりません</string>
+
+    <string name="sort">並べ替え</string>
+    <string name="sort_title">タイトル</string>
+    <string name="sort_artist">アーティスト</string>
+    <string name="sort_album">アルバム</string>
+    <string name="sort_name">名前</string>
+    <string name="sort_year">年</string>
+    <string name="sort_date_added">追加日</string>
+    <string name="sort_duration">再生時間</string>
+    <string name="sort_date_created">作成日</string>
+    <string name="sort_song_count">曲数</string>
+    <string name="sort_album_count">アルバム数</string>
+    <string name="sort_descending">降順</string>
+    <string name="sort_oldest_first">古い順</string>
+
+    <string name="unknown_artist">不明なアーティスト</string>
+    <string name="unknown_album">不明なアルバム</string>
+    <string name="various_artists">さまざまなアーティスト</string>
+    <string name="separated_pair">%1$s · %2$s</string>
+
+    <string name="back">戻る</string>
+    <string name="album_missing">このアルバムはライブラリにありません</string>
+    <string name="artist_missing">このアーティストはライブラリにいません</string>
+    <string name="disc_number">ディスク %d</string>
+
+    <plurals name="song_count">
+        <item quantity="other">%d曲</item>
+    </plurals>
+    <plurals name="album_count">
+        <item quantity="other">%d枚のアルバム</item>
+    </plurals>
+
+    <string name="play">再生</string>
+    <string name="shuffle">シャッフル</string>
+    <string name="pause">一時停止</string>
+    <string name="open_now_playing">再生中の画面を開く</string>
+    <string name="more_options">その他のオプション</string>
+    <string name="song_options">曲のオプション</string>
+    <string name="add_to_queue">キューに追加</string>
+    <string name="added_to_queue">キューに追加しました</string>
+    <string name="clear_user_queue">キューの曲を消去</string>
+    <string name="user_queue_cleared">キューの曲を消去しました</string>
+    <string name="share">共有</string>
+    <string name="share_unavailable">共有できるアプリがありません</string>
+
+    <string name="playback_skipped">「%1$s」を再生できないためスキップしました</string>
+    <string name="playback_failed">「%1$s」を再生できません</string>
+
+    <string name="button_repeat_off">リピートなし</string>
+    <string name="button_repeat_all">全曲リピート</string>
+    <string name="button_repeat_one">1曲リピート</string>
+    <string name="button_add_to_favorites">お気に入りに追加</string>
+    <string name="button_remove_from_favorites">お気に入りから削除</string>
+
+    <string name="collapse_player">折りたたむ</string>
+    <string name="previous">前へ</string>
+    <string name="next">次へ</string>
+    <string name="queue">キュー</string>
+    <string name="queue_queued">キュー追加済み</string>
+    <string name="favorite_marker">お気に入り</string>
+    <string name="queue_drag_handle">%1$sを並べ替え</string>
+    <string name="queue_remove">キューから削除</string>
+    <string name="queue_move_up">上へ移動</string>
+    <string name="queue_move_down">下へ移動</string>
+    <string name="seek_bar">シークバー</string>
+    <string name="seek_position">%1$s / %2$s</string>
+    <string name="state_on">オン</string>
+    <string name="state_off">オフ</string>
+    <string name="sheet_equalizer">イコライザー</string>
+    <string name="equalizer_unavailable">このスマートフォンにはイコライザーアプリがありません</string>
+    <string name="equalizer_failed">イコライザーを開けませんでした</string>
+    <string name="sheet_sleep_timer">スリープタイマー</string>
+    <string name="sleep_minutes">%1$d分</string>
+    <string name="sleep_end_of_track">現在の曲の終わり</string>
+    <string name="sleep_custom">カスタム…</string>
+    <string name="sleep_custom_title">カスタムスリープタイマー</string>
+    <string name="sleep_custom_field">分</string>
+    <string name="sleep_custom_hint">1〜%1$dの整数（分）</string>
+    <string name="sleep_start">開始</string>
+    <string name="sleep_cancel">キャンセル</string>
+    <string name="sleep_remaining">残り%1$s</string>
+    <string name="sleep_until_track_end">この曲の終わりまで</string>
+    <string name="sleep_turn_off">タイマーをオフにする</string>
+    <string name="sleep_indicator_end_of_track">曲の終わり</string>
+    <string name="sleep_indicator_description">スリープタイマーがオン、残り%1$s</string>
+    <string name="sleep_indicator_description_end_of_track">スリープタイマーがオン、この曲の終わりまで</string>
+    <string name="go_to_album">アルバムへ移動</string>
+    <string name="go_to_artist">アーティストへ移動</string>
+    <string name="alphabet_jump_to_letter">%1$sへ移動</string>
+    <string name="alphabet_jump_to_other">数字と記号へ移動</string>
+
+    <plurals name="selected_count">
+        <item quantity="other">%d件を選択中</item>
+    </plurals>
+    <string name="selection_close">選択を解除</string>
+    <string name="select_all">すべて選択</string>
+    <string name="selection_limit">最初の%1$d曲を選択しました</string>
+    <string name="select">選択</string>
+    <string name="row_selected">選択中</string>
+    <string name="row_not_selected">未選択</string>
+    <string name="row_now_playing">再生中</string>
+    <string name="row_not_selected_now_playing">未選択、再生中</string>
+    <string name="add_to_playlist">プレイリストに追加</string>
+    <string name="remove_from_playlist">プレイリストから削除</string>
+    <string name="edit_tags">タグを編集</string>
+    <string name="new_playlist">新しいプレイリスト</string>
+    <string name="playlist_all_songs">すべての曲</string>
+    <string name="playlist_favorites">お気に入り</string>
+    <string name="playlist_recently_added">最近追加した曲</string>
+    <string name="playlist_most_played">よく再生する曲</string>
+    <string name="playlist_recently_played">最近再生した曲</string>
+    <string name="playlist_empty">まだ曲がありません</string>
+    <string name="playlist_rename">名前を変更</string>
+    <string name="playlist_rename_title">プレイリスト名を変更</string>
+    <string name="playlist_delete">削除</string>
+    <string name="playlist_delete_confirm">%1$sを削除しますか？曲は端末に残ります。</string>
+    <string name="playlist_drag_handle">%1$sを移動</string>
+    <string name="playlist_move_failed">新しい順序を保存できませんでした</string>
+    <string name="playlist_name_field">名前</string>
+    <string name="playlist_error_blank">名前を入力してください</string>
+    <string name="playlist_error_too_long">%d文字以内で入力してください</string>
+    <string name="playlist_error_duplicate">この名前のプレイリストはすでにあります</string>
+    <string name="playlist_add_failed">曲をプレイリストに追加できませんでした</string>
+    <plurals name="playlist_added">
+        <item quantity="other">%1$d曲を%2$sに追加しました</item>
+    </plurals>
+    <string name="playlist_added_with_existing">%1$s（%2$d曲は追加済み）</string>
+
+    <string name="settings">設定</string>
+    <string name="settings_appearance">外観</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="theme_system">システム</string>
+    <string name="theme_light">ライト</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="settings_wallpaper_colors">壁紙の色を使用</string>
+    <string name="settings_wallpaper_colors_summary">アプリの色のみ。プレーヤーでは常にアルバムの色を使用します。</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_language_system">システムの設定</string>
+    <string name="settings_library">ライブラリ</string>
+    <string name="settings_min_track_length">最短の曲の長さ</string>
+    <string name="min_track_length_off">オフ</string>
+    <string name="min_track_length_seconds">%1$d秒</string>
+    <string name="min_track_length_minutes">%1$d分</string>
+    <string name="settings_excluded_folders">除外するフォルダ</string>
+    <string name="settings_no_excluded_folders">除外しているフォルダはありません</string>
+    <string name="settings_remove_excluded_folder">%1$sの除外を解除</string>
+    <string name="settings_add_folder">フォルダを追加</string>
+    <string name="settings_rescan">ライブラリを再スキャン</string>
+    <string name="settings_rescan_summary">スマートフォン内のすべての音声ファイルを再読み込みします</string>
+    <string name="settings_rescanning">音楽をスキャン中</string>
+    <string name="settings_support">Unsaltedを応援</string>
+    <string name="settings_support_summary">Ko-fiでチップを贈る</string>
+    <string name="settings_licenses">オープンソースライセンス</string>
+    <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
+    <string name="licenses_title">オープンソースライセンス</string>
+    <string name="licenses_load_failed">ライセンス文を読み込めませんでした</string>
+    <string name="no_browser">ブラウザが見つかりません</string>
+    <string name="tip_prompt_title">Unsaltedを気に入っていただけましたか？</string>
+    <string name="tip_prompt_body">Unsaltedは無料です。気に入っていただけたら、Ko-fiでチップを贈ることができます。</string>
+    <string name="tip_prompt_open">Ko-fiを開く</string>
+    <string name="tip_prompt_dismiss">今はしない</string>
+    <string name="folder_picker_title">フォルダを除外</string>
+    <string name="folder_picker_root">ストレージ</string>
+    <string name="folder_picker_up">上へ</string>
+    <string name="folder_picker_empty">これ以上フォルダはありません</string>
+    <string name="folder_picker_exclude">このフォルダを除外</string>
+
+    <string name="search">検索</string>
+    <string name="search_field_hint">音楽を検索</string>
+    <string name="search_clear">検索をクリア</string>
+    <string name="search_prompt">曲、アルバム、アーティストを検索</string>
+    <string name="search_no_results">「%1$s」の検索結果はありません</string>
+    <string name="search_show_all">すべて表示</string>
+
+    <string name="tag_save">保存</string>
+    <string name="tag_field_title">タイトル</string>
+    <string name="tag_field_artist">アーティスト</string>
+    <string name="tag_field_album">アルバム</string>
+    <string name="tag_field_album_artist">アルバムアーティスト</string>
+    <string name="tag_field_track">トラック</string>
+    <string name="tag_field_disc">ディスク</string>
+    <string name="tag_field_year">年</string>
+    <string name="tag_field_genre">ジャンル</string>
+    <string name="tag_multiple_values">複数の値</string>
+    <string name="tag_file_name">ファイル名</string>
+    <string name="tag_cover_art">カバーアート</string>
+    <string name="tag_cover_choose">画像を選択</string>
+    <string name="tag_cover_remove">削除</string>
+    <string name="tag_cover_removed">カバーアートを削除します</string>
+    <string name="tag_cover_unsupported_all">このファイル形式ではカバーアートを保存できません。</string>
+    <plurals name="tag_cover_unsupported_some">
+        <item quantity="other">%d曲はカバーアートを保存できないため、カバーの変更はスキップされます。</item>
+    </plurals>
+    <string name="tag_reading">タグを読み込み中: %1$d / %2$d</string>
+    <plurals name="tag_unsupported">
+        <item quantity="other">%d曲は編集できず（非対応の形式）、スキップされます。</item>
+    </plurals>
+    <string name="tag_number_not_a_number">数字のみ入力してください</string>
+    <string name="tag_number_out_of_range">1〜%1$dの数字を入力してください</string>
+    <string name="tag_name_blank">ファイル名を入力してください</string>
+    <string name="tag_name_invalid">ファイル名に / や制御文字は使えません</string>
+    <string name="tag_name_reserved">この名前は使用できません</string>
+    <string name="tag_name_too_long">ファイル名が長すぎます</string>
+    <string name="tag_name_exists">このフォルダには同じ名前の別のファイルがあります</string>
+    <string name="tag_batch_running">別の編集がまだ実行中です</string>
+    <plurals name="tag_too_many_songs">
+        <item quantity="other">一度に編集できるのは最大%d曲です</item>
+    </plurals>
+    <string name="tag_image_unreadable">その画像を読み込めませんでした</string>
+    <string name="tag_nothing_editable">編集できる曲がありません</string>
+    <plurals name="tag_confirm_remove_cover">
+        <item quantity="other">%d曲からカバーアートを削除しますか？</item>
+    </plurals>
+    <plurals name="tag_confirm_replace_cover">
+        <item quantity="other">%d曲のカバーアートを置き換えますか？</item>
+    </plurals>
+    <plurals name="tag_confirm_clear">
+        <item quantity="other">%2$d曲の%1$sを消去しますか？</item>
+    </plurals>
+    <string name="tag_confirm_no_undo">この操作は取り消せません。</string>
+    <string name="tag_confirm_continue">続行</string>
+    <string name="tag_cancel">キャンセル</string>
+    <string name="tag_batch_progress">タグを保存中: %1$d / %2$d</string>
+    <plurals name="tag_batch_saved">
+        <item quantity="other">%d曲を保存しました</item>
+    </plurals>
+    <string name="tag_batch_summary_title">タグの編集が完了しました</string>
+    <string name="tag_batch_problems">次のファイルで問題が発生しました:</string>
+    <string name="tag_batch_problem">%1$s: %2$s</string>
+    <string name="tag_ok">OK</string>
+</resources>
