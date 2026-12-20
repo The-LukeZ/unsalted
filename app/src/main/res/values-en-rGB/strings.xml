@@ -1,0 +1,14 @@
+<resources>
+    <string name="button_add_to_favorites">Add to favourites</string>
+    <string name="button_remove_from_favorites">Remove from favourites</string>
+    <string name="favorite_marker">Favourite</string>
+    <string name="sheet_equalizer">Equaliser</string>
+    <string name="equalizer_unavailable">This phone has no equaliser app</string>
+    <string name="equalizer_failed">Equaliser could not open</string>
+    <string name="playlist_favorites">Favourites</string>
+    <string name="settings_wallpaper_colors">Use wallpaper colours</string>
+    <string name="settings_wallpaper_colors_summary">App colours only. The player always uses album colours.</string>
+    <string name="settings_licenses">Open source licences</string>
+    <string name="licenses_title">Open source licences</string>
+    <string name="licenses_load_failed">Could not load the licence texts</string>
+</resources>

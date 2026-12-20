@@ -174,8 +174,8 @@
     <string name="language_english_us" translatable="false">English (US)</string>
     <string name="language_english_uk" translatable="false">English (UK)</string>
     <string name="language_german" translatable="false">Deutsch</string>
-    <string name="language_french" translatable="false">Français</string>
-    <string name="language_spanish" translatable="false">Español</string>
+    <string name="language_french" translatable="false">FranÃ§ais</string>
+    <string name="language_spanish" translatable="false">EspaÃ±ol</string>
     <string name="settings_library">Library</string>
     <string name="settings_min_track_length">Minimum track length</string>
     <string name="min_track_length_off">Off</string>
