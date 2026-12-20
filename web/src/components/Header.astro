@@ -39,6 +39,7 @@ const switchBase = isDownload ? '/download/' : '/';
               <a
                 href={localePath(code, switchBase)}
                 hreflang={code}
+                data-set-lang={code}
                 lang={code}
                 aria-current={code === locale ? 'true' : undefined}
               >{localeNames[code]}</a>
@@ -49,6 +50,17 @@ const switchBase = isDownload ? '/download/' : '/';
     </nav>
   </div>
 </header>
+
+<script>
+  // Remember an explicit language choice so the first-visit redirect respects it.
+  document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]').forEach((link) => {
+    link.addEventListener('click', () => {
+      try {
+        localStorage.setItem('unsalted-lang', link.dataset.setLang ?? '');
+      } catch {}
+    });
+  });
+</script>
 
 <style>
   .console-header {

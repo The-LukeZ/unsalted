@@ -44,6 +44,16 @@ const alternates = ["/", "/download/"].includes(basePath)
       href: new URL(localePath(code, basePath), Astro.site).toString(),
     }))
   : [];
+// Unprefixed (English) pages send visitors to their saved or browser language.
+// Prefixed URLs are never redirected, so shared links always open as written.
+const langTargets =
+  locale === defaultLocale
+    ? Object.fromEntries(
+        alternates
+          .filter((alt) => alt.code !== defaultLocale)
+          .map((alt) => [alt.code, new URL(alt.href).pathname]),
+      )
+    : {};
 const discordEmbedJson = discordEmbed
   ? serializeDiscordEmbed(discordEmbed)
   : null;
@@ -69,6 +79,26 @@ const discordEmbedJson = discordEmbed
       />
     )}
     <meta name="generator" content={Astro.generator} />
+    {Object.keys(langTargets).length > 0 && (
+      <script is:inline define:vars={{ langTargets }}>
+        (function () {
+          var wanted = null;
+          try {
+            wanted = localStorage.getItem("unsalted-lang");
+          } catch (e) {}
+          if (!wanted) {
+            var prefs = navigator.languages || [navigator.language];
+            for (var i = 0; i < prefs.length && !wanted; i++) {
+              var code = String(prefs[i] || "").toLowerCase().split("-")[0];
+              if (code === "en" || langTargets[code]) wanted = code;
+            }
+          }
+          if (wanted && langTargets[wanted]) {
+            location.replace(langTargets[wanted] + location.search + location.hash);
+          }
+        })();
+      </script>
+    )}
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link
       rel="preload"
