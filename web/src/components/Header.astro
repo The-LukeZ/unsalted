@@ -31,27 +31,39 @@ const switchBase = isDownload ? '/download/' : '/';
       <a href={localePath(locale)} class={isHome ? 'active' : ''} aria-current={isHome ? 'page' : undefined}>{t.home}</a>
       <a href={localePath(locale, '/download/')} class={isDownload ? 'active' : ''} aria-current={isDownload ? 'page' : undefined}>{t.download}</a>
       <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">{t.github}</a>
-      <details class="lang">
-        <summary aria-label={t.language}>{locale.toUpperCase()}</summary>
-        <ul>
-          {locales.map((code) => (
-            <li>
-              <a
-                href={localePath(code, switchBase)}
-                hreflang={code}
-                data-set-lang={code}
-                lang={code}
-                aria-current={code === locale ? 'true' : undefined}
-              >{localeNames[code]}</a>
-            </li>
-          ))}
-        </ul>
-      </details>
+      <button type="button" class="lang-btn" aria-haspopup="dialog" aria-label={t.language} data-lang-open>
+        {locale.toUpperCase()}
+      </button>
     </nav>
   </div>
+
+  <dialog class="lang-dialog" aria-label={t.language} data-lang-dialog>
+    <ul>
+      {locales.map((code) => (
+        <li>
+          <a
+            href={localePath(code, switchBase)}
+            hreflang={code}
+            lang={code}
+            data-set-lang={code}
+            aria-current={code === locale ? 'true' : undefined}
+          >{localeNames[code]}</a>
+        </li>
+      ))}
+    </ul>
+  </dialog>
 </header>
 
 <script>
+  // Language picker: a modal <dialog> closes on Esc and on any click outside it.
+  const langDialog = document.querySelector<HTMLDialogElement>('[data-lang-dialog]');
+  document.querySelector('[data-lang-open]')?.addEventListener('click', () => {
+    langDialog?.showModal();
+  });
+  langDialog?.addEventListener('click', (event) => {
+    if (event.target === langDialog) langDialog.close();
+  });
+
   // Remember an explicit language choice so the first-visit redirect respects it.
   document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]').forEach((link) => {
     link.addEventListener('click', () => {
@@ -119,12 +131,9 @@ const switchBase = isDownload ? '/download/' : '/';
     color: var(--butter-gold);
   }
 
-  .lang {
-    position: relative;
-  }
-
-  .lang summary {
-    list-style: none;
+  .lang-btn {
+    background: none;
+    border: 0;
     cursor: pointer;
     color: var(--text-secondary);
     padding: 0.55rem 0.35rem;
@@ -132,36 +141,46 @@ const switchBase = isDownload ? '/download/' : '/';
     font-size: 0.85rem;
   }
 
-  .lang summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .lang summary:hover,
-  .lang[open] summary {
+  .lang-btn:hover {
     color: var(--text-primary);
   }
 
-  .lang ul {
-    position: absolute;
-    right: 0;
-    top: 100%;
+  .lang-dialog {
     margin: 0;
+    position: fixed;
+    top: 3.6rem;
+    right: max(1.5rem, calc((100vw - 1140px) / 2 + 1.5rem));
+    left: auto;
+    min-width: 10rem;
     padding: 0.35rem;
-    list-style: none;
-    min-width: 9rem;
     background: var(--console-bg);
+    color: var(--text-primary);
     border: 1px solid var(--metal-border);
     border-radius: 8px;
-    z-index: 30;
   }
 
-  .lang ul a {
+  .lang-dialog::backdrop {
+    background: transparent;
+  }
+
+  .lang-dialog ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lang-dialog a {
     display: flex;
     padding: 0.5rem 0.65rem;
     border-radius: 6px;
+    color: var(--text-secondary);
   }
 
-  .lang ul a[aria-current='true'] {
+  .lang-dialog a:hover {
+    color: var(--text-primary);
+  }
+
+  .lang-dialog a[aria-current='true'] {
     color: var(--butter-gold);
   }
 </style>
