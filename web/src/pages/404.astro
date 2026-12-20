@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { useDict } from "../i18n";
 ---
 
-<BaseLayout title={useDict("en").notFound.title}>
+<BaseLayout title={useDict("en").notFound.title} noindex>
     <section class="section">
         <div class="container not-found">
             <h1>Page not found</h1>

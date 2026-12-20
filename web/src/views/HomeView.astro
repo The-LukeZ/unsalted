@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { homeJsonLd } from "../lib/seo";
 import { useDict, fill, localePath, type Locale } from "../i18n";
 import { getReleases, GITHUB_REPO_URL } from "../lib/releases";
 import LibrarySnapshot from "../components/snapshots/LibrarySnapshot.astro";
@@ -67,9 +68,10 @@ const discordEmbed: DiscordComponentEmbedPayload = {
         ],
     },
 };
+const jsonLd = homeJsonLd(locale, Astro.site!, latestStable);
 ---
 
-<BaseLayout locale={locale} title={t.title} description={t.description} discordEmbed={discordEmbed}>
+<BaseLayout locale={locale} title={t.title} description={t.description} discordEmbed={discordEmbed} jsonLd={jsonLd}>
     <section class="hero-section">
         <div class="container hero-grid">
             <div class="brand-module">

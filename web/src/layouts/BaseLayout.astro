@@ -7,6 +7,7 @@ import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import { locales, defaultLocale, useDict, localePath, stripLocale, type Locale } from "../i18n";
+import { ogLocales, serializeJsonLd } from "../lib/seo";
 import { serializeDiscordEmbed, type DiscordComponentEmbedPayload } from "../lib/discordEmbed";
 
 interface Props {
@@ -14,6 +15,8 @@ interface Props {
     title: string;
     description?: string;
     discordEmbed?: DiscordComponentEmbedPayload;
+    jsonLd?: object[];
+    noindex?: boolean;
 }
 
 const {
@@ -21,6 +24,8 @@ const {
     title,
     description = "Unsalted is a local music player for Android with safe tag editing.",
     discordEmbed,
+    jsonLd,
+    noindex = false,
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
@@ -44,6 +49,7 @@ const langTargets =
                   .map((alt) => [alt.code, new URL(alt.href).pathname])
           )
         : {};
+const jsonLdString = jsonLd?.length ? serializeJsonLd(jsonLd) : null;
 const discordEmbedJson = discordEmbed ? serializeDiscordEmbed(discordEmbed) : null;
 ---
 
@@ -55,6 +61,8 @@ const discordEmbedJson = discordEmbed ? serializeDiscordEmbed(discordEmbed) : nu
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta name="theme-color" content="#f0cc69" />
+        <meta name="robots" content={noindex ? "noindex, follow" : "index, follow, max-image-preview:large"} />
+        <meta name="author" content="LukeZ" />
         <link rel="canonical" href={canonicalURL} />
         {alternates.map((alt) => (
             <link rel="alternate" hreflang={alt.code} href={alt.href} />
@@ -88,11 +96,17 @@ const discordEmbedJson = discordEmbed ? serializeDiscordEmbed(discordEmbed) : nu
             })();
         </script>}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="apple-touch-icon" href="/butter-icon.png" />
         <link rel="preload" as="font" type="font/woff2" href={plusJakartaLatinWoff2} crossorigin />
         <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoLatinWoff2} crossorigin />
 
         <meta property="og:site_name" content="Unsalted" />
-        <meta property="og:locale" content={locale} />
+        <meta property="og:locale" content={ogLocales[locale]} />
+        {alternates
+            .filter((alt) => alt.code !== locale)
+            .map((alt) => (
+                <meta property="og:locale:alternate" content={ogLocales[alt.code]} />
+            ))}
         <meta property="og:type" content="website" />
         <meta property="og:title" content={title} />
         <meta property="og:description" content={description} />
@@ -109,6 +123,7 @@ const discordEmbedJson = discordEmbed ? serializeDiscordEmbed(discordEmbed) : nu
         <meta name="twitter:image" content={ogImageURL} />
         <meta name="twitter:image:alt" content={ogImageAlt} />
 
+        {jsonLdString && <script type="application/ld+json" is:inline set:html={jsonLdString} />}
         {discordEmbedJson && (
             <script id="discord:component-embed" type="application/json" is:inline set:html={discordEmbedJson} />
         )}

@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { downloadJsonLd } from "../lib/seo";
 import { useDict, fill, localePath, formatDate, formatSize, type Locale } from "../i18n";
 import { getReleases, parseReleaseNotes, GITHUB_RELEASES_URL } from "../lib/releases";
 import { UNSALTED_ACCENT_COLOR, type DiscordComponentEmbedPayload } from "../lib/discordEmbed";
@@ -83,9 +84,10 @@ const discordEmbed: DiscordComponentEmbedPayload = {
         ],
     },
 };
+const jsonLd = downloadJsonLd(locale, Astro.site!, latestStable);
 ---
 
-<BaseLayout locale={locale} title={t.title} description={t.description} discordEmbed={discordEmbed}>
+<BaseLayout locale={locale} title={t.title} description={t.description} discordEmbed={discordEmbed} jsonLd={jsonLd}>
     <section class="download-section">
         <div class="container download-stack">
             <div class="page-intro">
