@@ -57,6 +57,19 @@ export const id: Dict = {
         originText:
             "Nama ini bermula dari lelucon internal di server Discord tempat banyak orang memakai nama “butter”. Karena aplikasi ini membuang kerumitan, pelacak, dan kebisingan tambahan, <em>Unsalted</em> (tanpa garam) terasa cocok.",
     },
+    faq: {
+        heading: "Pertanyaan umum",
+        items: [
+            {
+                q: "Bagaimana cara mengunduh musik?",
+                a: "Unsalted tidak mengunduh musik. Aplikasi ini tidak punya akses internet dan hanya memutar berkas yang sudah ada di ponselmu. Cara mendapatkan musik ada di pertanyaan berikutnya.",
+            },
+            {
+                q: "Bagaimana cara memasukkan musik ke ponsel?",
+                a: "Salin berkas audio (MP3, FLAC, M4A, dan lainnya) dari komputer ke folder Music di ponsel lewat USB, beli atau unduh lagu dari toko seperti Bandcamp, atau rip CD milikmu sendiri. Unsalted akan menemukannya di pustakamu.",
+            },
+        ],
+    },
     download: {
         title: "Unduh - Unsalted",
         description: "Unduh APK Unsalted terbaru yang sudah ditandatangani untuk Android 13+.",

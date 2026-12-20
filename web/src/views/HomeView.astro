@@ -15,6 +15,7 @@ interface Props {
 const { locale } = Astro.props;
 const dict = useDict(locale);
 const t = dict.home;
+const faq = dict.faq;
 
 const { latestStable } = await getReleases();
 const downloadLabel = latestStable ? fill(t.downloadTag, { tag: latestStable.tagName }) : t.downloadApk;
@@ -164,6 +165,18 @@ const jsonLd = homeJsonLd(locale, Astro.site!, latestStable);
                 </div>
             </div>
 
+            <div class="panel faq" id="faq">
+                <h2 class="feature-heading">{faq.heading}</h2>
+                <div class="faq-list">
+                    {faq.items.map((item) => (
+                        <details class="faq-item">
+                            <summary>{item.q}</summary>
+                            <p>{item.a}</p>
+                        </details>
+                    ))}
+                </div>
+            </div>
+
             <div class="panel name-origin">
                 <h2 class="feature-heading">{t.originHeading}</h2>
                 <p class="origin-desc" set:html={t.originText} />
@@ -267,6 +280,62 @@ const jsonLd = homeJsonLd(locale, Astro.site!, latestStable);
         line-height: 1.65;
         max-width: 52ch;
         margin: 0 0 1.5rem;
+    }
+
+    .faq {
+        padding: 2rem 2.25rem;
+    }
+
+    .faq-list {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+    }
+
+    .faq-item {
+        border-top: 1px solid var(--metal-border);
+        padding: 0.9rem 0;
+    }
+
+    .faq-item:first-child {
+        border-top: 0;
+    }
+
+    .faq-item summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--text-primary);
+        list-style: none;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .faq-item summary::after {
+        content: "+";
+        color: var(--butter-gold);
+        font-family: var(--font-mono);
+    }
+
+    .faq-item[open] summary::after {
+        content: "\2212";
+    }
+
+    .faq-item summary:focus-visible {
+        outline: 2px solid var(--butter-gold);
+        outline-offset: 4px;
+        border-radius: 4px;
+    }
+
+    .faq-item p {
+        color: var(--text-secondary);
+        line-height: 1.65;
+        max-width: 68ch;
+        margin: 0.6rem 0 0;
     }
 
     .name-origin {

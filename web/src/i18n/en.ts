@@ -54,6 +54,19 @@ export const en = {
         originText:
             "The name started as an inside joke on a Discord server where plenty of people go by “butter.” Since the app skips the bloat, trackers, and extra noise, <em>Unsalted</em> felt like the natural fit.",
     },
+    faq: {
+        heading: "FAQ",
+        items: [
+            {
+                q: "How do I download music?",
+                a: "Unsalted doesn't download music. It has no internet access and only plays files that are already on your phone. See the next question for how to get music.",
+            },
+            {
+                q: "How do I get music onto my phone?",
+                a: "Copy audio files (MP3, FLAC, M4A and more) from your computer to your phone's Music folder over USB, buy or download tracks from a store such as Bandcamp, or rip your own CDs. Unsalted then finds them in your library.",
+            },
+        ],
+    },
     download: {
         title: "Download - Unsalted",
         description: "Download the latest signed Unsalted APK for Android 13+.",

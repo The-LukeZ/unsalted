@@ -56,6 +56,19 @@ export const tr: Dict = {
         originText:
             "İsim, birçok kişinin “butter” (tereyağı) adını kullandığı bir Discord sunucusunda iç şaka olarak başladı. Uygulama gereksiz yükü, izleme araçlarını ve fazladan gürültüyü bıraktığı için <em>Unsalted</em> (tuzsuz) doğal bir seçim gibi göründü.",
     },
+    faq: {
+        heading: "Sık sorulan sorular",
+        items: [
+            {
+                q: "Müzik nasıl indirilir?",
+                a: "Unsalted müzik indirmez. İnternet erişimi yoktur ve yalnızca telefonunuzda zaten bulunan dosyaları çalar. Müziği nasıl edineceğinizi sonraki soruda bulabilirsiniz.",
+            },
+            {
+                q: "Telefonuma müziği nasıl aktarırım?",
+                a: "Ses dosyalarını (MP3, FLAC, M4A ve daha fazlası) USB ile bilgisayardan telefonun Müzik klasörüne kopyalayın, Bandcamp gibi bir mağazadan şarkı satın alın veya indirin ya da kendi CD'lerinizi aktarın. Unsalted bunları kütüphanenizde bulur.",
+            },
+        ],
+    },
     download: {
         title: "İndir - Unsalted",
         description: "Android 13+ için Unsalted'ın en son imzalı APK'sını indirin.",

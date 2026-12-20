@@ -55,6 +55,19 @@ export const zh: Dict = {
         originText:
             "这个名字起初是一个 Discord 服务器里的内部玩笑，那里很多人的昵称都叫“butter”（黄油）。由于这款应用去掉了臃肿的功能、追踪器和多余的干扰，<em>Unsalted</em>（无盐）显得再合适不过。",
     },
+    faq: {
+        heading: "常见问题",
+        items: [
+            {
+                q: "如何下载音乐？",
+                a: "Unsalted 不会下载音乐。它没有联网权限，只播放手机上已有的文件。获取音乐的方法见下一个问题。",
+            },
+            {
+                q: "如何把音乐放到手机里？",
+                a: "通过 USB 把电脑上的音频文件（MP3、FLAC、M4A 等）复制到手机的“Music”文件夹，或在 Bandcamp 等商店购买、下载曲目，也可以自己翻录 CD。Unsalted 会在你的音乐库中找到它们。",
+            },
+        ],
+    },
     download: {
         title: "下载 - Unsalted",
         description: "下载适用于 Android 13+ 的最新签名版 Unsalted APK。",

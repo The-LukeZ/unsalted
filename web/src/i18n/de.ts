@@ -56,6 +56,19 @@ export const de: Dict = {
         originText:
             "Der Name begann als Insiderwitz auf einem Discord-Server, auf dem viele „butter“ heißen. Da die App auf Ballast, Tracker und unnötigen Lärm verzichtet, passte <em>Unsalted</em> (ungesalzen) einfach perfekt.",
     },
+    faq: {
+        heading: "FAQ",
+        items: [
+            {
+                q: "Wie lade ich Musik herunter?",
+                a: "Unsalted lädt keine Musik herunter. Die App hat keinen Internetzugriff und spielt nur Dateien ab, die schon auf deinem Handy liegen. Wie du Musik bekommst, steht in der nächsten Frage.",
+            },
+            {
+                q: "Wie bekomme ich Musik auf mein Handy?",
+                a: "Kopiere Audiodateien (MP3, FLAC, M4A und mehr) per USB vom Computer in den Musik-Ordner deines Handys, kaufe oder lade Titel bei einem Shop wie Bandcamp herunter oder rippe deine eigenen CDs. Unsalted findet sie dann in deiner Bibliothek.",
+            },
+        ],
+    },
     download: {
         title: "Download - Unsalted",
         description: "Lade die neueste signierte Unsalted-APK für Android 13+ herunter.",

@@ -87,7 +87,23 @@ function application(locale: Locale, site: URL | string, release: ReleaseInfo | 
 }
 
 export function homeJsonLd(locale: Locale, site: URL | string, release: ReleaseInfo | null): object[] {
-    return [author(), website(locale, site), application(locale, site, release)];
+    const pageUrl = absolute(localePath(locale), site);
+    return [
+        author(),
+        website(locale, site),
+        application(locale, site, release),
+        {
+            "@type": "FAQPage",
+            "@id": `${pageUrl}#faq`,
+            url: pageUrl,
+            inLanguage: useDict(locale).htmlLang,
+            mainEntity: useDict(locale).faq.items.map((item) => ({
+                "@type": "Question",
+                name: item.q,
+                acceptedAnswer: { "@type": "Answer", text: item.a },
+            })),
+        },
+    ];
 }
 
 export function downloadJsonLd(locale: Locale, site: URL | string, release: ReleaseInfo | null): object[] {
