@@ -1,3 +1,4 @@
+import { getRelativeLocaleUrl } from "astro:i18n";
 import { en, type Dict } from "./en";
 import { de } from "./de";
 import { fr } from "./fr";
@@ -33,9 +34,9 @@ export function fill(template: string, values: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "");
 }
 
-/** Site path for a locale: English has no prefix. `path` starts with "/". */
+/** Site path for a locale: English has no prefix. `path` is "/" or "/download/". */
 export function localePath(locale: Locale, path = "/"): string {
-  return locale === defaultLocale ? path : `/${locale}${path === "/" ? "/" : path}`;
+  return getRelativeLocaleUrl(locale, path.replace(/^\//, ""));
 }
 
 /** Strips a leading locale segment: "/de/download/" becomes "/download/". */
