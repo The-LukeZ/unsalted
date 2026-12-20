@@ -1,13 +1,13 @@
 ---
-import { GITHUB_REPO_URL } from '../lib/releases';
 import {
-  locales,
   localeNames,
-  useDict,
   localePath,
+  locales,
   stripLocale,
+  useDict,
   type Locale,
-} from '../i18n';
+} from "../i18n";
+import { GITHUB_REPO_URL } from "../lib/releases";
 
 interface Props {
   locale: Locale;
@@ -16,22 +16,48 @@ interface Props {
 const { locale } = Astro.props;
 const t = useDict(locale).nav;
 const base = stripLocale(Astro.url.pathname);
-const isHome = base === '/';
-const isDownload = base.startsWith('/download');
-const switchBase = isDownload ? '/download/' : '/';
+const isHome = base === "/";
+const isDownload = base.startsWith("/download");
+const switchBase = isDownload ? "/download/" : "/";
 ---
 
 <header class="console-header">
   <div class="container header-inner">
     <a class="brand" href={localePath(locale)}>
-      <img class="brand-icon" src="/butter-icon.png" alt="" width="28" height="28" />
+      <img
+        class="brand-icon"
+        src="/butter-icon.png"
+        alt=""
+        width="28"
+        height="28"
+      />
     </a>
 
     <nav class="nav" aria-label="Primary">
-      <a href={localePath(locale)} class={isHome ? 'active' : ''} aria-current={isHome ? 'page' : undefined}>{t.home}</a>
-      <a href={localePath(locale, '/download/')} class={isDownload ? 'active' : ''} aria-current={isDownload ? 'page' : undefined}>{t.download}</a>
-      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">{t.github}</a>
-      <button type="button" class="lang-btn" aria-haspopup="dialog" aria-label={t.language} data-lang-open>
+      <a
+        href={localePath(locale)}
+        class={isHome ? "active" : ""}
+        aria-current={isHome ? "page" : undefined}
+      >
+        {t.home}
+      </a>
+      <a
+        href={localePath(locale, "/download/")}
+        class={isDownload ? "active" : ""}
+        aria-current={isDownload ? "page" : undefined}
+      >
+        {t.download}
+      </a>
+      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+        {t.github}
+      </a>
+      <button
+        type="button"
+        class="lang-btn"
+        aria-haspopup="dialog"
+        aria-label={t.language}
+        data-lang-open
+      >
         {locale.toUpperCase()}
       </button>
     </nav>
@@ -46,8 +72,10 @@ const switchBase = isDownload ? '/download/' : '/';
             hreflang={code}
             lang={code}
             data-set-lang={code}
-            aria-current={code === locale ? 'true' : undefined}
-          >{localeNames[code]}</a>
+            aria-current={code === locale ? "true" : undefined}
+          >
+            {localeNames[code]}
+          </a>
         </li>
       ))}
     </ul>
@@ -56,22 +84,25 @@ const switchBase = isDownload ? '/download/' : '/';
 
 <script>
   // Language picker: a modal <dialog> closes on Esc and on any click outside it.
-  const langDialog = document.querySelector<HTMLDialogElement>('[data-lang-dialog]');
-  document.querySelector('[data-lang-open]')?.addEventListener('click', () => {
+  const langDialog =
+    document.querySelector<HTMLDialogElement>("[data-lang-dialog]");
+  document.querySelector("[data-lang-open]")?.addEventListener("click", () => {
     langDialog?.showModal();
   });
-  langDialog?.addEventListener('click', (event) => {
+  langDialog?.addEventListener("click", (event) => {
     if (event.target === langDialog) langDialog.close();
   });
 
   // Remember an explicit language choice so the first-visit redirect respects it.
-  document.querySelectorAll<HTMLAnchorElement>('[data-set-lang]').forEach((link) => {
-    link.addEventListener('click', () => {
-      try {
-        localStorage.setItem('unsalted-lang', link.dataset.setLang ?? '');
-      } catch {}
+  document
+    .querySelectorAll<HTMLAnchorElement>("[data-set-lang]")
+    .forEach((link) => {
+      link.addEventListener("click", () => {
+        try {
+          localStorage.setItem("unsalted-lang", link.dataset.setLang ?? "");
+        } catch {}
+      });
     });
-  });
 </script>
 
 <style>
@@ -111,6 +142,7 @@ const switchBase = isDownload ? '/download/' : '/';
 
   .nav {
     display: flex;
+    align-items: center;
     gap: 1.25rem;
     font-size: 0.92rem;
     font-weight: 550;
@@ -133,11 +165,14 @@ const switchBase = isDownload ? '/download/' : '/';
 
   .lang-btn {
     background: none;
-    border: 0;
+    border: 1px solid var(--metal-border);
     cursor: pointer;
     color: var(--text-secondary);
-    padding: 0.55rem 0.35rem;
-    font-family: 'JetBrains Mono Variable', monospace;
+    width: 2.25rem;
+    height: 2.25rem;
+    aspect-ratio: 1;
+    padding: 0;
+    font-family: "JetBrains Mono Variable", monospace;
     font-size: 0.85rem;
   }
 
@@ -180,7 +215,7 @@ const switchBase = isDownload ? '/download/' : '/';
     color: var(--text-primary);
   }
 
-  .lang-dialog a[aria-current='true'] {
+  .lang-dialog a[aria-current="true"] {
     color: var(--butter-gold);
   }
 </style>
