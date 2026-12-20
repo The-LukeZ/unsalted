@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="permission_title">Pozwól Unsalted znaleźć Twoją muzykę</string>
     <string name="permission_body">Unsalted odtwarza pliki audio z tego telefonu. Potrzebuje zgody na ich odczyt. Nic nie opuszcza Twojego telefonu.</string>
     <string name="permission_allow">Zezwól na dostęp</string>
@@ -89,8 +89,8 @@
     <string name="queue_move_down">Przesuń w dół</string>
     <string name="seek_bar">Pasek postępu</string>
     <string name="seek_position">%1$s z %2$s</string>
-    <string name="state_on">Wł.</string>
-    <string name="state_off">Wył.</string>
+    <string name="state_on" tools:override="true">Wł.</string>
+    <string name="state_off" tools:override="true">Wył.</string>
     <string name="sheet_equalizer">Korektor</string>
     <string name="equalizer_unavailable">Ten telefon nie ma aplikacji korektora</string>
     <string name="equalizer_failed">Nie udało się otworzyć korektora</string>

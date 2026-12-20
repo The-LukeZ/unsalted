@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="en">
     <string name="app_name" translatable="false">Unsalted</string>
 
     <string name="permission_title">Let Unsalted find your music</string>

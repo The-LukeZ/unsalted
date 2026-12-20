@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="permission_title">Unsaltedが音楽を見つけられるようにする</string>
     <string name="permission_body">Unsaltedはこのスマートフォン内の音声ファイルを再生します。読み取りには許可が必要です。データがスマートフォンの外に出ることはありません。</string>
     <string name="permission_allow">アクセスを許可</string>
@@ -83,8 +83,8 @@
     <string name="queue_move_down">下へ移動</string>
     <string name="seek_bar">シークバー</string>
     <string name="seek_position">%1$s / %2$s</string>
-    <string name="state_on">オン</string>
-    <string name="state_off">オフ</string>
+    <string name="state_on" tools:override="true">オン</string>
+    <string name="state_off" tools:override="true">オフ</string>
     <string name="sheet_equalizer">イコライザー</string>
     <string name="equalizer_unavailable">このスマートフォンにはイコライザーアプリがありません</string>
     <string name="equalizer_failed">イコライザーを開けませんでした</string>

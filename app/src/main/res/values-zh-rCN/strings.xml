@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="permission_title">让 Unsalted 找到你的音乐</string>
     <string name="permission_body">Unsalted 会播放这部手机上的音频文件，需要获得读取权限。任何内容都不会离开你的手机。</string>
     <string name="permission_allow">允许访问</string>
@@ -83,8 +83,8 @@
     <string name="queue_move_down">下移</string>
     <string name="seek_bar">进度条</string>
     <string name="seek_position">%1$s / %2$s</string>
-    <string name="state_on">开</string>
-    <string name="state_off">关</string>
+    <string name="state_on" tools:override="true">开</string>
+    <string name="state_off" tools:override="true">关</string>
     <string name="sheet_equalizer">均衡器</string>
     <string name="equalizer_unavailable">这部手机上没有均衡器应用</string>
     <string name="equalizer_failed">无法打开均衡器</string>

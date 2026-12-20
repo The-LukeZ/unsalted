@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="permission_title">Разрешите Unsalted найти вашу музыку</string>
     <string name="permission_body">Unsalted воспроизводит аудиофайлы на этом телефоне. Для их чтения нужно разрешение. Данные не покидают ваш телефон.</string>
     <string name="permission_allow">Разрешить доступ</string>
@@ -89,8 +89,8 @@
     <string name="queue_move_down">Вниз</string>
     <string name="seek_bar">Полоса перемотки</string>
     <string name="seek_position">%1$s из %2$s</string>
-    <string name="state_on">Вкл.</string>
-    <string name="state_off">Выкл.</string>
+    <string name="state_on" tools:override="true">Вкл.</string>
+    <string name="state_off" tools:override="true">Выкл.</string>
     <string name="sheet_equalizer">Эквалайзер</string>
     <string name="equalizer_unavailable">На этом телефоне нет приложения эквалайзера</string>
     <string name="equalizer_failed">Не удалось открыть эквалайзер</string>

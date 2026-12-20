@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="permission_title">Unsalted को अपना संगीत ढूँढने दें</string>
     <string name="permission_body">Unsalted इस फ़ोन में मौजूद ऑडियो फ़ाइलें चलाता है। इन्हें पढ़ने के लिए उसे अनुमति चाहिए। कुछ भी आपके फ़ोन से बाहर नहीं जाता।</string>
     <string name="permission_allow">एक्सेस की अनुमति दें</string>
@@ -85,8 +85,8 @@
     <string name="queue_move_down">नीचे ले जाएँ</string>
     <string name="seek_bar">सीक बार</string>
     <string name="seek_position">%2$s में से %1$s</string>
-    <string name="state_on">चालू</string>
-    <string name="state_off">बंद</string>
+    <string name="state_on" tools:override="true">चालू</string>
+    <string name="state_off" tools:override="true">बंद</string>
     <string name="sheet_equalizer">इक्वलाइज़र</string>
     <string name="equalizer_unavailable">इस फ़ोन में इक्वलाइज़र ऐप नहीं है</string>
     <string name="equalizer_failed">इक्वलाइज़र नहीं खुल सका</string>

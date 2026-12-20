@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="permission_title">Unsalted müziğinizi bulabilsin</string>
     <string name="permission_body">Unsalted bu telefondaki ses dosyalarını çalar. Bunları okumak için izne ihtiyacı var. Hiçbir şey telefonunuzdan çıkmaz.</string>
     <string name="permission_allow">Erişime izin ver</string>
@@ -85,8 +85,8 @@
     <string name="queue_move_down">Aşağı taşı</string>
     <string name="seek_bar">İlerleme çubuğu</string>
     <string name="seek_position">%1$s / %2$s</string>
-    <string name="state_on">Açık</string>
-    <string name="state_off">Kapalı</string>
+    <string name="state_on" tools:override="true">Açık</string>
+    <string name="state_off" tools:override="true">Kapalı</string>
     <string name="sheet_equalizer">Ekolayzır</string>
     <string name="equalizer_unavailable">Bu telefonda ekolayzır uygulaması yok</string>
     <string name="equalizer_failed">Ekolayzır açılamadı</string>

@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="permission_title">Izinkan Unsalted menemukan musik Anda</string>
     <string name="permission_body">Unsalted memutar file audio di ponsel ini. Aplikasi memerlukan izin untuk membacanya. Tidak ada yang keluar dari ponsel Anda.</string>
     <string name="permission_allow">Izinkan akses</string>
@@ -83,8 +83,8 @@
     <string name="queue_move_down">Pindah ke bawah</string>
     <string name="seek_bar">Bilah posisi pemutaran</string>
     <string name="seek_position">%1$s dari %2$s</string>
-    <string name="state_on">Aktif</string>
-    <string name="state_off">Nonaktif</string>
+    <string name="state_on" tools:override="true">Aktif</string>
+    <string name="state_off" tools:override="true">Nonaktif</string>
     <string name="sheet_equalizer">Equalizer</string>
     <string name="equalizer_unavailable">Ponsel ini tidak memiliki aplikasi equalizer</string>
     <string name="equalizer_failed">Equalizer tidak dapat dibuka</string>
