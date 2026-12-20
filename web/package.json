@@ -1,26 +1,29 @@
 {
-  "name": "unsalted-web",
-  "type": "module",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
-    "preview": "astro preview",
-    "check": "astro check",
-    "deploy": "cf deploy ./dist"
-  },
-  "dependencies": {
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
-    "astro": "^7.5.2",
-    "marked": "^18.4.2"
-  },
-  "devDependencies": {
-    "@astrojs/check": "^0.9.12",
-    "@types/marked": "^6.0.0",
-    "cf": "^1.2.0",
-    "typescript": "^6.0.3"
-  },
-  "packageManager": "pnpm@12.30.1"
+    "name": "unsalted-web",
+    "type": "module",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "dev": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview",
+        "check": "prettier --check . && astro check",
+        "deploy": "cf deploy ./dist",
+        "format": "prettier --write ."
+    },
+    "dependencies": {
+        "@fontsource-variable/jetbrains-mono": "^5.3.1",
+        "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+        "astro": "^7.5.2",
+        "marked": "^18.4.2"
+    },
+    "devDependencies": {
+        "@astrojs/check": "^0.9.12",
+        "@types/marked": "^6.0.0",
+        "cf": "^1.2.0",
+        "prettier": "^3.10.3",
+        "prettier-plugin-astro": "^1.1.2",
+        "typescript": "^6.0.3"
+    },
+    "packageManager": "pnpm@12.30.1"
 }

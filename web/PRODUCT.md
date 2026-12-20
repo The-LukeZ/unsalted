@@ -39,16 +39,16 @@ A local-only Android music player whose merged release manifest is CI-verified t
 - Tag editor for title, artist, album, album artist, track, disc, year, genre, and cover art, written through a safe flow that keeps a backup and verifies the result.
 - Media notification, Bluetooth and car controls, resume after restart, system equalizer support, light and dark themes, optional wallpaper colors.
 - Known limitations to keep visible and honest:
-  - OGG files cannot be edited (tag library cannot write them); AAC and Opus are not supported.
-  - Album views show the album cover from MediaStore, so an old cover may remain after editing; songs show their own embedded cover.
-  - Other apps (for example Xiaomi Music) may show old tags until they rescan their library.
-  - Below Android 13 the audio permission does not exist, so the library cannot load.
-  - Light theme currently has some primary/tertiary text pairs around 4.0–4.3 contrast, below WCAG AA (4.5).
+    - OGG files cannot be edited (tag library cannot write them); AAC and Opus are not supported.
+    - Album views show the album cover from MediaStore, so an old cover may remain after editing; songs show their own embedded cover.
+    - Other apps (for example Xiaomi Music) may show old tags until they rescan their library.
+    - Below Android 13 the audio permission does not exist, so the library cannot load.
+    - Light theme currently has some primary/tertiary text pairs around 4.0–4.3 contrast, below WCAG AA (4.5).
 - Website constraints:
-  - Release metadata on `/download` is fetched at build time from GitHub Releases—zero client-side API rate limits and instant static HTML.
-  - A GitHub Actions workflow rebuilds and deploys `web/` to Cloudflare Workers whenever a release is published or `web/**` changes on `main`.
-  - No raw app screenshots are rendered on the page; UI visuals are non-interactive HTML/CSS/SVG snapshot mockups modeled after screenshots supplied by the project owner.
-  - **Visual design status**: The current visual design and styling in `web/` are temporary and not final—the whole visual aspect is planned for a full rewrite.
+    - Release metadata on `/download` is fetched at build time from GitHub Releases—zero client-side API rate limits and instant static HTML.
+    - A GitHub Actions workflow rebuilds and deploys `web/` to Cloudflare Workers whenever a release is published or `web/**` changes on `main`.
+    - No raw app screenshots are rendered on the page; UI visuals are non-interactive HTML/CSS/SVG snapshot mockups modeled after screenshots supplied by the project owner.
+    - **Visual design status**: The current visual design and styling in `web/` are temporary and not final—the whole visual aspect is planned for a full rewrite.
 
 ## Brand Commitments
 
@@ -56,8 +56,8 @@ A local-only Android music player whose merged release manifest is CI-verified t
 - Domain: `unsalted.thelukez.com`
 - Repository: `https://github.com/The-LukeZ/unsalted`
 - Existing brand assets:
-  - Butter note icon: `raw_icons/Butter_Ico.png`, `raw_icons/Butter_Ico.svg`, `raw_icons/Butter_Ico_square.svg`
-  - Social preview image: `.github/social-preview.png`
+    - Butter note icon: `raw_icons/Butter_Ico.png`, `raw_icons/Butter_Ico.svg`, `raw_icons/Butter_Ico_square.svg`
+    - Social preview image: `.github/social-preview.png`
 - Existing Android theme palette reference (`app/src/main/java/com/thelukez/unsalted/ui/theme/Color.kt`): dark warm-neutral surfaces with coral primary (`#FF8A65`) and light-blue tertiary (`#4FC3F7`), paired with the warm butter/gold icon.
 
 ## Evidence on Hand

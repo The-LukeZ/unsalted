@@ -1,393 +1,357 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import {
-  useDict,
-  fill,
-  localePath,
-  formatDate,
-  formatSize,
-  type Locale,
-} from "../i18n";
-import {
-  getReleases,
-  parseReleaseNotes,
-  GITHUB_RELEASES_URL,
-} from "../lib/releases";
-import {
-  UNSALTED_ACCENT_COLOR,
-  type DiscordComponentEmbedPayload,
-} from "../lib/discordEmbed";
+import { useDict, fill, localePath, formatDate, formatSize, type Locale } from "../i18n";
+import { getReleases, parseReleaseNotes, GITHUB_RELEASES_URL } from "../lib/releases";
+import { UNSALTED_ACCENT_COLOR, type DiscordComponentEmbedPayload } from "../lib/discordEmbed";
 
 interface Props {
-  locale: Locale;
+    locale: Locale;
 }
 
 const { locale } = Astro.props;
 const t = useDict(locale).download;
 const dateOf = (r: { publishedAt: string }) => formatDate(r.publishedAt, locale);
-const sizeOf = (r: { apk: { sizeBytes: number } | null }) =>
-  r.apk ? formatSize(r.apk.sizeBytes, locale) : "";
+const sizeOf = (r: { apk: { sizeBytes: number } | null }) => (r.apk ? formatSize(r.apk.sizeBytes, locale) : "");
 
 const { latestStable, releases } = await getReleases();
-const previousReleases = latestStable
-  ? releases.filter((item) => item.tagName !== latestStable.tagName)
-  : [];
-const latestNotes = latestStable
-  ? await parseReleaseNotes(latestStable.body)
-  : "";
+const previousReleases = latestStable ? releases.filter((item) => item.tagName !== latestStable.tagName) : [];
+const latestNotes = latestStable ? await parseReleaseNotes(latestStable.body) : "";
 
 const siteUrl = new URL(localePath(locale), Astro.site).toString();
-const downloadPageUrl = new URL(
-  localePath(locale, "/download/"),
-  Astro.site,
-).toString();
+const downloadPageUrl = new URL(localePath(locale, "/download/"), Astro.site).toString();
 const iconUrl = new URL("/butter-icon.png", Astro.site).toString();
 
 const releaseSummary = latestStable
-  ? fill(t.embedLatest, {
-      name: latestStable.name,
-      meta: `${dateOf(latestStable)}${latestStable.apk ? `, ${sizeOf(latestStable)}` : ""}`,
-    })
-  : t.embedFallback;
+    ? fill(t.embedLatest, {
+          name: latestStable.name,
+          meta: `${dateOf(latestStable)}${latestStable.apk ? `, ${sizeOf(latestStable)}` : ""}`,
+      })
+    : t.embedFallback;
 
 const downloadButtons = [
-  ...(latestStable?.apk
-    ? [
-        {
-          type: 2 as const,
-          style: 5 as const,
-          url: latestStable.apk.downloadUrl,
-          label: fill(t.embedDownload, { tag: latestStable.tagName }),
-        },
-      ]
-    : []),
-  {
-    type: 2 as const,
-    style: 5 as const,
-    url: latestStable ? latestStable.htmlUrl : GITHUB_RELEASES_URL,
-    label: t.embedNotes,
-  },
-  {
-    type: 2 as const,
-    style: 5 as const,
-    url: siteUrl,
-    label: t.embedWebsite,
-  },
+    ...(latestStable?.apk
+        ? [
+              {
+                  type: 2 as const,
+                  style: 5 as const,
+                  url: latestStable.apk.downloadUrl,
+                  label: fill(t.embedDownload, { tag: latestStable.tagName }),
+              },
+          ]
+        : []),
+    {
+        type: 2 as const,
+        style: 5 as const,
+        url: latestStable ? latestStable.htmlUrl : GITHUB_RELEASES_URL,
+        label: t.embedNotes,
+    },
+    {
+        type: 2 as const,
+        style: 5 as const,
+        url: siteUrl,
+        label: t.embedWebsite,
+    },
 ];
 
 const discordEmbed: DiscordComponentEmbedPayload = {
-  component: {
-    type: 17,
-    accent_color: UNSALTED_ACCENT_COLOR,
-    components: [
-      {
-        type: 9,
+    component: {
+        type: 17,
+        accent_color: UNSALTED_ACCENT_COLOR,
         components: [
-          {
-            type: 10,
-            content: `# **[${t.embedHeading}](${downloadPageUrl})**\n${releaseSummary}`,
-          },
+            {
+                type: 9,
+                components: [
+                    {
+                        type: 10,
+                        content: `# **[${t.embedHeading}](${downloadPageUrl})**\n${releaseSummary}`,
+                    },
+                ],
+                accessory: {
+                    type: 11,
+                    media: { url: iconUrl },
+                    description: t.embedIconAlt,
+                },
+            },
+            {
+                type: 14,
+                spacing: 1,
+            },
+            {
+                type: 1,
+                components: downloadButtons,
+            },
         ],
-        accessory: {
-          type: 11,
-          media: { url: iconUrl },
-          description: t.embedIconAlt,
-        },
-      },
-      {
-        type: 14,
-        spacing: 1,
-      },
-      {
-        type: 1,
-        components: downloadButtons,
-      },
-    ],
-  },
+    },
 };
 ---
 
-<BaseLayout
-  locale={locale}
-  title={t.title}
-  description={t.description}
-  discordEmbed={discordEmbed}
->
-  <section class="download-section">
-    <div class="container download-stack">
-      <div class="page-intro">
-        <h1 class="page-title">{t.heading}</h1>
-        <p class="specs-desc">{t.intro}</p>
-      </div>
-
-      {latestStable ? (
-        <div class="panel active-release">
-          <div class="release-header">
-            <h2 class="version-id">{latestStable.name}</h2>
-            <span class="release-badge">{t.latest}</span>
-            {latestStable.prerelease && (
-              <span class="indicator butter">{t.prerelease}</span>
-            )}
-          </div>
-
-          <table class="spec-table">
-            <tbody>
-              <tr>
-                <th>{t.published}</th>
-                <td>{dateOf(latestStable)}</td>
-              </tr>
-              {latestStable.apk && (
-                <>
-                  <tr>
-                    <th>{t.binary}</th>
-                    <td class="mono">{latestStable.apk.name}</td>
-                  </tr>
-                  <tr>
-                    <th>{t.size}</th>
-                    <td class="tabular">{sizeOf(latestStable)}</td>
-                  </tr>
-                </>
-              )}
-            </tbody>
-          </table>
-
-          <div class="actions">
-            {latestStable.apk ? (
-              <a
-                class="switch-btn primary"
-                href={latestStable.apk.downloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>{t.downloadApk}</span>
-              </a>
-            ) : (
-              <a
-                class="switch-btn primary"
-                href={latestStable.htmlUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>{t.openGithub}</span>
-              </a>
-            )}
-            {!latestNotes && (
-              <a
-                class="switch-btn"
-                href={latestStable.htmlUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <span>{t.releaseNotes}</span>
-              </a>
-            )}
-          </div>
-
-          {latestNotes && (
-            <div class="release-log">
-              <h3 class="section-heading">{t.changelog}</h3>
-              {locale !== "en" && <p class="specs-desc">{t.changelogNote}</p>}
-              <div class="notes-body" set:html={latestNotes} />
+<BaseLayout locale={locale} title={t.title} description={t.description} discordEmbed={discordEmbed}>
+    <section class="download-section">
+        <div class="container download-stack">
+            <div class="page-intro">
+                <h1 class="page-title">{t.heading}</h1>
+                <p class="specs-desc">{t.intro}</p>
             </div>
-          )}
-        </div>
-      ) : (
-        <div class="panel">
-          <h2 class="section-heading">{t.noRelease}</h2>
-          <p class="specs-desc">{t.noReleaseText}</p>
-          <div class="actions">
-            <a
-              class="switch-btn primary"
-              href={GITHUB_RELEASES_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <span>{t.openReleases}</span>
-            </a>
-          </div>
-        </div>
-      )}
 
-      <div class="panel">
-        <h2 class="section-heading">{t.distHeading}</h2>
-        <p class="specs-desc">{t.distText}</p>
-      </div>
+            {latestStable ? (
+                <div class="panel active-release">
+                    <div class="release-header">
+                        <h2 class="version-id">{latestStable.name}</h2>
+                        <span class="release-badge">{t.latest}</span>
+                        {latestStable.prerelease && <span class="indicator butter">{t.prerelease}</span>}
+                    </div>
 
-      {previousReleases.length > 0 && (
-        <div class="panel">
-          <h2 class="section-heading">{t.previous}</h2>
-          <table class="spec-table archive-table">
-            <thead>
-              <tr>
-                <th>{t.version}</th>
-                <th>{t.date}</th>
-                <th>{t.downloadCol}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {previousReleases.map((release) => (
-                <tr>
-                  <td>
-                    <span class="version-cell">
-                      <span class="mono">{release.name}</span>
-                      {release.prerelease && (
-                        <span class="indicator butter">{t.prerelease}</span>
-                      )}
-                    </span>
-                  </td>
-                  <td>{dateOf(release)}</td>
-                  <td>
-                    {release.apk ? (
-                      <a
-                        class="table-link"
-                        href={release.apk.downloadUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {fill(t.apkSize, { size: sizeOf(release) })}
-                      </a>
-                    ) : (
-                      <a
-                        class="table-link"
-                        href={release.htmlUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {t.github}
-                      </a>
+                    <table class="spec-table">
+                        <tbody>
+                            <tr>
+                                <th>{t.published}</th>
+                                <td>{dateOf(latestStable)}</td>
+                            </tr>
+                            {latestStable.apk && (
+                                <>
+                                    <tr>
+                                        <th>{t.binary}</th>
+                                        <td class="mono">{latestStable.apk.name}</td>
+                                    </tr>
+                                    <tr>
+                                        <th>{t.size}</th>
+                                        <td class="tabular">{sizeOf(latestStable)}</td>
+                                    </tr>
+                                </>
+                            )}
+                        </tbody>
+                    </table>
+
+                    <div class="actions">
+                        {latestStable.apk ? (
+                            <a
+                                class="switch-btn primary"
+                                href={latestStable.apk.downloadUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <span>{t.downloadApk}</span>
+                            </a>
+                        ) : (
+                            <a
+                                class="switch-btn primary"
+                                href={latestStable.htmlUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                <span>{t.openGithub}</span>
+                            </a>
+                        )}
+                        {!latestNotes && (
+                            <a class="switch-btn" href={latestStable.htmlUrl} target="_blank" rel="noopener noreferrer">
+                                <span>{t.releaseNotes}</span>
+                            </a>
+                        )}
+                    </div>
+
+                    {latestNotes && (
+                        <div class="release-log">
+                            <h3 class="section-heading">{t.changelog}</h3>
+                            {locale !== "en" && <p class="specs-desc">{t.changelogNote}</p>}
+                            <div class="notes-body" set:html={latestNotes} />
+                        </div>
                     )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                </div>
+            ) : (
+                <div class="panel">
+                    <h2 class="section-heading">{t.noRelease}</h2>
+                    <p class="specs-desc">{t.noReleaseText}</p>
+                    <div class="actions">
+                        <a
+                            class="switch-btn primary"
+                            href={GITHUB_RELEASES_URL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <span>{t.openReleases}</span>
+                        </a>
+                    </div>
+                </div>
+            )}
+
+            <div class="panel">
+                <h2 class="section-heading">{t.distHeading}</h2>
+                <p class="specs-desc">{t.distText}</p>
+            </div>
+
+            {previousReleases.length > 0 && (
+                <div class="panel">
+                    <h2 class="section-heading">{t.previous}</h2>
+                    <table class="spec-table archive-table">
+                        <thead>
+                            <tr>
+                                <th>{t.version}</th>
+                                <th>{t.date}</th>
+                                <th>{t.downloadCol}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {previousReleases.map((release) => (
+                                <tr>
+                                    <td>
+                                        <span class="version-cell">
+                                            <span class="mono">{release.name}</span>
+                                            {release.prerelease && <span class="indicator butter">{t.prerelease}</span>}
+                                        </span>
+                                    </td>
+                                    <td>{dateOf(release)}</td>
+                                    <td>
+                                        {release.apk ? (
+                                            <a
+                                                class="table-link"
+                                                href={release.apk.downloadUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                {fill(t.apkSize, { size: sizeOf(release) })}
+                                            </a>
+                                        ) : (
+                                            <a
+                                                class="table-link"
+                                                href={release.htmlUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                {t.github}
+                                            </a>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            )}
         </div>
-      )}
-    </div>
-  </section>
+    </section>
 </BaseLayout>
 
 <style>
-  .download-section {
-    padding: 3.5rem 0 5rem;
-  }
+    .download-section {
+        padding: 3.5rem 0 5rem;
+    }
 
-  .download-stack {
-    display: grid;
-    gap: 1.75rem;
-  }
+    .download-stack {
+        display: grid;
+        gap: 1.75rem;
+    }
 
-  .page-intro {
-    padding-bottom: 0.25rem;
-  }
+    .page-intro {
+        padding-bottom: 0.25rem;
+    }
 
-  .page-title {
-    font-size: clamp(2rem, 4vw, 2.5rem);
-    letter-spacing: -0.025em;
-    margin-bottom: 0.6rem;
-  }
+    .page-title {
+        font-size: clamp(2rem, 4vw, 2.5rem);
+        letter-spacing: -0.025em;
+        margin-bottom: 0.6rem;
+    }
 
-  .specs-desc {
-    color: var(--text-secondary);
-    font-size: 1.02rem;
-    margin: 0;
-    max-width: 65ch;
-  }
+    .specs-desc {
+        color: var(--text-secondary);
+        font-size: 1.02rem;
+        margin: 0;
+        max-width: 65ch;
+    }
 
-  .active-release {
-    border-color: rgba(240, 204, 105, 0.45);
-    box-shadow:
-      inset 0 1px 0 rgba(240, 204, 105, 0.14),
-      0 14px 36px rgba(0, 0, 0, 0.48);
-  }
+    .active-release {
+        border-color: rgba(240, 204, 105, 0.45);
+        box-shadow:
+            inset 0 1px 0 rgba(240, 204, 105, 0.14),
+            0 14px 36px rgba(0, 0, 0, 0.48);
+    }
 
-  .release-header {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-    flex-wrap: wrap;
-    margin-bottom: 1.25rem;
-  }
+    .release-header {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+    }
 
-  .version-id {
-    font-family: var(--font-mono);
-    font-size: 2rem;
-    letter-spacing: -0.05em;
-    color: var(--text-primary);
-  }
+    .version-id {
+        font-family: var(--font-mono);
+        font-size: 2rem;
+        letter-spacing: -0.05em;
+        color: var(--text-primary);
+    }
 
-  .release-badge {
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 0.22rem 0.65rem;
-    border-radius: 99px;
-    background: rgba(240, 204, 105, 0.14);
-    border: 1px solid rgba(240, 204, 105, 0.35);
-    color: var(--butter-gold);
-  }
+    .release-badge {
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.22rem 0.65rem;
+        border-radius: 99px;
+        background: rgba(240, 204, 105, 0.14);
+        border: 1px solid rgba(240, 204, 105, 0.35);
+        color: var(--butter-gold);
+    }
 
-  .section-heading {
-    font-size: 1.15rem;
-    color: var(--text-primary);
-    margin-bottom: 1rem;
-  }
+    .section-heading {
+        font-size: 1.15rem;
+        color: var(--text-primary);
+        margin-bottom: 1rem;
+    }
 
-  .mono {
-    font-family: var(--font-mono);
-  }
+    .mono {
+        font-family: var(--font-mono);
+    }
 
-  .actions {
-    margin-top: 1.75rem;
-    display: flex;
-    gap: 0.9rem;
-    flex-wrap: wrap;
-  }
+    .actions {
+        margin-top: 1.75rem;
+        display: flex;
+        gap: 0.9rem;
+        flex-wrap: wrap;
+    }
 
-  .release-log {
-    margin-top: 2.25rem;
-    padding-top: 1.75rem;
-    border-top: 1px solid var(--metal-border);
-  }
+    .release-log {
+        margin-top: 2.25rem;
+        padding-top: 1.75rem;
+        border-top: 1px solid var(--metal-border);
+    }
 
-  .notes-body {
-    color: var(--text-secondary);
-    font-size: 0.96rem;
-    line-height: 1.65;
-    max-width: 72ch;
-  }
+    .notes-body {
+        color: var(--text-secondary);
+        font-size: 0.96rem;
+        line-height: 1.65;
+        max-width: 72ch;
+    }
 
-  .notes-body :global(h1),
-  .notes-body :global(h2),
-  .notes-body :global(h3),
-  .notes-body :global(h4) {
-    color: var(--text-primary);
-    margin: 1.4rem 0 0.5rem;
-    font-size: 1.02rem;
-  }
+    .notes-body :global(h1),
+    .notes-body :global(h2),
+    .notes-body :global(h3),
+    .notes-body :global(h4) {
+        color: var(--text-primary);
+        margin: 1.4rem 0 0.5rem;
+        font-size: 1.02rem;
+    }
 
-  .notes-body :global(ul) {
-    padding-left: 1.35rem;
-    margin: 0.5rem 0 1rem;
-  }
+    .notes-body :global(ul) {
+        padding-left: 1.35rem;
+        margin: 0.5rem 0 1rem;
+    }
 
-  .notes-body :global(li) {
-    margin-bottom: 0.35rem;
-  }
+    .notes-body :global(li) {
+        margin-bottom: 0.35rem;
+    }
 
-  .version-cell {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-wrap: wrap;
-  }
+    .version-cell {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
 
-  .table-link {
-    color: var(--butter-gold);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
+    .table-link {
+        color: var(--butter-gold);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
 
-  .table-link:hover {
-    color: var(--text-primary);
-  }
+    .table-link:hover {
+        color: var(--text-primary);
+    }
 </style>

@@ -3,173 +3,183 @@
  * Faithful UI snapshot of Unsalted's TagEditorScreen.kt.
  */
 const fields = [
-  { label: 'Title', value: 'Harbor Signal' },
-  { label: 'Artist', value: 'Northbound' },
-  { label: 'Album', value: 'Night Ferry' },
-  { label: 'Album artist', value: 'Northbound' },
-  { label: 'Track', value: '3' },
-  { label: 'Year', value: '2025' },
+    { label: "Title", value: "Harbor Signal" },
+    { label: "Artist", value: "Northbound" },
+    { label: "Album", value: "Night Ferry" },
+    { label: "Album artist", value: "Northbound" },
+    { label: "Track", value: "3" },
+    { label: "Year", value: "2025" },
 ];
 ---
 
 <figure class="snapshot-figure">
-  <div class="snapshot-phone" aria-hidden="true">
-    <div class="snapshot-screen tag-screen">
-      <div class="snapshot-status">
-        <span>9:41</span>
-        <span>5G</span>
-      </div>
+    <div class="snapshot-phone" aria-hidden="true">
+        <div class="snapshot-screen tag-screen">
+            <div class="snapshot-status">
+                <span>9:41</span>
+                <span>5G</span>
+            </div>
 
-      <!-- DetailTopBar: Back arrow, "Edit tags", Coral "Save" -->
-      <div class="tag-topbar">
-        <div class="tag-topbar-left">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M19 12H5" /><path d="m12 19-7-7 7-7" />
-          </svg>
-          <span class="tag-title">Edit tags</span>
+            <!-- DetailTopBar: Back arrow, "Edit tags", Coral "Save" -->
+            <div class="tag-topbar">
+                <div class="tag-topbar-left">
+                    <svg
+                        width="17"
+                        height="17"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M19 12H5" />
+                        <path d="m12 19-7-7 7-7" />
+                    </svg>
+                    <span class="tag-title">Edit tags</span>
+                </div>
+                <span class="tag-save">Save</span>
+            </div>
+
+            <div class="tag-body">
+                <!-- CoverRow: 120dp-scaled artwork + Choose image / Remove cover OutlinedButtons -->
+                <div class="tag-cover-row">
+                    <div class="tag-cover-art"></div>
+                    <div class="tag-cover-actions">
+                        <span class="tag-outlined-btn">Choose image</span>
+                        <span class="tag-outlined-btn">Remove cover</span>
+                    </div>
+                </div>
+
+                <!-- OutlinedTextField: File name with .flac suffix -->
+                <div class="tag-outlined-field">
+                    <span class="tag-field-label">File name</span>
+                    <div class="tag-field-row">
+                        <span class="tag-field-val">03 Harbor Signal</span>
+                        <span class="tag-field-suffix">.flac</span>
+                    </div>
+                </div>
+
+                {fields.map((field) => (
+                    <div class="tag-outlined-field">
+                        <span class="tag-field-label">{field.label}</span>
+                        <span class="tag-field-val">{field.value}</span>
+                    </div>
+                ))}
+            </div>
         </div>
-        <span class="tag-save">Save</span>
-      </div>
-
-      <div class="tag-body">
-        <!-- CoverRow: 120dp-scaled artwork + Choose image / Remove cover OutlinedButtons -->
-        <div class="tag-cover-row">
-          <div class="tag-cover-art"></div>
-          <div class="tag-cover-actions">
-            <span class="tag-outlined-btn">Choose image</span>
-            <span class="tag-outlined-btn">Remove cover</span>
-          </div>
-        </div>
-
-        <!-- OutlinedTextField: File name with .flac suffix -->
-        <div class="tag-outlined-field">
-          <span class="tag-field-label">File name</span>
-          <div class="tag-field-row">
-            <span class="tag-field-val">03 Harbor Signal</span>
-            <span class="tag-field-suffix">.flac</span>
-          </div>
-        </div>
-
-        {fields.map((field) => (
-          <div class="tag-outlined-field">
-            <span class="tag-field-label">{field.label}</span>
-            <span class="tag-field-val">{field.value}</span>
-          </div>
-        ))}
-      </div>
     </div>
-  </div>
 </figure>
 
 <style>
-  .tag-screen {
-    background: #0e0e10;
-    padding-bottom: 0.9rem;
-  }
+    .tag-screen {
+        background: #0e0e10;
+        padding-bottom: 0.9rem;
+    }
 
-  .tag-topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.45rem 0.9rem 0.65rem;
-  }
+    .tag-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.45rem 0.9rem 0.65rem;
+    }
 
-  .tag-topbar-left {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    color: #ededf0;
-  }
+    .tag-topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        color: #ededf0;
+    }
 
-  .tag-title {
-    font-size: 0.98rem;
-    font-weight: 650;
-  }
+    .tag-title {
+        font-size: 0.98rem;
+        font-weight: 650;
+    }
 
-  .tag-save {
-    font-size: 0.78rem;
-    font-weight: 650;
-    color: #ff8a65;
-    padding: 0.25rem 0.4rem;
-  }
+    .tag-save {
+        font-size: 0.78rem;
+        font-weight: 650;
+        color: #ff8a65;
+        padding: 0.25rem 0.4rem;
+    }
 
-  .tag-body {
-    padding: 0.25rem 0.9rem 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.68rem;
-    flex: 1;
-  }
+    .tag-body {
+        padding: 0.25rem 0.9rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.68rem;
+        flex: 1;
+    }
 
-  .tag-cover-row {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-    margin-bottom: 0.15rem;
-  }
+    .tag-cover-row {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        margin-bottom: 0.15rem;
+    }
 
-  .tag-cover-art {
-    width: 78px;
-    height: 78px;
-    border-radius: 8px;
-    flex-shrink: 0;
-    background:
-      radial-gradient(circle at 72% 28%, rgba(255, 138, 101, 0.7), transparent 46%),
-      linear-gradient(145deg, #3c7b9c, #173345);
-  }
+    .tag-cover-art {
+        width: 78px;
+        height: 78px;
+        border-radius: 8px;
+        flex-shrink: 0;
+        background:
+            radial-gradient(circle at 72% 28%, rgba(255, 138, 101, 0.7), transparent 46%),
+            linear-gradient(145deg, #3c7b9c, #173345);
+    }
 
-  .tag-cover-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.42rem;
-    flex: 1;
-  }
+    .tag-cover-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.42rem;
+        flex: 1;
+    }
 
-  .tag-outlined-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.34rem 0.7rem;
-    border-radius: 99px;
-    border: 1px solid #494954;
-    color: #ff8a65;
-    font-size: 0.66rem;
-    font-weight: 600;
-    width: fit-content;
-  }
+    .tag-outlined-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.34rem 0.7rem;
+        border-radius: 99px;
+        border: 1px solid #494954;
+        color: #ff8a65;
+        font-size: 0.66rem;
+        font-weight: 600;
+        width: fit-content;
+    }
 
-  .tag-outlined-field {
-    position: relative;
-    border: 1px solid #494954;
-    border-radius: 6px;
-    padding: 0.56rem 0.72rem 0.48rem;
-    background: #0e0e10;
-  }
+    .tag-outlined-field {
+        position: relative;
+        border: 1px solid #494954;
+        border-radius: 6px;
+        padding: 0.56rem 0.72rem 0.48rem;
+        background: #0e0e10;
+    }
 
-  .tag-field-label {
-    position: absolute;
-    top: -0.45rem;
-    left: 0.52rem;
-    background: #0e0e10;
-    padding: 0 0.25rem;
-    font-size: 0.6rem;
-    color: #a9a9b2;
-  }
+    .tag-field-label {
+        position: absolute;
+        top: -0.45rem;
+        left: 0.52rem;
+        background: #0e0e10;
+        padding: 0 0.25rem;
+        font-size: 0.6rem;
+        color: #a9a9b2;
+    }
 
-  .tag-field-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.4rem;
-  }
+    .tag-field-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.4rem;
+    }
 
-  .tag-field-val {
-    font-size: 0.78rem;
-    color: #ededf0;
-  }
+    .tag-field-val {
+        font-size: 0.78rem;
+        color: #ededf0;
+    }
 
-  .tag-field-suffix {
-    font-size: 0.74rem;
-    color: #a9a9b2;
-  }
+    .tag-field-suffix {
+        font-size: 0.74rem;
+        color: #a9a9b2;
+    }
 </style>
