@@ -1,20 +1,51 @@
 ---
-const path = Astro.url.pathname;
-const isHome = path === '/';
-const isDownload = path.startsWith('/download');
 import { GITHUB_REPO_URL } from '../lib/releases';
+import {
+  locales,
+  localeNames,
+  useDict,
+  localePath,
+  stripLocale,
+  type Locale,
+} from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useDict(locale).nav;
+const base = stripLocale(Astro.url.pathname);
+const isHome = base === '/';
+const isDownload = base.startsWith('/download');
+const switchBase = isDownload ? '/download/' : '/';
 ---
 
 <header class="console-header">
   <div class="container header-inner">
-    <a class="brand" href="/">
+    <a class="brand" href={localePath(locale)}>
       <img class="brand-icon" src="/butter-icon.png" alt="" width="28" height="28" />
     </a>
 
     <nav class="nav" aria-label="Primary">
-      <a href="/" class={isHome ? 'active' : ''} aria-current={isHome ? 'page' : undefined}>Home</a>
-      <a href="/download/" class={isDownload ? 'active' : ''} aria-current={isDownload ? 'page' : undefined}>Download</a>
-      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={localePath(locale)} class={isHome ? 'active' : ''} aria-current={isHome ? 'page' : undefined}>{t.home}</a>
+      <a href={localePath(locale, '/download/')} class={isDownload ? 'active' : ''} aria-current={isDownload ? 'page' : undefined}>{t.download}</a>
+      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">{t.github}</a>
+      <details class="lang">
+        <summary aria-label={t.language}>{locale.toUpperCase()}</summary>
+        <ul>
+          {locales.map((code) => (
+            <li>
+              <a
+                href={localePath(code, switchBase)}
+                hreflang={code}
+                lang={code}
+                aria-current={code === locale ? 'true' : undefined}
+              >{localeNames[code]}</a>
+            </li>
+          ))}
+        </ul>
+      </details>
     </nav>
   </div>
 </header>
@@ -73,6 +104,52 @@ import { GITHUB_REPO_URL } from '../lib/releases';
   }
 
   .nav a.active {
+    color: var(--butter-gold);
+  }
+
+  .lang {
+    position: relative;
+  }
+
+  .lang summary {
+    list-style: none;
+    cursor: pointer;
+    color: var(--text-secondary);
+    padding: 0.55rem 0.35rem;
+    font-family: 'JetBrains Mono Variable', monospace;
+    font-size: 0.85rem;
+  }
+
+  .lang summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .lang summary:hover,
+  .lang[open] summary {
+    color: var(--text-primary);
+  }
+
+  .lang ul {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    margin: 0;
+    padding: 0.35rem;
+    list-style: none;
+    min-width: 9rem;
+    background: var(--console-bg);
+    border: 1px solid var(--metal-border);
+    border-radius: 8px;
+    z-index: 30;
+  }
+
+  .lang ul a {
+    display: flex;
+    padding: 0.5rem 0.65rem;
+    border-radius: 6px;
+  }
+
+  .lang ul a[aria-current='true'] {
     color: var(--butter-gold);
   }
 </style>

@@ -7,17 +7,27 @@ import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import {
+  locales,
+  defaultLocale,
+  useDict,
+  localePath,
+  stripLocale,
+  type Locale,
+} from "../i18n";
+import {
   serializeDiscordEmbed,
   type DiscordComponentEmbedPayload,
 } from "../lib/discordEmbed";
 
 interface Props {
+  locale?: Locale;
   title: string;
   description?: string;
   discordEmbed?: DiscordComponentEmbedPayload;
 }
 
 const {
+  locale = defaultLocale,
   title,
   description = "Unsalted is a local music player for Android with safe tag editing.",
   discordEmbed,
@@ -25,15 +35,22 @@ const {
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
 const ogImageURL = new URL("/og-image.png", Astro.site).toString();
-const ogImageAlt =
-  "Unsalted — A local music player for Android with safe tag editing and no network access";
+const dict = useDict(locale);
+const ogImageAlt = dict.ogAlt;
+const basePath = stripLocale(Astro.url.pathname);
+const alternates = ["/", "/download/"].includes(basePath)
+  ? locales.map((code) => ({
+      code,
+      href: new URL(localePath(code, basePath), Astro.site).toString(),
+    }))
+  : [];
 const discordEmbedJson = discordEmbed
   ? serializeDiscordEmbed(discordEmbed)
   : null;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={dict.htmlLang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -41,6 +58,16 @@ const discordEmbedJson = discordEmbed
     <meta name="description" content={description} />
     <meta name="theme-color" content="#f0cc69" />
     <link rel="canonical" href={canonicalURL} />
+    {alternates.map((alt) => (
+      <link rel="alternate" hreflang={alt.code} href={alt.href} />
+    ))}
+    {alternates.length > 0 && (
+      <link
+        rel="alternate"
+        hreflang="x-default"
+        href={alternates.find((alt) => alt.code === defaultLocale)?.href}
+      />
+    )}
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link
@@ -59,6 +86,7 @@ const discordEmbedJson = discordEmbed
     />
 
     <meta property="og:site_name" content="Unsalted" />
+    <meta property="og:locale" content={locale} />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -85,10 +113,10 @@ const discordEmbedJson = discordEmbed
     )}
   </head>
   <body>
-    <Header />
+    <Header locale={locale} />
     <main>
       <slot />
     </main>
-    <Footer />
+    <Footer locale={locale} />
   </body>
 </html>

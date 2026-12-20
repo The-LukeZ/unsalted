@@ -6,4 +6,15 @@ export default defineConfig({
   build: {
     format: 'directory',
   },
+  i18n: {
+    locales: ['en', 'de', 'fr', 'es'],
+    defaultLocale: 'en',
+    routing: {
+      prefixDefaultLocale: false,
+    },
+  },
+  redirects: {
+    '/en': '/',
+    '/en/download': '/download/',
+  },
 });

@@ -1,17 +1,24 @@
 ---
 import { GITHUB_RELEASES_URL, GITHUB_REPO_URL } from '../lib/releases';
+import { useDict, type Locale } from '../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const t = useDict(Astro.props.locale).footer;
 ---
 
 <footer class="console-footer">
   <div class="container footer-inner">
     <div class="brand">
-      Unsalted · Local music player for Android
+      {t.tagline}
     </div>
 
     <div class="footer-links">
-      <a href={`${GITHUB_REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">PolyForm Noncommercial 1.0.0</a>
-      <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">Releases</a>
-      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">Source</a>
+      <a href={`${GITHUB_REPO_URL}/blob/main/LICENSE`} target="_blank" rel="noopener noreferrer">{t.license}</a>
+      <a href={GITHUB_RELEASES_URL} target="_blank" rel="noopener noreferrer">{t.releases}</a>
+      <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">{t.source}</a>
     </div>
   </div>
 </footer>
