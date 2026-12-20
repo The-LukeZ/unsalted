@@ -12,7 +12,7 @@ A local music player for Android. It plays the music already on your phone, edit
 - Tag editor: title, artist, album, album artist, track, disc, year, genre and cover art. Writes go through a safe flow that keeps a backup and verifies the result.
 - Media notification, Bluetooth and car controls, and resume after a restart.
 - System equalizer support, light and dark theme, optional wallpaper colors.
-- English (US and UK), German, French and Spanish. Follows the system language; change it in Settings.
+- Available in English (US and UK), German, French, Spanish, Italian, Portuguese (Brazil), Russian, Polish, Turkish, Hindi, Indonesian, Chinese (Simplified) and Japanese. Follows the system language; change it in Settings.
 - No network permission. The merged release manifest is checked in CI to make sure it stays that way.
 
 ## Requirements
