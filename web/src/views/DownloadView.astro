@@ -240,6 +240,7 @@ const jsonLd = downloadJsonLd(locale, Astro.site!, latestStable);
 
     .download-stack {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 1.75rem;
     }
 
@@ -300,6 +301,7 @@ const jsonLd = downloadJsonLd(locale, Astro.site!, latestStable);
 
     .mono {
         font-family: var(--font-mono);
+        overflow-wrap: anywhere;
     }
 
     .actions {
@@ -320,6 +322,7 @@ const jsonLd = downloadJsonLd(locale, Astro.site!, latestStable);
         font-size: 0.96rem;
         line-height: 1.65;
         max-width: 72ch;
+        overflow-wrap: anywhere;
     }
 
     .notes-body :global(h1),
