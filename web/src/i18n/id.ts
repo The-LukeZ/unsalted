@@ -13,7 +13,7 @@ export const id: Dict = {
     notFound: {
         title: "Halaman tidak ditemukan - Unsalted",
         heading: "Halaman tidak ditemukan",
-        text: "Tautan itu tidak cocok dengan halaman mana pun di Unsalted.",
+        text: "Tautan tersebut tidak mengarah ke halaman mana pun di Unsalted.",
         home: "Kembali ke Beranda",
         download: "Unduh APK",
     },
@@ -33,7 +33,7 @@ export const id: Dict = {
         desc: "Putar musik yang tersimpan di ponsel Anda, perbaiki detail lagu dan sampul, dan nikmati warna yang serasi dengan sampul album Anda. Berjalan di Android 13+ tanpa akses internet sama sekali.",
         libraryHeading: "Pustaka & pemutaran",
         libraryDesc:
-            "Menemukan musik yang sudah ada di ponsel Anda dan menjaganya tetap cepat dijelajahi. Beralih antar-tab yang bisa disesuaikan dan kontrol pemutaran kapan saja dari mini player di bagian bawah.",
+            "Menemukan musik di ponsel Anda dan menjaganya tetap cepat dijelajahi. Beralih antartab yang bisa disesuaikan dan kontrol pemutaran kapan saja dari mini player di bagian bawah.",
         musicSource: "Sumber musik",
         musicSourceValue: "File yang sudah ada di ponsel Anda",
         browseBy: "Jelajahi menurut",
@@ -85,7 +85,7 @@ export const id: Dict = {
         openReleases: "Buka GitHub Releases",
         distHeading: "Distribusi & pembaruan",
         distText:
-            "Rilis di Google Play Store sedang dalam proses, tetapi butuh waktu. Pembaruan otomatis di dalam aplikasi juga tidak mungkin sesuai rancangan, karena Unsalted tidak memiliki akses jaringan sama sekali.",
+            "Perilisan di Google Play Store sedang disiapkan, tetapi butuh waktu. Pembaruan otomatis di dalam aplikasi juga memang tidak dimungkinkan oleh rancangannya, karena Unsalted tidak memiliki akses jaringan sama sekali.",
         previous: "Rilis sebelumnya",
         version: "Versi",
         date: "Tanggal",

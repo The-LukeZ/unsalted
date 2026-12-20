@@ -33,7 +33,7 @@ export const pl: Dict = {
         desc: "Odtwarzaj muzykę zapisaną w telefonie, poprawiaj szczegóły utworów i okładki oraz ciesz się kolorami dopasowanymi do okładek albumów. Działa na Androidzie 13+ bez żadnego dostępu do internetu.",
         libraryHeading: "Biblioteka i odtwarzanie",
         libraryDesc:
-            "Znajduje muzykę, która już jest w Twoim telefonie, i sprawia, że szybko ją przeglądasz. Przełączaj się między konfigurowalnymi kartami i steruj odtwarzaniem w każdej chwili z miniodtwarzacza na dole.",
+            "Znajduje muzykę, która już jest w Twoim telefonie, i pozwala szybko ją przeglądać. Przełączaj się między konfigurowalnymi kartami i steruj odtwarzaniem w każdej chwili z miniodtwarzacza na dole.",
         musicSource: "Źródło muzyki",
         musicSourceValue: "Pliki, które już są w Twoim telefonie",
         browseBy: "Przeglądaj według",
@@ -55,7 +55,7 @@ export const pl: Dict = {
         formatsValue: "MP3, FLAC, M4A",
         originHeading: "Dlaczego „Unsalted”?",
         originText:
-            "Nazwa zaczęła się od wewnętrznego żartu na serwerze Discorda, na którym wiele osób nazywa się „butter”. Ponieważ aplikacja pomija zbędny balast, trackery i dodatkowy szum, <em>Unsalted</em> (niesolone) wydało się naturalnym wyborem.",
+            "Nazwa zaczęła się od wewnętrznego żartu na serwerze Discorda, na którym wiele osób nazywa się „butter”. Ponieważ aplikacja pomija zbędne dodatki, trackery i szum, <em>Unsalted</em> (niesolone) wydało się naturalnym wyborem.",
     },
     download: {
         title: "Pobierz - Unsalted",
@@ -85,7 +85,7 @@ export const pl: Dict = {
         openReleases: "Otwórz GitHub Releases",
         distHeading: "Dystrybucja i aktualizacje",
         distText:
-            "Wydanie w Google Play Store jest w przygotowaniu, ale zajmie to trochę czasu. Automatyczne aktualizacje w aplikacji są też celowo niemożliwe, ponieważ Unsalted nie ma żadnego dostępu do sieci.",
+            "Wydanie w Google Play Store jest w przygotowaniu, ale zajmie to trochę czasu. Automatyczne aktualizacje w aplikacji są celowo wyłączone, ponieważ Unsalted nie ma dostępu do sieci.",
         previous: "Poprzednie wydania",
         version: "Wersja",
         date: "Data",

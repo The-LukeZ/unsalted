@@ -13,7 +13,7 @@
     <string name="edit_tab_order">タブの順序を編集</string>
     <string name="tab_order_reset">初期設定に戻す</string>
     <string name="tab_order_done">完了</string>
-    <string name="tab_drag_handle">%1$sを移動</string>
+    <string name="tab_drag_handle">%1$sを並べ替え</string>
     <string name="tab_move_up">上へ移動</string>
     <string name="tab_move_down">下へ移動</string>
     <string name="library_empty">このスマートフォンに音楽が見つかりません</string>
@@ -39,7 +39,7 @@
 
     <string name="back">戻る</string>
     <string name="album_missing">このアルバムはライブラリにありません</string>
-    <string name="artist_missing">このアーティストはライブラリにいません</string>
+    <string name="artist_missing">このアーティストはライブラリにありません</string>
     <string name="disc_number">ディスク %d</string>
 
     <plurals name="song_count">
@@ -52,7 +52,7 @@
     <string name="play">再生</string>
     <string name="shuffle">シャッフル</string>
     <string name="pause">一時停止</string>
-    <string name="open_now_playing">再生中の画面を開く</string>
+    <string name="open_now_playing">再生画面を開く</string>
     <string name="more_options">その他のオプション</string>
     <string name="song_options">曲のオプション</string>
     <string name="add_to_queue">キューに追加</string>
@@ -75,7 +75,7 @@
     <string name="previous">前へ</string>
     <string name="next">次へ</string>
     <string name="queue">キュー</string>
-    <string name="queue_queued">キュー追加済み</string>
+    <string name="queue_queued">キューに追加済み</string>
     <string name="favorite_marker">お気に入り</string>
     <string name="queue_drag_handle">%1$sを並べ替え</string>
     <string name="queue_remove">キューから削除</string>
@@ -132,8 +132,8 @@
     <string name="playlist_rename">名前を変更</string>
     <string name="playlist_rename_title">プレイリスト名を変更</string>
     <string name="playlist_delete">削除</string>
-    <string name="playlist_delete_confirm">%1$sを削除しますか？曲は端末に残ります。</string>
-    <string name="playlist_drag_handle">%1$sを移動</string>
+    <string name="playlist_delete_confirm">「%1$s」を削除しますか？曲は端末に残ります。</string>
+    <string name="playlist_drag_handle">%1$sを並べ替え</string>
     <string name="playlist_move_failed">新しい順序を保存できませんでした</string>
     <string name="playlist_name_field">名前</string>
     <string name="playlist_error_blank">名前を入力してください</string>
@@ -141,7 +141,7 @@
     <string name="playlist_error_duplicate">この名前のプレイリストはすでにあります</string>
     <string name="playlist_add_failed">曲をプレイリストに追加できませんでした</string>
     <plurals name="playlist_added">
-        <item quantity="other">%1$d曲を%2$sに追加しました</item>
+        <item quantity="other">%1$d曲を「%2$s」に追加しました</item>
     </plurals>
     <string name="playlist_added_with_existing">%1$s（%2$d曲は追加済み）</string>
 
@@ -152,11 +152,11 @@
     <string name="theme_light">ライト</string>
     <string name="theme_dark">ダーク</string>
     <string name="settings_wallpaper_colors">壁紙の色を使用</string>
-    <string name="settings_wallpaper_colors_summary">アプリの色のみ。プレーヤーでは常にアルバムの色を使用します。</string>
+    <string name="settings_wallpaper_colors_summary">アプリ全体の配色のみに適用されます。プレーヤーは常にアルバムの色を使用します。</string>
     <string name="settings_language">言語</string>
     <string name="settings_language_system">システムの設定</string>
     <string name="settings_library">ライブラリ</string>
-    <string name="settings_min_track_length">最短の曲の長さ</string>
+    <string name="settings_min_track_length">曲の最短再生時間</string>
     <string name="min_track_length_off">オフ</string>
     <string name="min_track_length_seconds">%1$d秒</string>
     <string name="min_track_length_minutes">%1$d分</string>
@@ -205,14 +205,14 @@
     <string name="tag_cover_art">カバーアート</string>
     <string name="tag_cover_choose">画像を選択</string>
     <string name="tag_cover_remove">削除</string>
-    <string name="tag_cover_removed">カバーアートを削除します</string>
+    <string name="tag_cover_removed">カバーアートは削除されます</string>
     <string name="tag_cover_unsupported_all">このファイル形式ではカバーアートを保存できません。</string>
     <plurals name="tag_cover_unsupported_some">
-        <item quantity="other">%d曲はカバーアートを保存できないため、カバーの変更はスキップされます。</item>
+        <item quantity="other">%d曲はカバーアートを保存できないため、カバーアートの変更をスキップします。</item>
     </plurals>
-    <string name="tag_reading">タグを読み込み中: %1$d / %2$d</string>
+    <string name="tag_reading">タグを読み込み中 %1$d / %2$d</string>
     <plurals name="tag_unsupported">
-        <item quantity="other">%d曲は編集できず（非対応の形式）、スキップされます。</item>
+        <item quantity="other">%d曲は非対応の形式のため編集できず、スキップされます。</item>
     </plurals>
     <string name="tag_number_not_a_number">数字のみ入力してください</string>
     <string name="tag_number_out_of_range">1〜%1$dの数字を入力してください</string>
@@ -239,12 +239,12 @@
     <string name="tag_confirm_no_undo">この操作は取り消せません。</string>
     <string name="tag_confirm_continue">続行</string>
     <string name="tag_cancel">キャンセル</string>
-    <string name="tag_batch_progress">タグを保存中: %1$d / %2$d</string>
+    <string name="tag_batch_progress">タグを保存中 %1$d / %2$d</string>
     <plurals name="tag_batch_saved">
         <item quantity="other">%d曲を保存しました</item>
     </plurals>
     <string name="tag_batch_summary_title">タグの編集が完了しました</string>
-    <string name="tag_batch_problems">次のファイルで問題が発生しました:</string>
+    <string name="tag_batch_problems">次のファイルで問題が発生しました：</string>
     <string name="tag_batch_problem">%1$s: %2$s</string>
     <string name="tag_ok">OK</string>
 </resources>

@@ -2,8 +2,8 @@
     <string name="permission_title">Unsalted को अपना संगीत ढूँढने दें</string>
     <string name="permission_body">Unsalted इस फ़ोन में मौजूद ऑडियो फ़ाइलें चलाता है। इन्हें पढ़ने के लिए उसे अनुमति चाहिए। कुछ भी आपके फ़ोन से बाहर नहीं जाता।</string>
     <string name="permission_allow">एक्सेस की अनुमति दें</string>
-    <string name="permission_body_permanent">ऑडियो एक्सेस बंद है। अपनी लाइब्रेरी देखने के लिए सेटिंग में Unsalted को \"संगीत और ऑडियो\" की अनुमति दें।</string>
-    <string name="permission_open_settings">सेटिंग खोलें</string>
+    <string name="permission_body_permanent">ऑडियो एक्सेस बंद है। अपनी लाइब्रेरी देखने के लिए सेटिंग्स में Unsalted को \"संगीत और ऑडियो\" की अनुमति दें।</string>
+    <string name="permission_open_settings">सेटिंग्स खोलें</string>
 
     <string name="tab_songs">गाने</string>
     <string name="tab_albums">एल्बम</string>
@@ -13,7 +13,7 @@
     <string name="edit_tab_order">टैब का क्रम बदलें</string>
     <string name="tab_order_reset">डिफ़ॉल्ट पर रीसेट करें</string>
     <string name="tab_order_done">हो गया</string>
-    <string name="tab_drag_handle">%1$s को हटाकर दूसरी जगह रखें</string>
+    <string name="tab_drag_handle">%1$s को खिसकाएँ</string>
     <string name="tab_move_up">ऊपर ले जाएँ</string>
     <string name="tab_move_down">नीचे ले जाएँ</string>
     <string name="library_empty">इस फ़ोन में कोई संगीत नहीं मिला</string>
@@ -68,8 +68,8 @@
     <string name="playback_failed">\"%1$s\" नहीं चल सका</string>
 
     <string name="button_repeat_off">रिपीट बंद</string>
-    <string name="button_repeat_all">सभी रिपीट करें</string>
-    <string name="button_repeat_one">एक रिपीट करें</string>
+    <string name="button_repeat_all">सभी गाने रिपीट करें</string>
+    <string name="button_repeat_one">एक गाना रिपीट करें</string>
     <string name="button_add_to_favorites">पसंदीदा में जोड़ें</string>
     <string name="button_remove_from_favorites">पसंदीदा से हटाएँ</string>
 
@@ -99,11 +99,11 @@
     <string name="sleep_custom_hint">पूरे मिनट, 1 से %1$d तक</string>
     <string name="sleep_start">शुरू करें</string>
     <string name="sleep_cancel">रद्द करें</string>
-    <string name="sleep_remaining">%1$s बचे हैं</string>
+    <string name="sleep_remaining">%1$s बाकी</string>
     <string name="sleep_until_track_end">इस ट्रैक के अंत तक</string>
     <string name="sleep_turn_off">टाइमर बंद करें</string>
     <string name="sleep_indicator_end_of_track">ट्रैक का अंत</string>
-    <string name="sleep_indicator_description">स्लीप टाइमर चालू है, %1$s बचे हैं</string>
+    <string name="sleep_indicator_description">स्लीप टाइमर चालू है, %1$s बाकी</string>
     <string name="sleep_indicator_description_end_of_track">स्लीप टाइमर चालू है, इस ट्रैक के अंत तक</string>
     <string name="go_to_album">एल्बम पर जाएँ</string>
     <string name="go_to_artist">कलाकार पर जाएँ</string>
@@ -135,8 +135,8 @@
     <string name="playlist_rename">नाम बदलें</string>
     <string name="playlist_rename_title">प्लेलिस्ट का नाम बदलें</string>
     <string name="playlist_delete">हटाएँ</string>
-    <string name="playlist_delete_confirm">%1$s हटाएँ? गाने डिवाइस पर बने रहेंगे।</string>
-    <string name="playlist_drag_handle">%1$s को दूसरी जगह रखें</string>
+    <string name="playlist_delete_confirm">%1$s हटाएँ? गाने फ़ोन पर बने रहेंगे।</string>
+    <string name="playlist_drag_handle">%1$s को खिसकाएँ</string>
     <string name="playlist_move_failed">नया क्रम सहेजा नहीं जा सका</string>
     <string name="playlist_name_field">नाम</string>
     <string name="playlist_error_blank">कोई नाम लिखें</string>
@@ -147,9 +147,9 @@
         <item quantity="one">%1$d गाना %2$s में जोड़ा गया</item>
         <item quantity="other">%1$d गाने %2$s में जोड़े गए</item>
     </plurals>
-    <string name="playlist_added_with_existing">%1$s, %2$d पहले से मौजूद थे</string>
+    <string name="playlist_added_with_existing">%1$s (%2$d पहले से मौजूद थे)</string>
 
-    <string name="settings">सेटिंग</string>
+    <string name="settings">सेटिंग्स</string>
     <string name="settings_appearance">दिखावट</string>
     <string name="settings_theme">थीम</string>
     <string name="theme_system">सिस्टम</string>
@@ -171,7 +171,7 @@
     <string name="settings_rescan">लाइब्रेरी दोबारा स्कैन करें</string>
     <string name="settings_rescan_summary">फ़ोन की हर ऑडियो फ़ाइल को फिर से पढ़ें</string>
     <string name="settings_rescanning">आपका संगीत स्कैन हो रहा है</string>
-    <string name="settings_support">Unsalted का समर्थन करें</string>
+    <string name="settings_support">Unsalted को सपोर्ट करें</string>
     <string name="settings_support_summary">Ko-fi पर टिप दें</string>
     <string name="settings_licenses">ओपन सोर्स लाइसेंस</string>
     <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
@@ -243,8 +243,8 @@
         <item quantity="other">%d गानों का कवर आर्ट बदलें?</item>
     </plurals>
     <plurals name="tag_confirm_clear">
-        <item quantity="one">%2$d गाने में %1$s खाली करें?</item>
-        <item quantity="other">%2$d गानों में %1$s खाली करें?</item>
+        <item quantity="one">%2$d गाने से %1$s मिटाएँ?</item>
+        <item quantity="other">%2$d गानों से %1$s मिटाएँ?</item>
     </plurals>
     <string name="tag_confirm_no_undo">इसे वापस नहीं किया जा सकता।</string>
     <string name="tag_confirm_continue">जारी रखें</string>

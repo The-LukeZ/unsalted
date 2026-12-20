@@ -2,7 +2,7 @@
     <string name="permission_title">Izinkan Unsalted menemukan musik Anda</string>
     <string name="permission_body">Unsalted memutar file audio di ponsel ini. Aplikasi memerlukan izin untuk membacanya. Tidak ada yang keluar dari ponsel Anda.</string>
     <string name="permission_allow">Izinkan akses</string>
-    <string name="permission_body_permanent">Akses audio dimatikan. Izinkan \"Musik dan audio\" untuk Unsalted di Pengaturan untuk melihat pustaka Anda.</string>
+    <string name="permission_body_permanent">Izin akses audio ditolak. Izinkan \"Musik dan audio\" untuk Unsalted di Pengaturan untuk melihat pustaka Anda.</string>
     <string name="permission_open_settings">Buka pengaturan</string>
 
     <string name="tab_songs">Lagu</string>
@@ -57,17 +57,17 @@
     <string name="song_options">Opsi lagu</string>
     <string name="add_to_queue">Tambahkan ke antrean</string>
     <string name="added_to_queue">Ditambahkan ke antrean</string>
-    <string name="clear_user_queue">Hapus lagu dalam antrean</string>
-    <string name="user_queue_cleared">Lagu dalam antrean dihapus</string>
+    <string name="clear_user_queue">Kosongkan antrean</string>
+    <string name="user_queue_cleared">Antrean dikosongkan</string>
     <string name="share">Bagikan</string>
     <string name="share_unavailable">Tidak ada aplikasi untuk berbagi</string>
 
     <string name="playback_skipped">Tidak dapat memutar \"%1$s\", dilewati</string>
     <string name="playback_failed">Tidak dapat memutar \"%1$s\"</string>
 
-    <string name="button_repeat_off">Ulangi mati</string>
+    <string name="button_repeat_off">Pengulangan mati</string>
     <string name="button_repeat_all">Ulangi semua</string>
-    <string name="button_repeat_one">Ulangi satu</string>
+    <string name="button_repeat_one">Ulangi satu lagu</string>
     <string name="button_add_to_favorites">Tambahkan ke favorit</string>
     <string name="button_remove_from_favorites">Hapus dari favorit</string>
 
@@ -81,10 +81,10 @@
     <string name="queue_remove">Hapus dari antrean</string>
     <string name="queue_move_up">Pindah ke atas</string>
     <string name="queue_move_down">Pindah ke bawah</string>
-    <string name="seek_bar">Bilah pencarian</string>
+    <string name="seek_bar">Bilah posisi pemutaran</string>
     <string name="seek_position">%1$s dari %2$s</string>
-    <string name="state_on">Hidup</string>
-    <string name="state_off">Mati</string>
+    <string name="state_on">Aktif</string>
+    <string name="state_off">Nonaktif</string>
     <string name="sheet_equalizer">Equalizer</string>
     <string name="equalizer_unavailable">Ponsel ini tidak memiliki aplikasi equalizer</string>
     <string name="equalizer_failed">Equalizer tidak dapat dibuka</string>
@@ -157,7 +157,7 @@
     <string name="settings_language_system">Default sistem</string>
     <string name="settings_library">Pustaka</string>
     <string name="settings_min_track_length">Durasi lagu minimum</string>
-    <string name="min_track_length_off">Mati</string>
+    <string name="min_track_length_off">Nonaktif</string>
     <string name="min_track_length_seconds">%1$d dtk</string>
     <string name="min_track_length_minutes">%1$d mnt</string>
     <string name="settings_excluded_folders">Folder yang dikecualikan</string>
@@ -180,7 +180,7 @@
     <string name="tip_prompt_dismiss">Nanti saja</string>
     <string name="folder_picker_title">Kecualikan folder</string>
     <string name="folder_picker_root">Penyimpanan</string>
-    <string name="folder_picker_up">Naik</string>
+    <string name="folder_picker_up">Ke atas</string>
     <string name="folder_picker_empty">Tidak ada folder lagi di sini</string>
     <string name="folder_picker_exclude">Kecualikan folder ini</string>
 
@@ -208,7 +208,7 @@
     <string name="tag_cover_removed">Sampul akan dihapus</string>
     <string name="tag_cover_unsupported_all">Format file ini tidak dapat menyimpan sampul.</string>
     <plurals name="tag_cover_unsupported_some">
-        <item quantity="other">%d lagu tidak dapat menyimpan sampul; perubahan sampul akan melewatinya.</item>
+        <item quantity="other">%d lagu tidak dapat menyimpan sampul dan akan dilewati.</item>
     </plurals>
     <string name="tag_reading">Membaca tag: %1$d dari %2$d</string>
     <plurals name="tag_unsupported">
@@ -226,7 +226,7 @@
         <item quantity="other">Paling banyak %d lagu dapat diubah sekaligus</item>
     </plurals>
     <string name="tag_image_unreadable">Gambar itu tidak dapat dibaca</string>
-    <string name="tag_nothing_editable">Tidak ada lagu ini yang dapat diubah</string>
+    <string name="tag_nothing_editable">Tidak ada lagu yang dapat diubah</string>
     <plurals name="tag_confirm_remove_cover">
         <item quantity="other">Hapus sampul dari %d lagu?</item>
     </plurals>

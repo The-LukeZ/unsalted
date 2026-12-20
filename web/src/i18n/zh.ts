@@ -11,8 +11,8 @@ export const zh: Dict = {
         source: "源代码",
     },
     notFound: {
-        title: "页面未找到 - Unsalted",
-        heading: "页面未找到",
+        title: "找不到页面 - Unsalted",
+        heading: "找不到页面",
         text: "该链接没有对应的 Unsalted 页面。",
         home: "返回首页",
         download: "下载 APK",
@@ -25,10 +25,10 @@ export const zh: Dict = {
         downloadTag: "下载 {tag}",
         downloadApk: "下载 APK",
         viewSource: "查看源代码",
-        supportMe: "支持我",
+        supportMe: "支持作者",
         iconAlt: "Unsalted 应用图标",
         lead: "面向 Android 的离线音乐播放器。",
-        desc: "播放存储在手机上的音乐，修正歌曲详情和封面，并享受与专辑封面相匹配的配色。适用于 Android 13+，完全无需联网。",
+        desc: "播放存储在手机上的音乐，修正歌曲信息和封面，并享受与专辑封面相匹配的配色。适用于 Android 13+，完全无需联网。",
         libraryHeading: "音乐库与播放",
         libraryDesc:
             "找到手机里已有的音乐，并让浏览保持流畅。在可自定义的标签页之间切换，随时通过底部的迷你播放器控制播放。",
@@ -82,7 +82,7 @@ export const zh: Dict = {
         openReleases: "打开 GitHub Releases",
         distHeading: "分发与更新",
         distText:
-            "Google Play 商店版本正在筹备中，但还需要一些时间。出于设计考虑，应用内自动更新也无法实现，因为 Unsalted 完全没有网络访问权限。",
+            "Google Play 版本正在筹备中，还需要一些时间。出于设计考虑，应用无法自动更新，因为 Unsalted 完全没有网络访问权限。",
         previous: "历史版本",
         version: "版本",
         date: "日期",

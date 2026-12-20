@@ -30,7 +30,7 @@
     <string name="sort_song_count">Liczba utworów</string>
     <string name="sort_album_count">Liczba albumów</string>
     <string name="sort_descending">Malejąco</string>
-    <string name="sort_oldest_first">Najstarsze najpierw</string>
+    <string name="sort_oldest_first">Od najstarszych</string>
 
     <string name="unknown_artist">Nieznany wykonawca</string>
     <string name="unknown_album">Nieznany album</string>
@@ -63,8 +63,8 @@
     <string name="song_options">Opcje utworu</string>
     <string name="add_to_queue">Dodaj do kolejki</string>
     <string name="added_to_queue">Dodano do kolejki</string>
-    <string name="clear_user_queue">Wyczyść utwory w kolejce</string>
-    <string name="user_queue_cleared">Wyczyszczono utwory w kolejce</string>
+    <string name="clear_user_queue">Wyczyść kolejkę</string>
+    <string name="user_queue_cleared">Wyczyszczono kolejkę</string>
     <string name="share">Udostępnij</string>
     <string name="share_unavailable">Brak aplikacji do udostępniania</string>
 
@@ -73,7 +73,7 @@
 
     <string name="button_repeat_off">Powtarzanie wyłączone</string>
     <string name="button_repeat_all">Powtarzaj wszystko</string>
-    <string name="button_repeat_one">Powtarzaj jeden</string>
+    <string name="button_repeat_one">Powtarzaj utwór</string>
     <string name="button_add_to_favorites">Dodaj do ulubionych</string>
     <string name="button_remove_from_favorites">Usuń z ulubionych</string>
 
@@ -105,7 +105,7 @@
     <string name="sleep_cancel">Anuluj</string>
     <string name="sleep_remaining">Pozostało %1$s</string>
     <string name="sleep_until_track_end">Do końca tego utworu</string>
-    <string name="sleep_turn_off">Wyłącz wyłącznik czasowy</string>
+    <string name="sleep_turn_off">Wyłącz timer</string>
     <string name="sleep_indicator_end_of_track">Koniec utworu</string>
     <string name="sleep_indicator_description">Wyłącznik czasowy włączony, pozostało %1$s</string>
     <string name="sleep_indicator_description_end_of_track">Wyłącznik czasowy włączony, do końca tego utworu</string>
@@ -115,19 +115,19 @@
     <string name="alphabet_jump_to_other">Przejdź do cyfr i symboli</string>
 
     <plurals name="selected_count">
-        <item quantity="one">Wybrano %d</item>
-        <item quantity="few">Wybrano %d</item>
-        <item quantity="many">Wybrano %d</item>
-        <item quantity="other">Wybrano %d</item>
+        <item quantity="one">Zaznaczono: %d</item>
+        <item quantity="few">Zaznaczono: %d</item>
+        <item quantity="many">Zaznaczono: %d</item>
+        <item quantity="other">Zaznaczono: %d</item>
     </plurals>
     <string name="selection_close">Anuluj zaznaczenie</string>
     <string name="select_all">Zaznacz wszystko</string>
-    <string name="selection_limit">Wybrano pierwsze %1$d utworów</string>
+    <string name="selection_limit">Zaznaczono pierwsze %1$d utworów</string>
     <string name="select">Zaznacz</string>
     <string name="row_selected">Zaznaczono</string>
     <string name="row_not_selected">Nie zaznaczono</string>
-    <string name="row_now_playing">Teraz odtwarzane</string>
-    <string name="row_not_selected_now_playing">Nie zaznaczono, teraz odtwarzane</string>
+    <string name="row_now_playing">Teraz odtwarzany</string>
+    <string name="row_not_selected_now_playing">Niezaznaczony, teraz odtwarzany</string>
     <string name="add_to_playlist">Dodaj do playlisty</string>
     <string name="remove_from_playlist">Usuń z playlisty</string>
     <string name="edit_tags">Edytuj tagi</string>
@@ -141,7 +141,7 @@
     <string name="playlist_rename">Zmień nazwę</string>
     <string name="playlist_rename_title">Zmień nazwę playlisty</string>
     <string name="playlist_delete">Usuń</string>
-    <string name="playlist_delete_confirm">Usunąć %1$s? Utwory pozostaną na urządzeniu.</string>
+    <string name="playlist_delete_confirm">Usunąć playlistę „%1$s”? Utwory pozostaną na urządzeniu.</string>
     <string name="playlist_drag_handle">Przesuń: %1$s</string>
     <string name="playlist_move_failed">Nie udało się zapisać nowej kolejności</string>
     <string name="playlist_name_field">Nazwa</string>
@@ -155,7 +155,7 @@
         <item quantity="many">Dodano %1$d utworów do: %2$s</item>
         <item quantity="other">Dodano %1$d utworu do: %2$s</item>
     </plurals>
-    <string name="playlist_added_with_existing">%1$s, już były: %2$d</string>
+    <string name="playlist_added_with_existing">%1$s (%2$d już było)</string>
 
     <string name="settings">Ustawienia</string>
     <string name="settings_appearance">Wygląd</string>
@@ -166,7 +166,7 @@
     <string name="settings_wallpaper_colors">Użyj kolorów tapety</string>
     <string name="settings_wallpaper_colors_summary">Tylko kolory aplikacji. Odtwarzacz zawsze używa kolorów albumu.</string>
     <string name="settings_language">Język</string>
-    <string name="settings_language_system">Domyślny systemowy</string>
+    <string name="settings_language_system">Język systemu</string>
     <string name="settings_library">Biblioteka</string>
     <string name="settings_min_track_length">Minimalna długość utworu</string>
     <string name="min_track_length_off">Wył.</string>
@@ -178,7 +178,7 @@
     <string name="settings_add_folder">Dodaj folder</string>
     <string name="settings_rescan">Przeskanuj bibliotekę ponownie</string>
     <string name="settings_rescan_summary">Odczytaj ponownie wszystkie pliki audio na telefonie</string>
-    <string name="settings_rescanning">Skanowanie Twojej muzyki</string>
+    <string name="settings_rescanning">Skanowanie muzyki</string>
     <string name="settings_support">Wesprzyj Unsalted</string>
     <string name="settings_support_summary">Zostaw napiwek na Ko-fi</string>
     <string name="settings_licenses">Licencje open source</string>
@@ -191,13 +191,13 @@
     <string name="tip_prompt_open">Otwórz Ko-fi</string>
     <string name="tip_prompt_dismiss">Nie teraz</string>
     <string name="folder_picker_title">Wyklucz folder</string>
-    <string name="folder_picker_root">Pamięć</string>
+    <string name="folder_picker_root">Pamięć wewnętrzna</string>
     <string name="folder_picker_up">W górę</string>
     <string name="folder_picker_empty">Nie ma tu więcej folderów</string>
     <string name="folder_picker_exclude">Wyklucz ten folder</string>
 
     <string name="search">Szukaj</string>
-    <string name="search_field_hint">Szukaj w swojej muzyce</string>
+    <string name="search_field_hint">Szukaj w muzyce</string>
     <string name="search_clear">Wyczyść wyszukiwanie</string>
     <string name="search_prompt">Szukaj utworów, albumów i wykonawców</string>
     <string name="search_no_results">Brak wyników dla „%1$s”</string>
@@ -208,7 +208,7 @@
     <string name="tag_field_artist">Wykonawca</string>
     <string name="tag_field_album">Album</string>
     <string name="tag_field_album_artist">Wykonawca albumu</string>
-    <string name="tag_field_track">Ścieżka</string>
+    <string name="tag_field_track">Numer utworu</string>
     <string name="tag_field_disc">Płyta</string>
     <string name="tag_field_year">Rok</string>
     <string name="tag_field_genre">Gatunek</string>
@@ -225,7 +225,7 @@
         <item quantity="many">%d utworów nie może przechowywać okładki; zmiana okładki je pomija.</item>
         <item quantity="other">%d utworu nie może przechowywać okładki; zmiana okładki je pomija.</item>
     </plurals>
-    <string name="tag_reading">Odczyt tagów: %1$d z %2$d</string>
+    <string name="tag_reading">Odczytywanie tagów: %1$d z %2$d</string>
     <plurals name="tag_unsupported">
         <item quantity="one">%d utworu nie można edytować (nieobsługiwany format), zostanie pominięty.</item>
         <item quantity="few">%d utworów nie można edytować (nieobsługiwany format), zostaną pominięte.</item>
@@ -264,7 +264,7 @@
         <item quantity="one">Wyczyścić pole %1$s w %2$d utworze?</item>
         <item quantity="few">Wyczyścić pole %1$s w %2$d utworach?</item>
         <item quantity="many">Wyczyścić pole %1$s w %2$d utworach?</item>
-        <item quantity="other">Wyczyścić pole %1$s w %2$d utworu?</item>
+        <item quantity="other">Wyczyścić pole %1$s w %2$d utworach?</item>
     </plurals>
     <string name="tag_confirm_no_undo">Tej operacji nie można cofnąć.</string>
     <string name="tag_confirm_continue">Kontynuuj</string>
@@ -277,7 +277,7 @@
         <item quantity="other">Zapisano %d utworu</item>
     </plurals>
     <string name="tag_batch_summary_title">Edycja tagów zakończona</string>
-    <string name="tag_batch_problems">Te pliki sprawiły problemy:</string>
+    <string name="tag_batch_problems">Z tymi plikami wystąpiły problemy:</string>
     <string name="tag_batch_problem">%1$s: %2$s</string>
     <string name="tag_ok">OK</string>
 </resources>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="permission_title">Unsalted müziğinizi bulsun</string>
+    <string name="permission_title">Unsalted müziğinizi bulabilsin</string>
     <string name="permission_body">Unsalted bu telefondaki ses dosyalarını çalar. Bunları okumak için izne ihtiyacı var. Hiçbir şey telefonunuzdan çıkmaz.</string>
     <string name="permission_allow">Erişime izin ver</string>
     <string name="permission_body_permanent">Ses erişimi kapalı. Kitaplığınızı görmek için Ayarlar\'da Unsalted için \"Müzik ve ses\" iznini verin.</string>
@@ -29,8 +29,8 @@
     <string name="sort_date_created">Oluşturulma tarihi</string>
     <string name="sort_song_count">Şarkı sayısı</string>
     <string name="sort_album_count">Albüm sayısı</string>
-    <string name="sort_descending">Azalan</string>
-    <string name="sort_oldest_first">Önce en eski</string>
+    <string name="sort_descending">Azalan sıra</string>
+    <string name="sort_oldest_first">En eskiler önce</string>
 
     <string name="unknown_artist">Bilinmeyen sanatçı</string>
     <string name="unknown_album">Bilinmeyen albüm</string>
@@ -69,7 +69,7 @@
 
     <string name="button_repeat_off">Tekrar kapalı</string>
     <string name="button_repeat_all">Tümünü tekrarla</string>
-    <string name="button_repeat_one">Birini tekrarla</string>
+    <string name="button_repeat_one">Bu şarkıyı tekrarla</string>
     <string name="button_add_to_favorites">Favorilere ekle</string>
     <string name="button_remove_from_favorites">Favorilerden kaldır</string>
 
@@ -135,7 +135,7 @@
     <string name="playlist_rename">Yeniden adlandır</string>
     <string name="playlist_rename_title">Çalma listesini yeniden adlandır</string>
     <string name="playlist_delete">Sil</string>
-    <string name="playlist_delete_confirm">%1$s silinsin mi? Şarkılar cihazda kalır.</string>
+    <string name="playlist_delete_confirm">“%1$s” çalma listesi silinsin mi? Şarkılar cihazda kalır.</string>
     <string name="playlist_drag_handle">%1$s öğesini taşı</string>
     <string name="playlist_move_failed">Yeni sıra kaydedilemedi</string>
     <string name="playlist_name_field">Ad</string>
@@ -147,7 +147,7 @@
         <item quantity="one">%1$d şarkı %2$s listesine eklendi</item>
         <item quantity="other">%1$d şarkı %2$s listesine eklendi</item>
     </plurals>
-    <string name="playlist_added_with_existing">%1$s, %2$d tanesi zaten vardı</string>
+    <string name="playlist_added_with_existing">%1$s (%2$d tanesi zaten listedeydi)</string>
 
     <string name="settings">Ayarlar</string>
     <string name="settings_appearance">Görünüm</string>
@@ -166,12 +166,12 @@
     <string name="min_track_length_minutes">%1$d dk</string>
     <string name="settings_excluded_folders">Hariç tutulan klasörler</string>
     <string name="settings_no_excluded_folders">Hariç tutulan klasör yok</string>
-    <string name="settings_remove_excluded_folder">%1$s klasörünü hariç tutmayı bırak</string>
+    <string name="settings_remove_excluded_folder">%1$s klasörünü hariç tutulanlardan kaldır</string>
     <string name="settings_add_folder">Klasör ekle</string>
     <string name="settings_rescan">Kitaplığı yeniden tara</string>
     <string name="settings_rescan_summary">Telefondaki tüm ses dosyalarını yeniden oku</string>
     <string name="settings_rescanning">Müziğiniz taranıyor</string>
-    <string name="settings_support">Unsalted\'a destek ol</string>
+    <string name="settings_support">Unsalted\'a destek olun</string>
     <string name="settings_support_summary">Ko-fi\'de bahşiş bırakın</string>
     <string name="settings_licenses">Açık kaynak lisansları</string>
     <string name="settings_licenses_summary">JAudioTagger (LGPL 2.1)</string>
@@ -223,10 +223,10 @@
     <string name="tag_number_not_a_number">Yalnızca rakam girin</string>
     <string name="tag_number_out_of_range">1 ile %1$d arasında bir sayı girin</string>
     <string name="tag_name_blank">Bir dosya adı girin</string>
-    <string name="tag_name_invalid">Dosya adı / veya kontrol karakterleri içeremez</string>
+    <string name="tag_name_invalid">Dosya adı “/” veya denetim karakterleri içeremez</string>
     <string name="tag_name_reserved">Bu ada izin verilmiyor</string>
     <string name="tag_name_too_long">Bu dosya adı çok uzun</string>
-    <string name="tag_name_exists">Bu klasördeki başka bir dosya bu ada sahip</string>
+    <string name="tag_name_exists">Bu klasörde bu adı kullanan başka bir dosya var</string>
     <string name="tag_batch_running">Başka bir düzenleme hâlâ sürüyor</string>
     <plurals name="tag_too_many_songs">
         <item quantity="one">Bir seferde en fazla %d şarkı düzenlenebilir</item>
@@ -243,11 +243,11 @@
         <item quantity="other">%d şarkının kapak resmi değiştirilsin mi?</item>
     </plurals>
     <plurals name="tag_confirm_clear">
-        <item quantity="one">%2$d şarkıda %1$s temizlensin mi?</item>
-        <item quantity="other">%2$d şarkıda %1$s temizlensin mi?</item>
+        <item quantity="one">%2$d şarkının %1$s alanı temizlensin mi?</item>
+        <item quantity="other">%2$d şarkının %1$s alanı temizlensin mi?</item>
     </plurals>
     <string name="tag_confirm_no_undo">Bu işlem geri alınamaz.</string>
-    <string name="tag_confirm_continue">Devam</string>
+    <string name="tag_confirm_continue">Devam et</string>
     <string name="tag_cancel">İptal</string>
     <string name="tag_batch_progress">Etiketler kaydediliyor: %1$d / %2$d</string>
     <plurals name="tag_batch_saved">
