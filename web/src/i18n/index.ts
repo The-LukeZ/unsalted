@@ -13,21 +13,7 @@ import { id } from "./id";
 import { zh } from "./zh";
 import { ja } from "./ja";
 
-export const locales = [
-  "en",
-  "de",
-  "fr",
-  "es",
-  "it",
-  "pt",
-  "ru",
-  "pl",
-  "tr",
-  "hi",
-  "id",
-  "zh",
-  "ja",
-] as const;
+export const locales = ["en", "de", "fr", "es", "it", "pt", "ru", "pl", "tr", "hi", "id", "zh", "ja"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
@@ -36,31 +22,31 @@ export const localeNames: Record<Locale, string> = {
     de: "Deutsch",
     fr: "Français",
     es: "Español",
-  it: "Italiano",
-  pt: "Português (Brasil)",
-  ru: "Русский",
-  pl: "Polski",
-  tr: "Türkçe",
-  hi: "हिन्दी",
-  id: "Bahasa Indonesia",
-  zh: "简体中文",
-  ja: "日本語",
+    it: "Italiano",
+    pt: "Português (Brasil)",
+    ru: "Русский",
+    pl: "Polski",
+    tr: "Türkçe",
+    hi: "हिन्दी",
+    id: "Bahasa Indonesia",
+    zh: "简体中文",
+    ja: "日本語",
 };
 
 const dictionaries: Record<Locale, Dict> = {
-  en,
-  de,
-  fr,
-  es,
-  it,
-  pt,
-  ru,
-  pl,
-  tr,
-  hi,
-  id,
-  zh,
-  ja,
+    en,
+    de,
+    fr,
+    es,
+    it,
+    pt,
+    ru,
+    pl,
+    tr,
+    hi,
+    id,
+    zh,
+    ja,
 };
 
 export function isLocale(value: string | undefined): value is Locale {
