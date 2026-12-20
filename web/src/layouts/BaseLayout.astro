@@ -6,31 +6,21 @@ import jetbrainsMonoLatinWoff2 from "@fontsource-variable/jetbrains-mono/files/j
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
-import {
-  locales,
-  defaultLocale,
-  useDict,
-  localePath,
-  stripLocale,
-  type Locale,
-} from "../i18n";
-import {
-  serializeDiscordEmbed,
-  type DiscordComponentEmbedPayload,
-} from "../lib/discordEmbed";
+import { locales, defaultLocale, useDict, localePath, stripLocale, type Locale } from "../i18n";
+import { serializeDiscordEmbed, type DiscordComponentEmbedPayload } from "../lib/discordEmbed";
 
 interface Props {
-  locale?: Locale;
-  title: string;
-  description?: string;
-  discordEmbed?: DiscordComponentEmbedPayload;
+    locale?: Locale;
+    title: string;
+    description?: string;
+    discordEmbed?: DiscordComponentEmbedPayload;
 }
 
 const {
-  locale = defaultLocale,
-  title,
-  description = "Unsalted is a local music player for Android with safe tag editing.",
-  discordEmbed,
+    locale = defaultLocale,
+    title,
+    description = "Unsalted is a local music player for Android with safe tag editing.",
+    discordEmbed,
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site).toString();
@@ -39,114 +29,95 @@ const dict = useDict(locale);
 const ogImageAlt = dict.ogAlt;
 const basePath = stripLocale(Astro.url.pathname);
 const alternates = ["/", "/download/"].includes(basePath)
-  ? locales.map((code) => ({
-      code,
-      href: new URL(localePath(code, basePath), Astro.site).toString(),
-    }))
-  : [];
+    ? locales.map((code) => ({
+          code,
+          href: new URL(localePath(code, basePath), Astro.site).toString(),
+      }))
+    : [];
 // Unprefixed (English) pages send visitors to their saved or browser language.
 // Prefixed URLs are never redirected, so shared links always open as written.
 const langTargets =
-  locale === defaultLocale
-    ? Object.fromEntries(
-        alternates
-          .filter((alt) => alt.code !== defaultLocale)
-          .map((alt) => [alt.code, new URL(alt.href).pathname]),
-      )
-    : {};
-const discordEmbedJson = discordEmbed
-  ? serializeDiscordEmbed(discordEmbed)
-  : null;
+    locale === defaultLocale
+        ? Object.fromEntries(
+              alternates
+                  .filter((alt) => alt.code !== defaultLocale)
+                  .map((alt) => [alt.code, new URL(alt.href).pathname])
+          )
+        : {};
+const discordEmbedJson = discordEmbed ? serializeDiscordEmbed(discordEmbed) : null;
 ---
 
 <!doctype html>
 <html lang={dict.htmlLang}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <meta name="theme-color" content="#f0cc69" />
-    <link rel="canonical" href={canonicalURL} />
-    {alternates.map((alt) => (
-      <link rel="alternate" hreflang={alt.code} href={alt.href} />
-    ))}
-    {alternates.length > 0 && (
-      <link
-        rel="alternate"
-        hreflang="x-default"
-        href={alternates.find((alt) => alt.code === defaultLocale)?.href}
-      />
-    )}
-    <meta name="generator" content={Astro.generator} />
-    {Object.keys(langTargets).length > 0 && (
-      <script is:inline define:vars={{ langTargets }}>
-        (function () {
-          var wanted = null;
-          try {
-            wanted = localStorage.getItem("unsalted-lang");
-          } catch (e) {}
-          if (!wanted) {
-            var prefs = navigator.languages || [navigator.language];
-            for (var i = 0; i < prefs.length && !wanted; i++) {
-              var code = String(prefs[i] || "").toLowerCase().split("-")[0];
-              if (code === "en" || langTargets[code]) wanted = code;
-            }
-          }
-          if (wanted && langTargets[wanted]) {
-            location.replace(langTargets[wanted] + location.search + location.hash);
-          }
-        })();
-      </script>
-    )}
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href={plusJakartaLatinWoff2}
-      crossorigin
-    />
-    <link
-      rel="preload"
-      as="font"
-      type="font/woff2"
-      href={jetbrainsMonoLatinWoff2}
-      crossorigin
-    />
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <meta name="theme-color" content="#f0cc69" />
+        <link rel="canonical" href={canonicalURL} />
+        {alternates.map((alt) => (
+            <link rel="alternate" hreflang={alt.code} href={alt.href} />
+        ))}
+        {alternates.length > 0 && (
+            <link
+                rel="alternate"
+                hreflang="x-default"
+                href={alternates.find((alt) => alt.code === defaultLocale)?.href}
+            />
+        )}
+        <meta name="generator" content={Astro.generator} />
+        {Object.keys(langTargets).length > 0 && <script is:inline define:vars={{ langTargets }}>
+            (function () {
+                var wanted = null;
+                try {
+                    wanted = localStorage.getItem("unsalted-lang");
+                } catch (e) {}
+                if (!wanted) {
+                    var prefs = navigator.languages || [navigator.language];
+                    for (var i = 0; i < prefs.length && !wanted; i++) {
+                        var tag = String(prefs[i] || "").toLowerCase();
+                        var code = tag.split("-")[0];
+                        if (code === "zh" && /hant|-tw|-hk|-mo/.test(tag)) continue;
+                        if (code === "en" || langTargets[code]) wanted = code;
+                    }
+                }
+                if (wanted && langTargets[wanted]) {
+                    location.replace(langTargets[wanted] + location.search + location.hash);
+                }
+            })();
+        </script>}
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="preload" as="font" type="font/woff2" href={plusJakartaLatinWoff2} crossorigin />
+        <link rel="preload" as="font" type="font/woff2" href={jetbrainsMonoLatinWoff2} crossorigin />
 
-    <meta property="og:site_name" content="Unsalted" />
-    <meta property="og:locale" content={locale} />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonicalURL} />
-    <meta property="og:image" content={ogImageURL} />
-    <meta property="og:image:type" content="image/png" />
-    <meta property="og:image:width" content="1280" />
-    <meta property="og:image:height" content="640" />
-    <meta property="og:image:alt" content={ogImageAlt} />
+        <meta property="og:site_name" content="Unsalted" />
+        <meta property="og:locale" content={locale} />
+        <meta property="og:type" content="website" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={description} />
+        <meta property="og:url" content={canonicalURL} />
+        <meta property="og:image" content={ogImageURL} />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1280" />
+        <meta property="og:image:height" content="640" />
+        <meta property="og:image:alt" content={ogImageAlt} />
 
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
-    <meta name="twitter:image" content={ogImageURL} />
-    <meta name="twitter:image:alt" content={ogImageAlt} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={description} />
+        <meta name="twitter:image" content={ogImageURL} />
+        <meta name="twitter:image:alt" content={ogImageAlt} />
 
-    {discordEmbedJson && (
-      <script
-        id="discord:component-embed"
-        type="application/json"
-        is:inline
-        set:html={discordEmbedJson}
-      />
-    )}
-  </head>
-  <body>
-    <Header locale={locale} />
-    <main>
-      <slot />
-    </main>
-    <Footer locale={locale} />
-  </body>
+        {discordEmbedJson && (
+            <script id="discord:component-embed" type="application/json" is:inline set:html={discordEmbedJson} />
+        )}
+    </head>
+    <body>
+        <Header locale={locale} />
+        <main>
+            <slot />
+        </main>
+        <Footer locale={locale} />
+    </body>
 </html>
